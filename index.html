@@ -225,6 +225,8 @@
         formatPartialDate,
         formatGenerationLabel,
         formatUnionType,
+        sortUnionsChronologically,
+        getUnionDisplayMeta,
         loadFamilyData,
         populateMemberDrawer,
         initDrawerEvents,
@@ -748,10 +750,10 @@
           const nextPath = new Set(ancestorPath);
           nextPath.add(mid);
 
-          // Find all unions where m is partner1 or partner2
-          const mUnions = (treeData.unions || [])
-            .filter(u => u.partner1_id === mid || u.partner2_id === mid)
-            .sort((a, b) => (a.union_order || 99) - (b.union_order || 99) || (a.id - b.id));
+          // Find all unions where m is partner1 or partner2, ordered chronologically
+          const mUnions = sortUnionsChronologically(
+            (treeData.unions || []).filter(u => u.partner1_id === mid || u.partner2_id === mid)
+          );
 
           const partnerNodes = [];
           const processedKids = new Set();
@@ -760,6 +762,7 @@
             const p2Id = u.partner1_id === mid ? u.partner2_id : u.partner1_id;
             const partner = p2Id ? memberMap.get(p2Id) : null;
             const unionNodeId = `${branchKey}__${parentContextKey}__m_${m.id}__u_${u.id}`;
+            const unionMeta = getUnionDisplayMeta(u, mUnions);
 
             const uKids = Array.from(new Set(unionChildren.get(u.id) || [])).filter(cid => !nextPath.has(cid));
             uKids.forEach(cid => processedKids.add(cid));
@@ -788,6 +791,7 @@
               data: partner || { id: null, first_name: partnerName, last_name: "", unions: [], locations: [], media: [], stories: [] },
               partner: partner,
               union: u,
+              unionMeta: unionMeta,
               partnerOf: m,
               name: partnerName,
               generation: partner ? partner.generation : m.generation,
@@ -970,17 +974,16 @@
           .attr("rx", 8)
           .attr("ry", 8);
 
-        // Generation Color Scheme & Union Type Labels
+        // Generation Color Scheme & Union Status Labels
         function getGenConfig(d) {
           if (d.data.type === 'partner_node') {
-            const uType = d.data.union ? d.data.union.union_type : null;
-            const label = formatUnionType(uType);
-            const isMarried = String(uType || '').toLowerCase() === 'married';
-            return {
-              color: isMarried ? '#b45309' : '#d97706',
-              label: label,
-              bg: isMarried ? '#fef3c7' : '#fffbeb'
-            };
+            const uMeta = d.data.unionMeta || getUnionDisplayMeta(d.data.union, []);
+            const rawBadge = uMeta.badgeText || uMeta.label || 'Partner';
+            const cardBadge = rawBadge.length <= 21 ? rawBadge : uMeta.label;
+            if (uMeta.isActive) {
+              return { color: '#047857', label: cardBadge, bg: '#ecfdf5' };
+            }
+            return { color: '#475569', label: cardBadge, bg: '#f1f5f9' };
           }
           const gen = d.data.generation;
           const label = formatGenerationLabel(gen, d.data.data?.gender, false);
@@ -1011,9 +1014,9 @@
           .attr("transform", `translate(0, ${-CARD_HEIGHT / 2 + 13})`);
 
         badgeG.append("rect")
-          .attr("x", -42)
+          .attr("x", -48)
           .attr("y", -6)
-          .attr("width", 84)
+          .attr("width", 96)
           .attr("height", 12)
           .attr("rx", 3)
           .attr("fill", d => getGenConfig(d).bg);
@@ -1022,7 +1025,10 @@
           .attr("x", 0)
           .attr("y", 3.1)
           .attr("text-anchor", "middle")
-          .attr("font-size", d => getGenConfig(d).label.length > 14 ? "6.2px" : "6.8px")
+          .attr("font-size", d => {
+            const len = getGenConfig(d).label.length;
+            return len > 17 ? "5.8px" : (len > 14 ? "6.2px" : "6.8px");
+          })
           .attr("font-weight", "700")
           .attr("fill", d => getGenConfig(d).color)
           .text(d => getGenConfig(d).label);
@@ -1050,11 +1056,11 @@
           }
 
           if (isPartner && !m.isBridge) {
-            const uType = formatUnionType(m.union ? m.union.union_type : null);
+            const uMeta = m.unionMeta || getUnionDisplayMeta(m.union, []);
             const pFirst = m.partnerOf && m.partnerOf.first_name ? m.partnerOf.first_name.trim().split(/\s+/)[0] : 'Partner';
-            const yr = m.union && m.union.start_date ? String(m.union.start_date).slice(0, 4) : '';
-            const unionText = yr ? `${uType} · ${pFirst} (${yr})` : `${uType} · ${pFirst}`;
-            subLines.push({ text: unionText.slice(0, 24), type: 'union' });
+            const yrInfo = uMeta.yearText ? ` (${uMeta.yearText})` : '';
+            const unionText = `${uMeta.label} · ${pFirst}${yrInfo}`;
+            subLines.push({ text: unionText.slice(0, 26), type: uMeta.isActive ? 'union-active' : 'union' });
           }
 
           if (m.parentsInfo) {
@@ -1121,8 +1127,13 @@
               cls = "card-coparent";
               fSize = "7px";
               fWeight = "600";
+            } else if (line.type === 'union-active') {
+              fill = "#047857";
+              cls = "card-coparent";
+              fSize = "7px";
+              fWeight = "600";
             } else if (line.type === 'union') {
-              fill = "#b45309";
+              fill = "#64748b";
               cls = "card-coparent";
               fSize = "7px";
               fWeight = "600";

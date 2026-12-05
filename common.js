@@ -197,6 +197,169 @@
       .join(" ");
   }
 
+  function _unionSortTuple(u) {
+    const p = parsePartialDate(u && u.start_date);
+    const hasDate = p.year !== null && !Number.isNaN(p.year);
+    const orderRaw = u && u.union_order !== null && u.union_order !== undefined && u.union_order !== ""
+      ? Number(u.union_order)
+      : NaN;
+    const order = Number.isFinite(orderRaw) ? orderRaw : 999999;
+    const idRaw = u && u.id !== null && u.id !== undefined ? Number(u.id) : NaN;
+    const id = Number.isFinite(idRaw) ? idRaw : 999999999;
+    return {
+      datedRank: hasDate ? 0 : 1,
+      year: hasDate ? p.year : 999999,
+      month: hasDate && p.month !== null ? p.month : 0,
+      day: hasDate && p.day !== null ? p.day : 0,
+      order,
+      id,
+    };
+  }
+
+  function sortUnionsChronologically(unions) {
+    if (!Array.isArray(unions)) return [];
+    return [...unions].sort((a, b) => {
+      const ka = _unionSortTuple(a);
+      const kb = _unionSortTuple(b);
+      if (ka.datedRank !== kb.datedRank) return ka.datedRank - kb.datedRank;
+      if (ka.year !== kb.year) return ka.year - kb.year;
+      if (ka.month !== kb.month) return ka.month - kb.month;
+      if (ka.day !== kb.day) return ka.day - kb.day;
+      if (ka.order !== kb.order) return ka.order - kb.order;
+      return ka.id - kb.id;
+    });
+  }
+
+  function _isSameUnionRecord(a, b) {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    if (a.id !== undefined && a.id !== null && b.id !== undefined && b.id !== null) {
+      return Number(a.id) === Number(b.id);
+    }
+    return (
+      Number(a.partner1_id) === Number(b.partner1_id) &&
+      Number(a.partner2_id) === Number(b.partner2_id) &&
+      String(a.start_date || "") === String(b.start_date || "") &&
+      Number(a.union_order || 0) === Number(b.union_order || 0)
+    );
+  }
+
+  function getUnionDisplayMeta(union, memberUnions) {
+    const u = union || {};
+    const list = Array.isArray(memberUnions) ? memberUnions : [];
+    const normType = String(u.union_type || "").trim().toLowerCase();
+    const isMarriageType = normType === "married" || normType === "marriage";
+    const endReasonNorm = u.end_reason ? String(u.end_reason).trim().toLowerCase() : "";
+    const hasEndDate = Boolean(u.end_date && String(u.end_date).trim());
+    const explicitTypeEnded = ["widowed", "divorced", "divorce", "separated", "separation", "annulled"].includes(normType);
+    const hasExplicitEnd = Boolean(endReasonNorm || hasEndDate || explicitTypeEnded);
+
+    const startYear = getYearFromDate(u.start_date, null);
+    const endYear = getYearFromDate(u.end_date, null);
+    let yearText = "";
+    if (startYear && endYear) {
+      yearText = startYear === endYear ? String(startYear) : `${startYear}–${endYear}`;
+    } else if (startYear) {
+      yearText = String(startYear);
+    } else if (endYear) {
+      yearText = `ended ${endYear}`;
+    }
+
+    // 1. Explicitly ended unions (end_reason, end_date, or ended union_type) -> always muted
+    if (hasExplicitEnd) {
+      const reasonKey = endReasonNorm || normType;
+      let label;
+      let statusKey = "former";
+      if (reasonKey === "widowed" || reasonKey === "widowhood") {
+        label = "Widowed";
+        statusKey = "widowed";
+      } else if (reasonKey === "divorced" || reasonKey === "divorce") {
+        label = "Divorced";
+        statusKey = "divorced";
+      } else if (reasonKey === "separated" || reasonKey === "separation") {
+        label = "Separated";
+        statusKey = "separated";
+      } else if (reasonKey === "annulled" || reasonKey === "annulment") {
+        label = "Annulled";
+        statusKey = "annulled";
+      } else {
+        label = isMarriageType ? "Former Marriage" : "Former Partner";
+        statusKey = "former";
+      }
+
+      return {
+        label,
+        badgeText: yearText ? `${label} (${yearText})` : label,
+        yearText,
+        isActive: false,
+        isEnded: true,
+        isMuted: true,
+        statusKey,
+      };
+    }
+
+    // 2. Open marriage(s): if member has 2+ open marriages, only chronologically latest is active green
+    if (isMarriageType) {
+      const openMarriages = sortUnionsChronologically(
+        list.filter((cand) => {
+          if (!cand) return false;
+          const ct = String(cand.union_type || "").trim().toLowerCase();
+          const cIsMarriage = ct === "married" || ct === "marriage";
+          const cEndReason = cand.end_reason ? String(cand.end_reason).trim() : "";
+          const cEndDate = cand.end_date ? String(cand.end_date).trim() : "";
+          return cIsMarriage && !cEndReason && !cEndDate;
+        })
+      );
+
+      if (openMarriages.length >= 2) {
+        const latestOpen = openMarriages[openMarriages.length - 1];
+        const isLatest = _isSameUnionRecord(u, latestOpen);
+        if (isLatest) {
+          return {
+            label: "Married",
+            badgeText: startYear ? `Married (${startYear})` : "Married",
+            yearText: startYear ? String(startYear) : "",
+            isActive: true,
+            isEnded: false,
+            isMuted: false,
+            statusKey: "married",
+          };
+        }
+        return {
+          label: "Former Marriage",
+          badgeText: startYear ? `Former Marriage (${startYear})` : "Former Marriage",
+          yearText: startYear ? String(startYear) : "",
+          isActive: false,
+          isEnded: true,
+          isMuted: true,
+          statusKey: "former",
+        };
+      }
+
+      return {
+        label: "Married",
+        badgeText: "Married",
+        yearText: startYear ? String(startYear) : "",
+        isActive: true,
+        isEnded: false,
+        isMuted: false,
+        statusKey: "married",
+      };
+    }
+
+    // 3. Partner / other open union -> muted
+    const label = formatUnionType(u.union_type);
+    return {
+      label,
+      badgeText: label,
+      yearText: startYear ? String(startYear) : "",
+      isActive: false,
+      isEnded: false,
+      isMuted: true,
+      statusKey: normType || "partner",
+    };
+  }
+
   function resolveMediaUrl(rawUrl, storageProvider) {
     if (!isSafeUrl(rawUrl)) return null;
     const url = rawUrl.trim();
@@ -560,21 +723,29 @@
       bioEl.textContent = member.bio || "No biography available for this member.";
     }
 
-    // Unions (Spouses / Partners)
+    // Unions (Spouses / Partners, sorted chronologically)
     const unionsContainer = document.getElementById("drawer-unions");
     if (unionsContainer) {
-      const unionsList = Array.isArray(member.unions) ? member.unions : [];
+      const unionsList = sortUnionsChronologically(Array.isArray(member.unions) ? member.unions : []);
       if (unionsList.length > 0) {
         unionsContainer.innerHTML = unionsList.map((u) => {
-          const typeLabel = formatUnionType(u.union_type);
-          const isMarried = String(u.union_type || "").toLowerCase() === "married";
+          const unionMeta = getUnionDisplayMeta(u, unionsList);
           const partnerName = u.partner_name || "Unknown";
           const startFmt = formatPartialDate(u.start_date);
           const endFmt = formatPartialDate(u.end_date);
           const dateBits = [];
-          if (startFmt) dateBits.push(`Since ${startFmt}`);
-          if (endFmt) dateBits.push(`Ended ${endFmt}`);
-          if (u.end_reason) dateBits.push(u.end_reason);
+          if (unionMeta.isEnded) {
+            if (startFmt && endFmt) dateBits.push(`${startFmt} — ${endFmt}`);
+            else if (startFmt) dateBits.push(`From ${startFmt}`);
+            else if (endFmt) dateBits.push(`Ended ${endFmt}`);
+          } else if (startFmt) {
+            dateBits.push(`Since ${startFmt}`);
+          }
+          const reasonNorm = u.end_reason ? String(u.end_reason).trim().toLowerCase() : "";
+          const stdReasons = new Set(["widowed", "widowhood", "divorced", "divorce", "separated", "separation", "annulled", "annulment", "former"]);
+          if (u.end_reason && !stdReasons.has(reasonNorm)) {
+            dateBits.push(u.end_reason);
+          }
           const venueStr = u.ceremony_place || u.location || "";
           const metaText = [venueStr, ...dateBits].filter(Boolean).join(" · ");
 
@@ -582,7 +753,7 @@
             <div class="union-item">
               <div class="union-top">
                 <span class="union-partner-link" data-id="${escapeHtml(u.partner_id || "")}">${escapeHtml(partnerName)}</span>
-                <span class="badge ${isMarried ? "badge-living" : "badge-gender"}" style="font-size:0.75rem">${escapeHtml(typeLabel)}</span>
+                <span class="badge ${unionMeta.isActive ? "badge-living" : "badge-gender"}" style="font-size:0.75rem">${escapeHtml(unionMeta.badgeText)}</span>
               </div>
               ${metaText ? `<span class="union-meta">${escapeHtml(metaText)}</span>` : ""}
             </div>
@@ -844,6 +1015,8 @@
     computeAge,
     formatBirthAgeBadge,
     formatUnionType,
+    sortUnionsChronologically,
+    getUnionDisplayMeta,
     resolveMediaUrl,
     getMemberPortraitUrl,
     loadFamilyData,
