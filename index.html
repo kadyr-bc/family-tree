@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Tree | Family Registry</title>
+  <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
+  <link rel="stylesheet" href="style.css">
+  <!-- Local D3.js v7 (loads instantly with no external network hang) -->
+  <script src="d3.min.js"></script>
+  <script src="common.js"></script>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Registry logo" class="brand-logo">
+        </div>
+        <span>Family Registry</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="5" r="3"></circle>
+            <circle cx="5" cy="19" r="3"></circle>
+            <circle cx="19" cy="19" r="3"></circle>
+            <path d="M12 8v4M5 16l5-4M19 16l-5-4"></path>
+          </svg>
+          Family Tree
+        </a>
+        <a href="directory.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <circle cx="9" cy="10" r="2"></circle>
+            <path d="M15 8h2M15 12h2M7 16h10"></path>
+          </svg>
+          Directory
+        </a>
+        <a href="birthdates.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Birthdays
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Canvas Container -->
+  <main class="tree-page">
+
+    <!-- Floating Top Toolbar -->
+    <div class="tree-toolbar">
+      <span class="tree-stats" id="tree-stats">Loading tree...</span>
+      <span class="mode-badge" id="mode-badge" style="display:none;"></span>
+
+      <!-- Find Family Member Search Input with Datalist -->
+      <div class="search-box-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="member-search" class="search-input" placeholder="Search family member..." list="members-datalist" autocomplete="off" />
+        <datalist id="members-datalist"></datalist>
+      </div>
+
+      <!-- Switch Family Branch Dropdown -->
+      <select id="branch-filter" class="toolbar-select" title="Switch Family Branch">
+        <option value="all">All Branches</option>
+      </select>
+
+      <!-- Action Buttons -->
+      <button class="toolbar-btn" id="btn-expand-all" title="Expand all levels">
+        Expand All
+      </button>
+
+      <button class="toolbar-btn" id="btn-collapse-all" title="Collapse all branches to 1st generation">
+        Collapse All
+      </button>
+
+      <button class="toolbar-btn" id="btn-reset-view" title="Reset view to tree overview">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        Reset View
+      </button>
+    </div>
+
+    <!-- SVG Canvas -->
+    <div class="tree-canvas-container" id="canvas-container">
+      <svg id="tree-svg"></svg>
+    </div>
+
+    <!-- Floating Zoom Controls -->
+    <div class="zoom-controls">
+      <button class="zoom-btn" id="zoom-in" title="Zoom In">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+      <button class="zoom-btn" id="zoom-out" title="Zoom Out">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+      <button class="zoom-btn" id="zoom-reset" title="Reset View">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Slide-out Profile Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="member-drawer" aria-label="Member Details">
+    <div class="drawer-header">
+      <h2 class="drawer-title">Member Profile</h2>
+      <button class="drawer-close" id="drawer-close-btn" aria-label="Close drawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-profile">
+        <div class="drawer-avatar-wrap">
+          <img src="" alt="" class="drawer-avatar" id="drawer-avatar" style="display:none;">
+          <div class="avatar-initials" id="drawer-initials"></div>
+        </div>
+        <h3 class="drawer-name" id="drawer-name">--</h3>
+        <div class="drawer-nickname" id="drawer-nickname" style="display:none;"></div>
+        <div class="drawer-badges" id="drawer-badges"></div>
+      </div>
+
+      <!-- Vital Information Grid -->
+      <div class="drawer-section" id="section-vital-info">
+        <span class="drawer-section-title">Vital Information & Location</span>
+        <div class="vital-info-grid" id="drawer-vital-info"></div>
+      </div>
+
+      <!-- Spouses & Unions -->
+      <div class="drawer-section" id="section-unions">
+        <span class="drawer-section-title">Spouses & Partners</span>
+        <div class="relations-list" id="drawer-unions"></div>
+      </div>
+
+      <!-- Spatiotemporal Locations Timeline -->
+      <div class="drawer-section" id="section-locations">
+        <span class="drawer-section-title">Places & Timeline</span>
+        <div class="timeline-container" id="drawer-locations"></div>
+      </div>
+
+      <!-- Biography -->
+      <div class="drawer-section">
+        <span class="drawer-section-title">Biography</span>
+        <p class="drawer-bio" id="drawer-bio">No biography provided.</p>
+      </div>
+
+      <!-- Grandparents -->
+      <div class="drawer-section" id="section-grandparents">
+        <span class="drawer-section-title">Grandparents</span>
+        <div class="relations-list" id="drawer-grandparents"></div>
+      </div>
+
+      <!-- Parents -->
+      <div class="drawer-section" id="section-parents">
+        <span class="drawer-section-title">Parents</span>
+        <div class="relations-list" id="drawer-parents"></div>
+      </div>
+
+      <!-- Children -->
+      <div class="drawer-section" id="section-children">
+        <span class="drawer-section-title">Children</span>
+        <div class="relations-list" id="drawer-children"></div>
+      </div>
+
+      <!-- Grandchildren -->
+      <div class="drawer-section" id="section-grandchildren">
+        <span class="drawer-section-title">Grandchildren</span>
+        <div class="relations-list" id="drawer-grandchildren"></div>
+      </div>
+
+      <!-- Archival Media -->
+      <div class="drawer-section" id="section-media">
+        <span class="drawer-section-title">Media & Documents</span>
+        <div class="relations-list" id="drawer-media"></div>
+      </div>
+
+      <!-- Stories & Memoirs -->
+      <div class="drawer-section" id="section-stories">
+        <span class="drawer-section-title">Stories & Oral History</span>
+        <div class="relations-list" id="drawer-stories"></div>
+      </div>
+    </div>
+  </aside>
+
+  
+
+  <!-- Interactive Collapsible Top-to-Bottom Vertical D3.js Family Tree -->
+  <script>
+    (async function () {
+      const FR = window.FamilyRegistry;
+      if (!FR) {
+        const stats = document.getElementById("tree-stats");
+        if (stats) stats.textContent = "common.js failed to load.";
+        return;
+      }
+
+      const {
+        escapeHtml,
+        formatPartialDate,
+        formatGenerationLabel,
+        formatUnionType,
+        loadFamilyData,
+        populateMemberDrawer,
+        initDrawerEvents,
+      } = FR;
+
+      function normalizeSearchText(str) {
+        return String(str || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase();
+      }
+
+      let treeData = {
+        meta: {
+          mode: "public",
+          focus_member_id: null,
+          branch_roots: [],
+          default_expand_through_generation: 2,
+        },
+        members: [],
+        relationships: [],
+        unions: [],
+      };
+      let memberMap = new Map();
+      let parentsMap = new Map();
+      let childrenMap = new Map();
+      let unionsMap = new Map();
+      let unionChildren = new Map();
+      let selectedMemberId = null;
+
+      // Tree & SVG State
+      let root = null;
+      let branchRoots = [];
+      let expandThroughGen = 2;
+      let treeLayout = null;
+
+      // Card & Tree Geometry (Narrow Layout)
+      const CARD_WIDTH = 124;
+      const CARD_HEIGHT = 104;
+      const NODE_SEP_X = 134;
+      const NODE_SEP_Y = 162;
+
+      function wrapName(fullName, maxChars = 14) {
+        if (!fullName) return ["Unknown"];
+        const words = fullName.trim().split(/\s+/);
+        const lines = [];
+        let currentLine = "";
+        for (const word of words) {
+          if (!currentLine) {
+            currentLine = word;
+          } else if ((currentLine + " " + word).length <= maxChars) {
+            currentLine += " " + word;
+          } else {
+            lines.push(currentLine);
+            currentLine = word;
+          }
+        }
+        if (currentLine) lines.push(currentLine);
+        return lines;
+      }
+
+      const statsEl = document.getElementById("tree-stats");
+      const modeBadgeEl = document.getElementById("mode-badge");
+      const memberSearchInput = document.getElementById("member-search");
+      const membersDatalist = document.getElementById("members-datalist");
+      const branchFilter = document.getElementById("branch-filter");
+      const btnExpandAll = document.getElementById("btn-expand-all");
+      const btnCollapseAll = document.getElementById("btn-collapse-all");
+      const btnResetView = document.getElementById("btn-reset-view");
+
+      if (typeof d3 === 'undefined') {
+        statsEl.textContent = "D3.js could not be loaded.";
+        console.error("D3.js is missing.");
+        return;
+      }
+
+      // SVG & Zoom Setup
+      const svg = d3.select("#tree-svg");
+      const defs = svg.append("defs");
+      defs.append("clipPath")
+        .attr("id", "card-corner-clip")
+        .append("rect")
+        .attr("x", -CARD_WIDTH / 2)
+        .attr("y", -CARD_HEIGHT / 2)
+        .attr("width", CARD_WIDTH)
+        .attr("height", CARD_HEIGHT)
+        .attr("rx", 8)
+        .attr("ry", 8);
+
+      defs.append("clipPath")
+        .attr("id", "branch-header-clip")
+        .append("rect")
+        .attr("id", "branch-header-clip-rect")
+        .attr("rx", 10)
+        .attr("ry", 10);
+
+      const container = document.getElementById("canvas-container");
+      const g = svg.append("g").attr("class", "tree-root-group");
+      const linksGroup = g.append("g").attr("class", "links-layer");
+      const branchHeaderGroup = g.append("g").attr("class", "branch-header-layer");
+      const nodesGroup = g.append("g").attr("class", "nodes-layer");
+
+      const zoom = d3.zoom()
+        .scaleExtent([0.08, 2.5])
+        .on("zoom", (event) => {
+          g.attr("transform", event.transform);
+        });
+
+      svg.call(zoom);
+
+      // Floating zoom controls
+      document.getElementById("zoom-in").addEventListener("click", () => {
+        svg.transition().duration(250).call(zoom.scaleBy, 1.3);
+      });
+      document.getElementById("zoom-out").addEventListener("click", () => {
+        svg.transition().duration(250).call(zoom.scaleBy, 0.7);
+      });
+      document.getElementById("zoom-reset").addEventListener("click", () => {
+        centerOnRoot(true);
+      });
+
+      try {
+        const rawData = await loadFamilyData();
+        treeData = {
+          meta: rawData.meta || {
+            mode: "public",
+            focus_member_id: null,
+            branch_roots: [],
+            default_expand_through_generation: 2,
+          },
+          members: rawData.members || [],
+          relationships: rawData.relationships || [],
+          unions: rawData.unions || [],
+          locations: rawData.locations || [],
+          media: rawData.media || [],
+          stories: rawData.stories || [],
+          story_mentions: rawData.story_mentions || [],
+        };
+        initTree();
+      } catch (err) {
+        console.error("Error loading tree data:", err);
+        statsEl.textContent = "Unable to connect to family data.";
+        const canvas = document.getElementById("canvas-container");
+        if (canvas) {
+          canvas.innerHTML = `
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center; padding:2rem; font-family:system-ui, -apple-system, sans-serif; color:#475569;">
+              <div style="width:52px; height:52px; border-radius:50%; background:#fef2f2; border:2px solid #fecaca; color:#dc2626; display:flex; align-items:center; justify-content:center; margin-bottom:1rem; font-size:24px; font-weight:700;">!</div>
+              <h3 style="color:#0f172a; margin:0 0 0.5rem 0; font-size:18px;">Family Registry Data Unavailable</h3>
+              <p style="max-width:520px; margin:0 0 1.25rem 0; line-height:1.5; font-size:14px; color:#64748b;">
+                ${escapeHtml(err.message)}
+              </p>
+              <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:1rem 1.5rem; display:flex; flex-direction:column; align-items:center; gap:0.5rem;">
+                <span style="font-size:12px; color:#64748b; font-weight:500;">Start the local SQLite/JSON server in terminal:</span>
+                <code style="font-family:monospace; background:#0f172a; color:#f8fafc; padding:0.4rem 0.8rem; border-radius:4px; font-size:13px; font-weight:600;">python server.py</code>
+                <span style="font-size:12px; color:#64748b; margin-top:0.25rem;">Then open: <a href="http://127.0.0.1:8000" style="color:#2563eb; text-decoration:underline; font-weight:600;">http://127.0.0.1:8000</a></span>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      // Default collapsible state: keep branch roots & partners open through meta.default_expand_through_generation
+      function applyDefaultCollapse(d) {
+        if (!d) return;
+        if (d.data && d.data.type === "forest_root") {
+          if (d.children) d.children.forEach(applyDefaultCollapse);
+          return;
+        }
+        if (d.children && d.children.length > 0) {
+          let collapseHere = false;
+          if (d.data.type === "member") {
+            const gen = Number(d.data.generation);
+            if (Number.isFinite(gen) && gen >= expandThroughGen) {
+              collapseHere = true;
+            }
+          } else if (d.data.type === "partner_node") {
+            const pGen = Number(d.data.partnerOf ? d.data.partnerOf.generation : d.data.generation);
+            if (Number.isFinite(pGen) && pGen >= expandThroughGen) {
+              collapseHere = true;
+            }
+          }
+          if (collapseHere) {
+            d._children = d.children;
+            d.children = null;
+            d._children.forEach(applyDefaultCollapse);
+          } else {
+            d.children.forEach(applyDefaultCollapse);
+          }
+        }
+      }
+
+      function renderActiveBranches(activeRootIds, shouldCenter = true, animate = true) {
+        const forestData = buildBranchHierarchy(activeRootIds);
+        root = d3.hierarchy(forestData);
+        root.x0 = 0;
+        root.y0 = 0;
+        applyDefaultCollapse(root);
+        update(root);
+        if (shouldCenter) {
+          setTimeout(() => centerOnRoot(animate), animate ? 320 : 80);
+        }
+      }
+
+      function initTree() {
+        const { members, relationships, unions, meta } = treeData;
+        const mode = (meta && meta.mode) || "public";
+        expandThroughGen = Number((meta && meta.default_expand_through_generation) || 2);
+
+        if (modeBadgeEl) {
+          modeBadgeEl.textContent = mode === "private" ? "Local Full View" : "Public Archive";
+          modeBadgeEl.className = `mode-badge ${mode === "private" ? "mode-private" : "mode-public"}`;
+          modeBadgeEl.style.display = "inline-flex";
+        }
+
+        // Index Maps
+        memberMap = new Map((members || []).map(m => [m.id, m]));
+        parentsMap = new Map();
+        childrenMap = new Map();
+        unionsMap = new Map();
+        unionChildren = new Map();
+
+        members.forEach(m => {
+          parentsMap.set(m.id, []);
+          childrenMap.set(m.id, []);
+        });
+
+        relationships.forEach(rel => {
+          if (memberMap.has(rel.parent_id) && memberMap.has(rel.child_id)) {
+            parentsMap.get(rel.child_id).push(rel.parent_id);
+            childrenMap.get(rel.parent_id).push(rel.child_id);
+          }
+          if (rel.union_id && rel.child_id) {
+            if (!unionChildren.has(rel.union_id)) unionChildren.set(rel.union_id, []);
+            unionChildren.get(rel.union_id).push(rel.child_id);
+          }
+        });
+
+        childrenMap.forEach((cList, pid) => {
+          childrenMap.set(pid, Array.from(new Set(cList)));
+        });
+
+        unionChildren.forEach((list, uid) => {
+          unionChildren.set(uid, Array.from(new Set(list)));
+        });
+
+        (unions || []).forEach(u => {
+          unionsMap.set(u.id, u);
+        });
+
+        statsEl.textContent = `${members.length} Members · ${unions.length} Unions · ${relationships.length} Connections`;
+
+        // Resolve branch roots dynamically from meta.branch_roots (no hardcoded IDs)
+        branchRoots = Array.isArray(meta && meta.branch_roots)
+          ? meta.branch_roots.map(Number).filter(id => memberMap.has(id))
+          : [];
+        if (branchRoots.length === 0) {
+          branchRoots = members
+            .filter(m => (parentsMap.get(m.id) || []).length === 0)
+            .sort((a, b) => (a.generation || 99) - (b.generation || 99) || a.id - b.id)
+            .slice(0, 5)
+            .map(m => m.id);
+        }
+        if (branchRoots.length === 0 && meta && meta.focus_member_id && memberMap.has(meta.focus_member_id)) {
+          branchRoots = [meta.focus_member_id];
+        }
+        if (branchRoots.length === 0 && members.length > 0) {
+          branchRoots = [members[0].id];
+        }
+
+        // Populate search datalist across all members
+        if (membersDatalist) {
+          const sortedMembers = [...members].sort((a, b) =>
+            `${a.first_name || ""} ${a.last_name || ""}`.localeCompare(`${b.first_name || ""} ${b.last_name || ""}`)
+          );
+          membersDatalist.innerHTML = sortedMembers
+            .map(m => {
+              const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+              const genText = formatGenerationLabel(m.generation, m.gender, true);
+              return `<option value="${escapeHtml(fullName)} (${escapeHtml(genText)}, #${escapeHtml(m.id)})">`;
+            })
+            .join("");
+        }
+
+        // Dynamically populate Branch Switcher dropdown from meta.branch_roots
+        if (branchFilter) {
+          branchFilter.innerHTML =
+            `<option value="all">All Branches (${branchRoots.length})</option>` +
+            branchRoots.map(rid => {
+              const rm = memberMap.get(rid);
+              if (!rm) return "";
+              const fullName = `${rm.first_name || ""} ${rm.last_name || ""}`.trim();
+              return `<option value="${escapeHtml(rid)}">${escapeHtml(fullName)} (#${escapeHtml(rid)})</option>`;
+            }).join("");
+        }
+
+        // Configure D3 tree layout with fixed node separation
+        treeLayout = d3.tree().nodeSize([NODE_SEP_X, NODE_SEP_Y]).separation((a, b) => a.parent === b.parent ? 1 : 1.15);
+
+        if (branchRoots.length === 0) {
+          console.error("No branch roots found in family data.");
+          return;
+        }
+
+        // Initial render starting at branchRoots (Gen 1) expanded through Gen 2
+        renderActiveBranches(branchRoots, true, false);
+
+        // --- Toolbar Listeners ---
+        // 1. Search member input (finds and focuses any member in the database)
+        if (memberSearchInput) {
+          const handleSearch = () => {
+            const query = memberSearchInput.value.trim();
+            if (!query) return;
+
+            const idMatch = query.match(/#(\d+)\)?$/);
+            let targetMid = idMatch ? parseInt(idMatch[1], 10) : null;
+
+            if (!targetMid || !memberMap.has(targetMid)) {
+              const normQuery = normalizeSearchText(query);
+              const exactMatch = members.find(m =>
+                normalizeSearchText(`${m.first_name || ""} ${m.last_name || ""}`.trim()) === normQuery ||
+                (m.nickname && normalizeSearchText(m.nickname) === normQuery)
+              );
+              const partialMatch = exactMatch || members.find(m =>
+                normalizeSearchText(`${m.first_name || ""} ${m.last_name || ""} ${m.nickname || ""}`).includes(normQuery)
+              );
+              if (partialMatch) targetMid = partialMatch.id;
+            }
+
+            if (targetMid) {
+              focusMemberInTree(targetMid);
+            }
+          };
+
+          memberSearchInput.addEventListener("change", handleSearch);
+          memberSearchInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") handleSearch();
+          });
+        }
+
+        // 2. Branch Switcher Dropdown
+        if (branchFilter) {
+          branchFilter.addEventListener("change", (e) => {
+            const val = e.target.value;
+            if (val === "all") {
+              renderActiveBranches(branchRoots, true, true);
+            } else {
+              const rid = parseInt(val, 10);
+              if (memberMap.has(rid)) {
+                renderActiveBranches([rid], true, true);
+              }
+            }
+          });
+        }
+
+        // 3. Expand All
+        if (btnExpandAll) {
+          btnExpandAll.addEventListener("click", () => {
+            if (!root) return;
+            function expandAll(d) {
+              if (d._children) {
+                d.children = d._children;
+                d._children = null;
+              }
+              if (d.children) d.children.forEach(expandAll);
+            }
+            expandAll(root);
+            update(root);
+            setTimeout(() => centerOnRoot(true), 320);
+          });
+        }
+
+        // 4. Collapse All Branches down to Gen 1 Founders
+        if (btnCollapseAll) {
+          btnCollapseAll.addEventListener("click", () => {
+            if (!root) return;
+            function collapseAllDescendants(d) {
+              if (d.depth >= 1 && d.children && d.children.length > 0) {
+                d._children = d.children;
+                d.children = null;
+                d._children.forEach(collapseAllDescendants);
+              } else if (d.children) {
+                d.children.forEach(collapseAllDescendants);
+              }
+            }
+            collapseAllDescendants(root);
+            update(root);
+            setTimeout(() => centerOnRoot(true), 320);
+          });
+        }
+
+        // 5. Reset View
+        if (btnResetView) {
+          btnResetView.addEventListener("click", () => {
+            centerOnRoot(true);
+          });
+        }
+      }
+
+            // --- HIERARCHICAL TREE BUILDER (PATRIARCH + PARTNERS + DIRECT DESCENDANTS) ---
+      // Format parent label cleanly for cards (e.g. "Father: Jose Agustin Brito", "Mother: Maria Fernandez")
+      function formatParentLabel(role, memberOrName) {
+        if (!memberOrName) return null;
+        let fn = '';
+        let ln = '';
+        if (typeof memberOrName === 'string') {
+          const parts = memberOrName.trim().split(/\s+/);
+          fn = parts[0] || '';
+          ln = parts.slice(1).join(' ') || '';
+        } else {
+          fn = (memberOrName.first_name || '').trim();
+          ln = (memberOrName.last_name || '').trim();
+        }
+
+        // Handle compound surnames like "de la Cruz", "del Alba", etc.
+        let lnFirst = '';
+        const compoundMatch = ln.match(/^(de\s+la\s+\S+|de\s+los\s+\S+|de\s+las\s+\S+|del\s+\S+|de\s+\S+)/i);
+        if (compoundMatch) {
+          lnFirst = compoundMatch[1];
+        } else {
+          lnFirst = ln ? ln.split(/\s+/)[0] : '';
+        }
+
+        // 1. Try full first name + primary surname
+        let candidate = `${role}: ${fn} ${lnFirst}`.trim();
+        if (candidate.length <= 28) return candidate;
+
+        // 2. Try first word of first name + primary surname
+        const fnFirst = fn ? fn.split(/\s+/)[0] : '';
+        candidate = `${role}: ${fnFirst} ${lnFirst}`.trim();
+        if (candidate.length <= 28) return candidate;
+
+        // 3. Graceful ellipsis
+        return candidate.slice(0, 27) + '…';
+      }
+
+      // Extract recorded biological father and mother for a child by cross-referencing members and parent_child
+      function getMemberParents(childId) {
+        const m = memberMap.get(childId);
+        let father = null;
+        let mother = null;
+
+        // 1. Cross-reference parent_child (parentsMap) with member records
+        const pids = parentsMap.get(childId) || [];
+        pids.forEach(pid => {
+          const p = memberMap.get(pid);
+          if (!p) return;
+          if (p.gender === 'M' && !father) {
+            father = p;
+          } else if (p.gender === 'F' && !mother) {
+            mother = p;
+          }
+        });
+
+        // Fallback for missing gender if 2 parents are recorded in parent_child
+        if (pids.length === 2 && (!father || !mother)) {
+          const p1 = memberMap.get(pids[0]);
+          const p2 = memberMap.get(pids[1]);
+          if (p1 && p2) {
+            if (p1.gender === 'M' && !mother) mother = p2;
+            else if (p1.gender === 'F' && !father) father = p2;
+            else if (p2.gender === 'M' && !mother) mother = p1;
+            else if (p2.gender === 'F' && !father) father = p1;
+          }
+        }
+
+        // 2. Cross-reference direct database join fields (from members joined with parent_child in SQLite)
+        if (!father && m && (m.father_first_name || m.father_name)) {
+          father = {
+            first_name: m.father_first_name || m.father_name.split(' ')[0],
+            last_name: m.father_last_name || m.father_name.split(' ').slice(1).join(' ')
+          };
+        }
+        if (!mother && m && (m.mother_first_name || m.mother_name)) {
+          mother = {
+            first_name: m.mother_first_name || m.mother_name.split(' ')[0],
+            last_name: m.mother_last_name || m.mother_name.split(' ').slice(1).join(' ')
+          };
+        }
+
+        return {
+          father: father ? formatParentLabel('Father', father) : null,
+          mother: mother ? formatParentLabel('Mother', mother) : null,
+          fatherObj: father,
+          motherObj: mother
+        };
+      }
+
+      // Multi-branch Forest Builder: Starts from meta.branch_roots, prevents cycles, and marks shared bridges without cloning subtrees
+      function buildBranchHierarchy(activeBranchIds) {
+        const claimedMembers = new Set();
+        const claimedUnions = new Set();
+
+        function buildMemberNode(mid, branchKey, parentContextKey, ancestorPath) {
+          const m = memberMap.get(mid);
+          if (!m || ancestorPath.has(mid)) return null;
+
+          const nodeId = `${branchKey}__${parentContextKey}__m_${m.id}`;
+          const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim() || `Member #${m.id}`;
+          const parentsInfo = getMemberParents(mid);
+
+          // If this member's full descendant tree is already mounted elsewhere in active branches, render a clean bridge leaf
+          if (claimedMembers.has(mid)) {
+            return {
+              id: nodeId,
+              memberId: m.id,
+              branchKey,
+              type: "member",
+              isBridge: true,
+              bridgeNote: "Shown in primary branch",
+              data: m,
+              name: fullName,
+              generation: m.generation,
+              birth_date: m.birth_date,
+              birth_year: m.birth_year,
+              parentsInfo,
+              children: []
+            };
+          }
+
+          claimedMembers.add(mid);
+          const nextPath = new Set(ancestorPath);
+          nextPath.add(mid);
+
+          // Find all unions where m is partner1 or partner2
+          const mUnions = (treeData.unions || [])
+            .filter(u => u.partner1_id === mid || u.partner2_id === mid)
+            .sort((a, b) => (a.union_order || 99) - (b.union_order || 99) || (a.id - b.id));
+
+          const partnerNodes = [];
+          const processedKids = new Set();
+
+          mUnions.forEach(u => {
+            const p2Id = u.partner1_id === mid ? u.partner2_id : u.partner1_id;
+            const partner = p2Id ? memberMap.get(p2Id) : null;
+            const unionNodeId = `${branchKey}__${parentContextKey}__m_${m.id}__u_${u.id}`;
+
+            const uKids = Array.from(new Set(unionChildren.get(u.id) || [])).filter(cid => !nextPath.has(cid));
+            uKids.forEach(cid => processedKids.add(cid));
+
+            const unionAlreadyClaimed = claimedUnions.has(u.id);
+            let chNodes = [];
+            if (!unionAlreadyClaimed) {
+              claimedUnions.add(u.id);
+              chNodes = uKids
+                .map(cid => buildMemberNode(cid, branchKey, `u_${u.id}`, nextPath))
+                .filter(Boolean);
+            }
+
+            const rawOtherName = (u.partner1_id === mid ? u.partner2_name : u.partner1_name) || "";
+            const partnerName = partner
+              ? `${partner.first_name || ""} ${partner.last_name || ""}`.trim()
+              : (rawOtherName || "Unspecified Partner");
+
+            partnerNodes.push({
+              id: unionNodeId,
+              memberId: partner ? partner.id : null,
+              branchKey,
+              type: "partner_node",
+              isBridge: unionAlreadyClaimed,
+              bridgeNote: unionAlreadyClaimed ? "Shown in other branch" : null,
+              data: partner || { id: null, first_name: partnerName, last_name: "", unions: [], locations: [], media: [], stories: [] },
+              partner: partner,
+              union: u,
+              partnerOf: m,
+              name: partnerName,
+              generation: partner ? partner.generation : m.generation,
+              birth_date: partner ? partner.birth_date : null,
+              birth_year: partner ? partner.birth_year : null,
+              parentsInfo: partner ? getMemberParents(partner.id) : { father: null, mother: null },
+              children: chNodes
+            });
+          });
+
+          // Direct children without a union link
+          const rawKids = Array.from(new Set(childrenMap.get(mid) || [])).filter(cid => !nextPath.has(cid));
+          const remainingKids = rawKids.filter(cid => !processedKids.has(cid));
+          const directKids = remainingKids
+            .map(cid => buildMemberNode(cid, branchKey, `d_${m.id}`, nextPath))
+            .filter(Boolean);
+
+          return {
+            id: nodeId,
+            memberId: m.id,
+            branchKey,
+            type: "member",
+            isBridge: false,
+            data: m,
+            name: fullName,
+            generation: m.generation,
+            birth_date: m.birth_date,
+            birth_year: m.birth_year,
+            parentsInfo,
+            children: [...partnerNodes, ...directKids]
+          };
+        }
+
+        const topNodes = (activeBranchIds || [])
+          .map(rid => {
+            const node = buildMemberNode(rid, `b_${rid}`, "root", new Set());
+            if (node) node.isBranchRoot = true;
+            return node;
+          })
+          .filter(Boolean);
+
+        return {
+          id: "forest_root",
+          memberId: null,
+          type: "forest_root",
+          isVirtual: true,
+          name: "Family Branches",
+          children: topNodes
+        };
+      }
+
+      // Helper to distinguish partner union links from parent-child descent links
+      function isPartnerLink(d) {
+        if (d.isDescent || d.isUnion) return false;
+        return !!(d.target && d.target.data && d.target.data.type === 'partner_node');
+      }
+
+      function getLinkClass(d) {
+        if (d.isDescent) return "tree-link tree-link-child";
+        if (d.isUnion || isPartnerLink(d)) return "tree-link tree-link-partner";
+        return "tree-link tree-link-child";
+      }
+
+      // Unified orthogonal stepped path with smooth rounded corners (identical baseline geometry across all tree links)
+      function getOrthogonalPath(sx, sy, tx, ty, customMidY = null) {
+        const midY = customMidY !== null ? customMidY : (sy + ty) / 2;
+        const dx = tx - sx;
+        const absDx = Math.abs(dx);
+        const absDy = Math.abs(ty - sy);
+        const r = Math.min(8, absDx / 2, Math.abs(midY - sy) / 2, Math.abs(ty - midY) / 2);
+
+        if (absDx < 2 || r < 1) {
+          return `M ${sx} ${sy} L ${tx} ${ty}`;
+        }
+
+        if (dx > 0) {
+          return `M ${sx} ${sy} L ${sx} ${midY - r} Q ${sx} ${midY} ${sx + r} ${midY} L ${tx - r} ${midY} Q ${tx} ${midY} ${tx} ${midY + r} L ${tx} ${ty}`;
+        } else {
+          return `M ${sx} ${sy} L ${sx} ${midY - r} Q ${sx} ${midY} ${sx - r} ${midY} L ${tx + r} ${midY} Q ${tx} ${midY} ${tx} ${midY + r} L ${tx} ${ty}`;
+        }
+      }
+
+      function linkPath(d) {
+        // Horizontal marriage / union link bridging partners side-by-side on same Y level
+        if (d.isUnion) {
+          const sx = d.source.x + CARD_WIDTH / 2;
+          const sy = d.source.y;
+          const tx = d.target.x - CARD_WIDTH / 2;
+          const ty = d.target.y;
+          return `M ${sx} ${sy} L ${tx} ${ty}`;
+        }
+
+        const sx = d.source.x;
+        const sy = d.source.y + CARD_HEIGHT / 2;
+        const tx = d.target.x;
+        const ty = d.target.y - CARD_HEIGHT / 2;
+        return getOrthogonalPath(sx, sy, tx, ty);
+      }
+
+      // --- D3 UPDATE & 300MS ANIMATED TRANSITIONS ---
+      function update(source) {
+        const treeNodesData = treeLayout(root);
+        // Filter out the virtual forest container so branch roots start at top level (y = 0)
+        const nodes = treeNodesData.descendants().filter(n => !n.data?.isVirtual);
+        const links = treeNodesData.links().filter(l => l.source && !l.source.data?.isVirtual);
+
+        // 1. Align every tree tier strictly to a clean horizontal level (depth 1 founders sit at y = 0)
+        nodes.forEach(node => {
+          node.y = (node.depth - 1) * NODE_SEP_Y;
+        });
+
+        // 2. Dynamic Branch Header Badges above visible Gen 1 Branch Founders
+        const branchHeadersData = nodes
+          .filter(n => n.data && n.data.isBranchRoot)
+          .map(n => {
+            const m = n.data.data || {};
+            const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim().toUpperCase();
+            const shortTitle = fullName.length > 26 ? fullName.slice(0, 25) + "…" : fullName;
+            const bYr = m.birth_year || (m.birth_date ? String(m.birth_date).slice(0, 4) : null);
+            const dYr = m.is_living === 0 ? (m.death_year || (m.death_date ? String(m.death_date).slice(0, 4) : "?")) : null;
+            const years = bYr ? (dYr ? `${bYr} – ${dYr}` : `b. ${bYr}`) : (dYr ? `d. ${dYr}` : "");
+            const genLabel = formatGenerationLabel(m.generation, m.gender, false);
+            return {
+              id: `branch_header_${n.data.memberId}`,
+              x: n.x,
+              y: n.y - CARD_HEIGHT / 2 - 22,
+              title: shortTitle,
+              subtitle: years ? `${genLabel} (${years})` : genLabel
+            };
+          });
+
+        // 1. LINKS UPDATE
+        const link = linksGroup.selectAll("path.tree-link")
+          .data(links, d => d.id || `${d.source.data.id}->${d.target.data.id}`);
+
+        const linkEnter = link.enter().append("path")
+          .attr("class", getLinkClass)
+          .attr("d", linkPath)
+          .attr("opacity", 0);
+
+        link.merge(linkEnter).transition().duration(300)
+          .attr("class", getLinkClass)
+          .attr("d", linkPath)
+          .attr("opacity", 1);
+
+        link.exit().transition().duration(300)
+          .attr("opacity", 0)
+          .remove();
+
+        // 2. NODES UPDATE
+        const node = nodesGroup.selectAll("g.tree-node")
+          .data(nodes, d => d.data.id);
+
+        const nodeEnter = node.enter().append("g")
+          .attr("class", d => {
+            const cls = ["tree-node"];
+            if (d.data.isBridge) cls.push("bridge-node");
+            if (selectedMemberId && d.data.memberId === selectedMemberId) cls.push("selected");
+            return cls.join(" ");
+          })
+          .attr("transform", d => `translate(${d.x}, ${d.y})`)
+          .attr("opacity", 0);
+
+        // Click card body to open drawer
+        nodeEnter.on("click", (event, d) => {
+          event.stopPropagation();
+          const mid = d.data && d.data.memberId;
+          if (mid) {
+            selectMember(mid);
+          }
+        });
+
+        // SVG Card Background Rect (124px x 104px, rx: 8px)
+        nodeEnter.append("rect")
+          .attr("class", "card-rect")
+          .attr("x", -CARD_WIDTH / 2)
+          .attr("y", -CARD_HEIGHT / 2)
+          .attr("width", CARD_WIDTH)
+          .attr("height", CARD_HEIGHT)
+          .attr("rx", 8)
+          .attr("ry", 8);
+
+        // Generation Color Scheme & Union Type Labels
+        function getGenConfig(d) {
+          if (d.data.type === 'partner_node') {
+            const uType = d.data.union ? d.data.union.union_type : null;
+            const label = formatUnionType(uType);
+            const isMarried = String(uType || '').toLowerCase() === 'married';
+            return {
+              color: isMarried ? '#b45309' : '#d97706',
+              label: label,
+              bg: isMarried ? '#fef3c7' : '#fffbeb'
+            };
+          }
+          const gen = d.data.generation;
+          const label = formatGenerationLabel(gen, d.data.data?.gender, false);
+          switch (Number(gen)) {
+            case 1: return { color: '#1e3a8a', label, bg: '#dbeafe' };
+            case 2: return { color: '#2563eb', label, bg: '#eff6ff' };
+            case 3: return { color: '#059669', label, bg: '#ecfdf5' };
+            case 4: return { color: '#7c3aed', label, bg: '#f5f3ff' };
+            case 5: return { color: '#e11d48', label, bg: '#fff1f2' };
+            case 6: return { color: '#0891b2', label, bg: '#ecfeff' };
+            default: return { color: '#64748b', label, bg: '#f1f5f9' };
+          }
+        }
+
+        // Color-Coded Top Accent Ribbon (4px, clipped to card's 8px rounded corners with zero sharp points)
+        nodeEnter.append("rect")
+          .attr("class", "card-accent-bar")
+          .attr("x", -CARD_WIDTH / 2)
+          .attr("y", -CARD_HEIGHT / 2)
+          .attr("width", CARD_WIDTH)
+          .attr("height", 4)
+          .attr("clip-path", "url(#card-corner-clip)")
+          .attr("fill", d => getGenConfig(d).color);
+
+        // Generation / Union Type Badge in Top Header Center
+        const badgeG = nodeEnter.append("g")
+          .attr("class", "card-badge-g")
+          .attr("transform", `translate(0, ${-CARD_HEIGHT / 2 + 13})`);
+
+        badgeG.append("rect")
+          .attr("x", -42)
+          .attr("y", -6)
+          .attr("width", 84)
+          .attr("height", 12)
+          .attr("rx", 3)
+          .attr("fill", d => getGenConfig(d).bg);
+
+        badgeG.append("text")
+          .attr("x", 0)
+          .attr("y", 3.1)
+          .attr("text-anchor", "middle")
+          .attr("font-size", d => getGenConfig(d).label.length > 14 ? "6.2px" : "6.8px")
+          .attr("font-weight", "700")
+          .attr("fill", d => getGenConfig(d).color)
+          .text(d => getGenConfig(d).label);
+
+        // Dynamic Name, Birth Date, Parents, Union & Bridge Rendering
+        nodeEnter.each(function (d) {
+          const gNode = d3.select(this);
+          const m = d.data;
+          const nameLines = wrapName(m.name, 14);
+          const count = nameLines.length;
+          const isPartner = m.type === 'partner_node';
+
+          // Format Date of Birth when present in database (handles YYYY, YYYY-MM, YYYY-MM-DD cleanly)
+          const birthVal = m.birth_date ? formatPartialDate(m.birth_date) : (m.birth_year ? String(m.birth_year) : null);
+
+          // Collect contextual sub-lines (Birth, Father, Mother, Union, Bridge)
+          let subLines = [];
+
+          if (m.isBridge && m.bridgeNote) {
+            subLines.push({ text: m.bridgeNote, type: 'summary' });
+          }
+
+          if (birthVal) {
+            subLines.push({ text: `Born: ${birthVal}`, type: 'birth' });
+          }
+
+          if (isPartner && !m.isBridge) {
+            const uType = formatUnionType(m.union ? m.union.union_type : null);
+            const pFirst = m.partnerOf && m.partnerOf.first_name ? m.partnerOf.first_name.trim().split(/\s+/)[0] : 'Partner';
+            const yr = m.union && m.union.start_date ? String(m.union.start_date).slice(0, 4) : '';
+            const unionText = yr ? `${uType} · ${pFirst} (${yr})` : `${uType} · ${pFirst}`;
+            subLines.push({ text: unionText.slice(0, 24), type: 'union' });
+          }
+
+          if (m.parentsInfo) {
+            if (m.parentsInfo.father) {
+              subLines.push({ text: m.parentsInfo.father, type: 'father' });
+            }
+            if (m.parentsInfo.mother) {
+              subLines.push({ text: m.parentsInfo.mother, type: 'mother' });
+            }
+          }
+
+          subLines = subLines.slice(0, count >= 3 ? 2 : 3);
+
+          // 1. Calculate dynamic, balanced vertical layout
+          const nameLh = count >= 3 ? 10.0 : 11.0;
+          const subCount = subLines.length;
+          // Generous gap to clearly set apart father and mother lines from member names
+          const gap = subCount === 0 ? 0 : (count >= 3 && subCount >= 3 ? 12.0 : 15.0);
+          const subLh = subCount >= 3 ? 9.8 : 10.8;
+
+          const nameH = (count - 1) * nameLh;
+          const subH = subCount > 0 ? (subCount - 1) * subLh : 0;
+          const totalH = nameH + gap + subH;
+
+          // Center vertically between generation badge (-33px) and bottom boundary (+42px)
+          let startY = 3.5 - (totalH / 2.0);
+          if (startY < -22.0) startY = -22.0;
+
+          // 2. Render Name Lines (with generous space under the generation badge)
+          const nameG = gNode.append("g").attr("class", "card-name-g");
+          nameLines.forEach((lineText, idx) => {
+            nameG.append("text")
+              .attr("x", 0)
+              .attr("y", startY + idx * nameLh)
+              .attr("text-anchor", "middle")
+              .attr("font-size", count >= 3 ? "8.5px" : "9.5px")
+              .attr("font-weight", "700")
+              .attr("fill", "#0f172a")
+              .text(lineText);
+          });
+
+          // 3. Render Contextual Sub-lines (Born, Father, Mother, Union, Summary)
+          let currY = startY + nameH + gap;
+          subLines.forEach(line => {
+            let fill = "#64748b";
+            let fSize = "7.2px";
+            let fWeight = "500";
+            let cls = "card-subline";
+
+            if (line.type === 'birth') {
+              fill = "#64748b";
+              cls = "card-birth";
+              fWeight = "500";
+            } else if (line.type === 'father') {
+              fill = "#1e3a8a";
+              cls = "card-parent card-father";
+              fWeight = "600";
+            } else if (line.type === 'mother') {
+              fill = "#4338ca";
+              cls = "card-parent card-mother";
+              fWeight = "600";
+            } else if (line.type === 'summary') {
+              fill = "#1e3a8a";
+              cls = "card-coparent";
+              fSize = "7px";
+              fWeight = "600";
+            } else if (line.type === 'union') {
+              fill = "#b45309";
+              cls = "card-coparent";
+              fSize = "7px";
+              fWeight = "600";
+            }
+
+            gNode.append("text")
+              .attr("class", cls)
+              .attr("x", 0)
+              .attr("y", currY)
+              .attr("text-anchor", "middle")
+              .attr("font-size", fSize)
+              .attr("font-weight", fWeight)
+              .attr("fill", fill)
+              .text(line.text);
+
+            currY += subLh;
+          });
+        });
+
+        // d) Expand / Collapse Pill Badge Group (at bottom edge of card)
+        const pillG = nodeEnter.append("g")
+          .attr("class", "expand-pill-g")
+          .attr("transform", `translate(0, ${CARD_HEIGHT / 2})`)
+          .on("click", (event, d) => {
+            event.stopPropagation();
+            event.preventDefault();
+            toggleNode(d);
+          });
+
+        // Invisible hit-box rect for solid, effortless clicking (90px wide x 26px high)
+        pillG.append("rect")
+          .attr("class", "pill-hitbox")
+          .attr("x", -45)
+          .attr("y", -13)
+          .attr("width", 90)
+          .attr("height", 26)
+          .attr("fill", "transparent")
+          .attr("pointer-events", "all");
+
+        pillG.append("rect").attr("class", "pill-rect");
+        pillG.append("text").attr("class", "pill-text").attr("pointer-events", "none");
+
+        // Merge and update all nodes
+        const nodeUpdate = node.merge(nodeEnter);
+
+        nodeUpdate.transition().duration(300)
+          .attr("transform", d => `translate(${d.x}, ${d.y})`)
+          .attr("opacity", 1);
+
+        // Update selected and bridge classes
+        nodeUpdate
+          .classed("bridge-node", d => Boolean(d.data && d.data.isBridge))
+          .classed("selected", d => Boolean(selectedMemberId && d.data && d.data.memberId === selectedMemberId));
+
+        // Update Expand/Collapse pill badge appearance
+        nodeUpdate.each(function (d) {
+          const el = d3.select(this).select("g.expand-pill-g");
+          const hasKids = !d.data?.isVirtual && ((d.children && d.children.length > 0) || (d._children && d._children.length > 0));
+
+          if (!hasKids) {
+            el.style("display", "none");
+          } else {
+            el.style("display", "block");
+            const isCollapsed = !d.children && d._children && d._children.length > 0;
+
+            if (isCollapsed) {
+              const immediate = d._children || d.children || [];
+              let partnerCount = 0;
+              let childCount = 0;
+              const childIds = [];
+
+              immediate.forEach(c => {
+                const isPartner = (c.data && c.data.type === 'partner_node') || c.type === 'partner_node';
+                if (isPartner) {
+                  partnerCount++;
+                  const pKids = c.children || c._children || (c.data && c.data.children) || [];
+                  childCount += pKids.length;
+                  pKids.forEach(pk => {
+                    const pkId = pk.data?.memberId || pk.data?.data?.id || null;
+                    if (pkId) childIds.push(pkId);
+                  });
+                } else {
+                  childCount++;
+                  const cId = c.data?.memberId || c.data?.data?.id || null;
+                  if (cId) childIds.push(cId);
+                }
+              });
+
+              // Grandchildren count under this branch
+              const gcSet = new Set();
+              childIds.forEach(cid => {
+                (childrenMap.get(cid) || []).forEach(gcid => gcSet.add(gcid));
+              });
+              const grandchildCount = gcSet.size;
+
+              const pillLines = [];
+              if (partnerCount > 0 && childCount > 0) {
+                pillLines.push(`${partnerCount} ${partnerCount === 1 ? 'partner' : 'partners'}`);
+                pillLines.push(`${childCount} ${childCount === 1 ? 'child' : 'children'}`);
+              } else if (partnerCount > 0) {
+                pillLines.push(`${partnerCount} ${partnerCount === 1 ? 'partner' : 'partners'}`);
+              } else if (childCount > 0) {
+                pillLines.push(`${childCount} ${childCount === 1 ? 'child' : 'children'}`);
+              } else {
+                pillLines.push(`${immediate.length} children`);
+              }
+
+              // 3rd line: grandchildren (if any exist)
+              if (grandchildCount > 0) {
+                pillLines.push(`${grandchildCount} ${grandchildCount === 1 ? 'grandchild' : 'grandchildren'}`);
+              }
+
+              const numLines = pillLines.length;
+              let pillW, pillH, pillY, pillRx;
+              if (numLines >= 3) {
+                pillW = 88;
+                pillH = 36;
+                pillY = -18;
+                pillRx = 10;
+              } else if (numLines === 2) {
+                pillW = 82;
+                pillH = 28;
+                pillY = -14;
+                pillRx = 10;
+              } else {
+                pillW = pillLines[0].length > 9 ? 78 : 70;
+                pillH = 22;
+                pillY = -11;
+                pillRx = 11;
+              }
+
+              el.select("rect.pill-hitbox")
+                .attr("x", -pillW / 2 - 4)
+                .attr("y", pillY - 4)
+                .attr("width", pillW + 8)
+                .attr("height", pillH + 8);
+
+              el.select("rect.pill-rect")
+                .attr("class", "pill-rect pill-rect-collapsed")
+                .attr("x", -pillW / 2)
+                .attr("y", pillY)
+                .attr("width", pillW)
+                .attr("height", pillH)
+                .attr("rx", pillRx)
+                .attr("fill", "#eef2ff")
+                .attr("stroke", "#6366f1")
+                .attr("stroke-width", 1.2);
+
+              const textEl = el.select("text.pill-text");
+              textEl.text("");
+              textEl.selectAll("tspan").remove();
+
+              if (numLines >= 3) {
+                textEl
+                  .attr("font-size", "7.2px")
+                  .attr("font-weight", "700")
+                  .attr("fill", "#4338ca");
+
+                textEl.append("tspan")
+                  .attr("x", 0)
+                  .attr("y", -8)
+                  .attr("text-anchor", "middle")
+                  .text(pillLines[0]);
+
+                textEl.append("tspan")
+                  .attr("x", 0)
+                  .attr("y", 1.5)
+                  .attr("text-anchor", "middle")
+                  .text(pillLines[1]);
+
+                textEl.append("tspan")
+                  .attr("x", 0)
+                  .attr("y", 11)
+                  .attr("text-anchor", "middle")
+                  .text(pillLines[2]);
+              } else if (numLines === 2) {
+                textEl
+                  .attr("font-size", "7.8px")
+                  .attr("font-weight", "700")
+                  .attr("fill", "#4338ca");
+
+                textEl.append("tspan")
+                  .attr("x", 0)
+                  .attr("y", -3)
+                  .attr("text-anchor", "middle")
+                  .text(pillLines[0]);
+
+                textEl.append("tspan")
+                  .attr("x", 0)
+                  .attr("y", 7.5)
+                  .attr("text-anchor", "middle")
+                  .text(pillLines[1]);
+              } else {
+                textEl
+                  .attr("x", 0)
+                  .attr("y", 4)
+                  .attr("text-anchor", "middle")
+                  .attr("font-size", "8.5px")
+                  .attr("font-weight", "700")
+                  .attr("fill", "#4338ca")
+                  .text(pillLines[0]);
+              }
+            } else {
+              el.select("rect.pill-hitbox")
+                .attr("x", -18)
+                .attr("y", -14)
+                .attr("width", 36)
+                .attr("height", 28);
+
+              el.select("rect.pill-rect")
+                .attr("class", "pill-rect pill-rect-expanded")
+                .attr("x", -14)
+                .attr("y", -11)
+                .attr("width", 28)
+                .attr("height", 22)
+                .attr("rx", 11)
+                .attr("fill", "#f8fafc")
+                .attr("stroke", "#94a3b8")
+                .attr("stroke-width", 1.2);
+
+              const textEl = el.select("text.pill-text");
+              textEl.selectAll("tspan").remove();
+              textEl
+                .attr("x", 0)
+                .attr("y", 4)
+                .attr("text-anchor", "middle")
+                .attr("font-size", "13px")
+                .attr("font-weight", "700")
+                .attr("fill", "#475569")
+                .text("−");
+            }
+          }
+        });
+
+        // Exit transition
+        node.exit().transition().duration(300)
+          .attr("opacity", 0)
+          .remove();
+
+        // 3. Render Separated English Branch Header Badges
+        const headerBadges = branchHeaderGroup.selectAll("g.branch-header-badge")
+          .data(branchHeadersData, d => d.id);
+
+        const headerBadgesEnter = headerBadges.enter().append("g")
+          .attr("class", "branch-header-badge")
+          .attr("transform", d => `translate(${d.x}, ${d.y})`);
+
+        headerBadgesEnter.append("rect")
+          .attr("class", "badge-rect")
+          .attr("x", -115)
+          .attr("y", -14)
+          .attr("width", 230)
+          .attr("height", 28)
+          .attr("rx", 6);
+
+        headerBadgesEnter.append("text")
+          .attr("class", "badge-title")
+          .attr("x", 0)
+          .attr("y", -2);
+
+        headerBadgesEnter.append("text")
+          .attr("class", "badge-subtitle")
+          .attr("x", 0)
+          .attr("y", 9);
+
+        const headerBadgesUpdate = headerBadges.merge(headerBadgesEnter);
+        headerBadgesUpdate.transition().duration(300)
+          .attr("transform", d => `translate(${d.x}, ${d.y})`);
+
+        headerBadgesUpdate.select(".badge-title").text(d => d.title);
+        headerBadgesUpdate.select(".badge-subtitle").text(d => d.subtitle);
+
+        headerBadges.exit().remove();
+
+        // Stash positions for future transitions
+        nodes.forEach(d => {
+          d.x0 = d.x;
+          d.y0 = d.y;
+        });
+      }
+
+      function toggleNode(d) {
+        if (d.children) {
+          // Collapsing d: stash partner nodes' children into _children too
+          d.children.forEach(c => {
+            const isPartner = (c.data && c.data.type === 'partner_node') || c.type === 'partner_node';
+            if (isPartner && c.children) {
+              c._children = c.children;
+              c.children = null;
+            }
+          });
+          d._children = d.children;
+          d.children = null;
+        } else if (d._children) {
+          // Expanding d: also open partner cards' immediate children row
+          d.children = d._children;
+          d._children = null;
+
+          if (d.children) {
+            d.children.forEach(c => {
+              const isPartner = (c.data && c.data.type === 'partner_node') || c.type === 'partner_node';
+              if (isPartner && c._children) {
+                c.children = c._children;
+                c._children = null;
+              }
+            });
+          }
+        }
+        update(d);
+      }
+
+      function centerOnRoot(animate = true) {
+        if (!root) return;
+        const width = container.clientWidth || window.innerWidth || 800;
+        const visibleTopNodes = (root.children || []).filter(c => c.data && !c.data.isVirtual);
+        let targetX = 0;
+        let initialScale = 0.85;
+
+        if (visibleTopNodes.length > 0) {
+          const xs = visibleTopNodes.map(n => n.x || 0);
+          const minX = Math.min(...xs);
+          const maxX = Math.max(...xs);
+          targetX = (minX + maxX) / 2;
+          const span = (maxX - minX) + CARD_WIDTH * 2;
+          if (visibleTopNodes.length > 1 && span > width * 0.9) {
+            initialScale = Math.max(0.45, Math.min(0.85, (width * 0.82) / span));
+          }
+        }
+
+        const x = width / 2 - targetX * initialScale;
+        const y = 148;
+        const transform = d3.zoomIdentity.translate(x, y).scale(initialScale);
+        if (animate) {
+          svg.transition().duration(400).call(zoom.transform, transform);
+        } else {
+          svg.call(zoom.transform, transform);
+        }
+      }
+
+      // Find any member across all branches, expand path from branch founder, center camera, highlight, and open drawer
+      function focusMemberInTree(mid) {
+        const targetMid = Number(mid);
+        if (!root || !targetMid) return;
+
+        function findBestNode(startNode) {
+          let primaryMember = null;
+          let primaryAny = null;
+          let fallbackAny = null;
+
+          function walk(n) {
+            if (!n) return;
+            if (n.data && n.data.memberId === targetMid) {
+              if (!n.data.isBridge && n.data.type === 'member' && !primaryMember) {
+                primaryMember = n;
+              } else if (!n.data.isBridge && !primaryAny) {
+                primaryAny = n;
+              } else if (!fallbackAny) {
+                fallbackAny = n;
+              }
+            }
+            const kids = (n.children || []).concat(n._children || []);
+            for (const c of kids) {
+              walk(c);
+            }
+          }
+
+          walk(startNode);
+          return primaryMember || primaryAny || fallbackAny;
+        }
+
+        let targetNode = findBestNode(root);
+        if (!targetNode && branchFilter && branchFilter.value !== "all") {
+          branchFilter.value = "all";
+          root = d3.hierarchy(buildBranchHierarchy(branchRoots));
+          root.x0 = 0;
+          root.y0 = 0;
+          applyDefaultCollapse(root);
+          targetNode = findBestNode(root);
+        }
+
+        if (!targetNode) {
+          selectMember(targetMid);
+          return;
+        }
+
+        // Expand all ancestors along the path to targetNode
+        let curr = targetNode.parent;
+        while (curr) {
+          if (curr._children) {
+            curr.children = curr._children;
+            curr._children = null;
+          }
+          curr = curr.parent;
+        }
+
+        update(root);
+
+        // Center on target card and highlight
+        setTimeout(() => {
+          const width = container.clientWidth || window.innerWidth || 800;
+          const height = container.clientHeight || window.innerHeight || 600;
+          const scale = 1.0;
+          const x = width / 2 - targetNode.x * scale;
+          const y = height / 2 - targetNode.y * scale;
+
+          svg.transition().duration(500).call(
+            zoom.transform,
+            d3.zoomIdentity.translate(x, y).scale(scale)
+          );
+
+          nodesGroup.selectAll("g.tree-node")
+            .filter(d => d.data && d.data.id === targetNode.data.id)
+            .classed("search-highlight", true);
+
+          setTimeout(() => {
+            nodesGroup.selectAll(".search-highlight").classed("search-highlight", false);
+          }, 3000);
+
+          selectMember(targetMid);
+        }, 320);
+      }
+
+      const closeDrawer = initDrawerEvents(() => {
+        selectedMemberId = null;
+        nodesGroup.selectAll(".tree-node").classed("selected", false);
+      });
+
+      // Drawer Open & Selection (delegated cleanly to shared FamilyRegistry drawer)
+      function selectMember(id) {
+        const numId = Number(id);
+        if (!numId) return;
+        const member = memberMap.get(numId);
+        if (!member) return;
+        selectedMemberId = numId;
+
+        nodesGroup.selectAll(".tree-node")
+          .classed("selected", d => Boolean(d.data && d.data.memberId === numId));
+
+        populateMemberDrawer(member, {
+          memberMap,
+          parentsMap,
+          childrenMap,
+          mode: (treeData.meta && treeData.meta.mode) || "public",
+          onNavigateMember: focusMemberInTree,
+        });
+      }
+
+      svg.on("click", () => {
+        closeDrawer();
+      });
+
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Member Directory | Family Registry</title>
+  <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Registry logo" class="brand-logo">
+        </div>
+        <span>Family Registry</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="5" r="3"></circle>
+            <circle cx="5" cy="19" r="3"></circle>
+            <circle cx="19" cy="19" r="3"></circle>
+            <path d="M12 8v4M5 16l5-4M19 16l-5-4"></path>
+          </svg>
+          Family Tree
+        </a>
+        <a href="directory.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <circle cx="9" cy="10" r="2"></circle>
+            <path d="M15 8h2M15 12h2M7 16h10"></path>
+          </svg>
+          Directory
+        </a>
+        <a href="birthdates.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Birthdays
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Directory Page -->
+  <main class="directory-page">
+
+    <!-- Header Section -->
+    <section class="directory-header">
+      <div class="directory-headline">
+        <h1 class="directory-title">Family Directory</h1>
+        <p class="directory-subtitle">Browse, search, and view profiles of all registered family members.</p>
+      </div>
+
+      <!-- Search & Filter Controls -->
+      <div class="directory-controls">
+        <div class="search-container">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input 
+            type="text" 
+            id="search-input" 
+            class="search-input" 
+            placeholder="Search by name, nickname, birthplace, occupation, bio..." 
+            autocomplete="off"
+            aria-label="Search family members"
+          >
+          <button id="search-clear" class="search-clear" aria-label="Clear search">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="directory-filters-wrap">
+          <div class="filter-row">
+            <span class="filter-label">Status:</span>
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="living">Living</button>
+            <button class="filter-btn" data-filter="deceased">Deceased</button>
+          </div>
+          <div class="filter-row" id="gen-filter-row">
+            <span class="filter-label">Generation:</span>
+            <button class="filter-btn gen-btn active" data-gen="all">All</button>
+          </div>
+        </div>
+
+        <span class="directory-count" id="member-count">Loading members...</span>
+      </div>
+    </section>
+
+    <!-- Card Grid -->
+    <section class="directory-grid" id="directory-grid">
+      <!-- Member Cards Rendered by JS -->
+    </section>
+
+  </main>
+
+  <!-- Slide-out Profile Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="member-drawer" aria-label="Member Details">
+    <div class="drawer-header">
+      <h2 class="drawer-title">Member Profile</h2>
+      <button class="drawer-close" id="drawer-close-btn" aria-label="Close drawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-profile">
+        <div class="drawer-avatar-wrap">
+          <img src="" alt="" class="drawer-avatar" id="drawer-avatar" style="display:none;">
+          <div class="avatar-initials" id="drawer-initials"></div>
+        </div>
+        <h3 class="drawer-name" id="drawer-name">--</h3>
+        <div class="drawer-nickname" id="drawer-nickname" style="display:none;"></div>
+        <div class="drawer-badges" id="drawer-badges"></div>
+      </div>
+
+      <!-- Vital Information Grid -->
+      <div class="drawer-section" id="section-vital-info">
+        <span class="drawer-section-title">Vital Information & Location</span>
+        <div class="vital-info-grid" id="drawer-vital-info"></div>
+      </div>
+
+      <!-- Spouses & Unions -->
+      <div class="drawer-section" id="section-unions">
+        <span class="drawer-section-title">Spouses & Partners</span>
+        <div class="relations-list" id="drawer-unions"></div>
+      </div>
+
+      <!-- Spatiotemporal Locations Timeline -->
+      <div class="drawer-section" id="section-locations">
+        <span class="drawer-section-title">Places & Timeline</span>
+        <div class="timeline-container" id="drawer-locations"></div>
+      </div>
+
+      <!-- Biography -->
+      <div class="drawer-section">
+        <span class="drawer-section-title">Biography</span>
+        <p class="drawer-bio" id="drawer-bio">No biography provided.</p>
+      </div>
+
+      <!-- Grandparents -->
+      <div class="drawer-section" id="section-grandparents">
+        <span class="drawer-section-title">Grandparents</span>
+        <div class="relations-list" id="drawer-grandparents"></div>
+      </div>
+
+      <!-- Parents -->
+      <div class="drawer-section" id="section-parents">
+        <span class="drawer-section-title">Parents</span>
+        <div class="relations-list" id="drawer-parents"></div>
+      </div>
+
+      <!-- Children -->
+      <div class="drawer-section" id="section-children">
+        <span class="drawer-section-title">Children</span>
+        <div class="relations-list" id="drawer-children"></div>
+      </div>
+
+      <!-- Grandchildren -->
+      <div class="drawer-section" id="section-grandchildren">
+        <span class="drawer-section-title">Grandchildren</span>
+        <div class="relations-list" id="drawer-grandchildren"></div>
+      </div>
+
+      <!-- Archival Media -->
+      <div class="drawer-section" id="section-media">
+        <span class="drawer-section-title">Media & Documents</span>
+        <div class="relations-list" id="drawer-media"></div>
+      </div>
+
+      <!-- Stories & Memoirs -->
+      <div class="drawer-section" id="section-stories">
+        <span class="drawer-section-title">Stories & Oral History</span>
+        <div class="relations-list" id="drawer-stories"></div>
+      </div>
+    </div>
+  </aside>
+
+  
+
+  <!-- Directory Client-Side Search & Rendering Logic -->
+  <script>
+    (async function () {
+      const FR = window.FamilyRegistry;
+      const {
+        escapeHtml,
+        getInitials,
+        getYearFromDate,
+        formatGenerationLabel,
+        getMemberPortraitUrl,
+        formatSafeLocationPlace,
+        attachRelationAvatarFallbacks,
+        loadFamilyData,
+        populateMemberDrawer,
+        initDrawerEvents,
+      } = FR;
+
+      let allMembers = [];
+      let allRelationships = [];
+      let dataMode = "public";
+      let memberMap = new Map();
+      let parentsMap = new Map();
+      let childrenMap = new Map();
+      let currentFilter = "all";
+      let currentGen = "all";
+      let searchQuery = "";
+
+      const grid = document.getElementById("directory-grid");
+      const searchInput = document.getElementById("search-input");
+      const searchClear = document.getElementById("search-clear");
+      const countEl = document.getElementById("member-count");
+      const filterButtons = document.querySelectorAll(".filter-btn:not(.gen-btn)");
+      const genFilterRow = document.getElementById("gen-filter-row");
+
+      try {
+        const rawData = await loadFamilyData();
+        dataMode = (rawData.meta && rawData.meta.mode) || "public";
+        allMembers = rawData.members || [];
+        allRelationships = rawData.relationships || [];
+
+        memberMap = new Map(allMembers.map((m) => [m.id, m]));
+        allMembers.forEach((m) => {
+          parentsMap.set(m.id, []);
+          childrenMap.set(m.id, []);
+        });
+
+        allRelationships.forEach((rel) => {
+          if (memberMap.has(rel.parent_id) && memberMap.has(rel.child_id)) {
+            parentsMap.get(rel.child_id).push(rel.parent_id);
+            childrenMap.get(rel.parent_id).push(rel.child_id);
+          }
+        });
+
+        buildDynamicGenerationFilters();
+        renderDirectory();
+      } catch (err) {
+        console.error("Error loading directory data:", err);
+        countEl.textContent = "Unable to load members.";
+        renderEmptyState(
+          "Unable to load data",
+          escapeHtml(err.message || "Could not load directory data.")
+        );
+      }
+
+      function buildDynamicGenerationFilters() {
+        if (!genFilterRow) return;
+        const distinctGens = Array.from(
+          new Set(
+            allMembers
+              .map((m) => m.generation)
+              .filter((g) => g !== null && g !== undefined && Number.isFinite(Number(g)))
+              .map((g) => Number(g))
+          )
+        ).sort((a, b) => a - b);
+
+        genFilterRow.innerHTML =
+          `<span class="filter-label">Generation:</span>` +
+          `<button class="filter-btn gen-btn active" data-gen="all">All</button>` +
+          distinctGens
+            .map((g) => {
+              const label = g === 1 ? "Gen 1 (Founders)" : `Gen ${g}`;
+              return `<button class="filter-btn gen-btn" data-gen="${escapeHtml(g)}">${escapeHtml(label)}</button>`;
+            })
+            .join("");
+
+        const genButtons = genFilterRow.querySelectorAll(".gen-btn");
+        genButtons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            genButtons.forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentGen = btn.dataset.gen;
+            renderDirectory();
+          });
+        });
+      }
+
+      // Filter button event listeners (Status)
+      filterButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          filterButtons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentFilter = btn.dataset.filter;
+          renderDirectory();
+        });
+      });
+
+      // Real-time search input listener
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        searchClear.style.display = searchQuery.length > 0 ? "block" : "none";
+        renderDirectory();
+      });
+
+      searchClear.addEventListener("click", () => {
+        searchInput.value = "";
+        searchQuery = "";
+        searchClear.style.display = "none";
+        searchInput.focus();
+        renderDirectory();
+      });
+
+      function renderDirectory() {
+        const isPublic = dataMode === "public";
+        const filtered = allMembers.filter((m) => {
+          if (currentFilter === "living" && !m.is_living) return false;
+          if (currentFilter === "deceased" && m.is_living) return false;
+
+          if (currentGen !== "all") {
+            const targetGen = parseInt(currentGen, 10);
+            if (Number(m.generation) !== targetGen) return false;
+          }
+
+          if (searchQuery) {
+            const firstName = (m.first_name || "").toLowerCase();
+            const lastName = (m.last_name || "").toLowerCase();
+            const fullName = `${firstName} ${lastName}`;
+            const nickname = (m.nickname || "").toLowerCase();
+            const birthYear = String(getYearFromDate(m.birth_date, m.birth_year) || "");
+            const birthPlace = (m.birth_place || "").toLowerCase();
+            const deathPlace = (m.death_place || "").toLowerCase();
+            const burialPlace = (m.burial_place || "").toLowerCase();
+            const occupation = (m.occupation || "").toLowerCase();
+            const locText = (m.locations || [])
+              .map((l) => formatSafeLocationPlace(l, isPublic).toLowerCase())
+              .join(" ");
+            const residence = isPublic ? "" : (m.current_residence || "").toLowerCase();
+            const email = isPublic ? "" : (m.email || "").toLowerCase();
+            const phone = isPublic ? "" : (m.phone || "").toLowerCase();
+            const bio = (m.bio || "").toLowerCase();
+
+            const matches =
+              firstName.includes(searchQuery) ||
+              lastName.includes(searchQuery) ||
+              fullName.includes(searchQuery) ||
+              nickname.includes(searchQuery) ||
+              birthYear.includes(searchQuery) ||
+              birthPlace.includes(searchQuery) ||
+              deathPlace.includes(searchQuery) ||
+              burialPlace.includes(searchQuery) ||
+              occupation.includes(searchQuery) ||
+              locText.includes(searchQuery) ||
+              residence.includes(searchQuery) ||
+              email.includes(searchQuery) ||
+              phone.includes(searchQuery) ||
+              bio.includes(searchQuery);
+
+            if (!matches) return false;
+          }
+
+          return true;
+        });
+
+        countEl.textContent = `Showing ${filtered.length} of ${allMembers.length} member${allMembers.length === 1 ? "" : "s"}`;
+
+        if (filtered.length === 0) {
+          if (searchQuery) {
+            renderEmptyState(
+              "No matches found",
+              `No family members matched "${escapeHtml(searchQuery)}". Try another name or keyword.`
+            );
+          } else {
+            renderEmptyState("No members available", "There are currently no members matching this filter.");
+          }
+          return;
+        }
+
+        grid.innerHTML = filtered.map(createMemberCard).join("");
+        attachRelationAvatarFallbacks(grid);
+
+        grid.querySelectorAll(".member-card").forEach((card) => {
+          card.addEventListener("click", () => {
+            const id = parseInt(card.dataset.id, 10);
+            openDrawer(id);
+          });
+        });
+      }
+
+      function createMemberCard(m) {
+        const isPublic = dataMode === "public";
+        const initials = getInitials(m.first_name, m.last_name);
+        const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+        const portrait = getMemberPortraitUrl(m);
+        const avatarHtml = portrait
+          ? `<img src="${escapeHtml(portrait)}" class="card-avatar" alt="${escapeHtml(fullName)}" data-fallback-initials="${escapeHtml(initials)}" data-fallback-class="card-initials">`
+          : `<div class="card-initials">${escapeHtml(initials)}</div>`;
+
+        const nickHtml = m.nickname ? `<div class="card-nickname">"${escapeHtml(m.nickname)}"</div>` : "";
+        const genLabel = m.generation !== null && m.generation !== undefined ? `Gen ${m.generation}` : "Gen ?";
+        const bYear = getYearFromDate(m.birth_date, m.birth_year);
+        const firstSafeLoc = (m.locations && m.locations.length > 0)
+          ? formatSafeLocationPlace(m.locations[0], isPublic)
+          : "";
+        const vitalSnippet = isPublic
+          ? (m.birth_place || firstSafeLoc || m.occupation || "")
+          : (m.birth_place || m.current_residence || firstSafeLoc || m.occupation || "");
+
+        return `
+          <article class="member-card" data-id="${escapeHtml(m.id)}" tabindex="0" role="button" aria-label="View profile for ${escapeHtml(fullName)}">
+            <div class="card-avatar-wrap">
+              ${avatarHtml}
+            </div>
+            <h2 class="card-name">${escapeHtml(fullName)}</h2>
+            ${nickHtml}
+            <div class="card-badges">
+              <span class="badge ${m.is_living ? "badge-living" : "badge-deceased"}">
+                ${m.is_living ? "Living" : "Deceased"}
+              </span>
+              <span class="badge badge-gen">${escapeHtml(genLabel)}</span>
+              <span class="badge badge-year">b. ${escapeHtml(bYear !== null ? bYear : "Unknown")}</span>
+            </div>
+            ${vitalSnippet ? `<p class="card-vital-snippet">${escapeHtml(vitalSnippet)}</p>` : ""}
+            <p class="card-bio">${escapeHtml(m.bio || "No biography available.")}</p>
+            <div class="card-footer">
+              <span class="card-btn">
+                View Profile
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </span>
+            </div>
+          </article>
+        `;
+      }
+
+      function renderEmptyState(title, message) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </div>
+            <h3 class="empty-state-title">${escapeHtml(title)}</h3>
+            <p class="empty-state-text">${message}</p>
+          </div>
+        `;
+      }
+
+      function openDrawer(id) {
+        const m = memberMap.get(id);
+        if (!m) return;
+        populateMemberDrawer(m, {
+          memberMap,
+          parentsMap,
+          childrenMap,
+          mode: dataMode,
+          onNavigateMember: openDrawer,
+        });
+      }
+
+      initDrawerEvents();
+    })();
+  </script>
+</body>
+</html>

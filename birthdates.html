@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Birthday Calendar | Family Registry</title>
+  <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
+  <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
+  <style>
+    /* Birthdays Calendar Specific Styles */
+    .calendar-page {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem 1.25rem;
+    }
+
+    .calendar-header {
+      margin-bottom: 1.25rem;
+    }
+
+    .calendar-headline {
+      margin-bottom: 1.25rem;
+    }
+
+    .calendar-title {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.35rem 0;
+    }
+
+    .calendar-subtitle {
+      font-size: 0.95rem;
+      color: #64748b;
+      margin: 0;
+    }
+
+    /* Top Controls Row: Search Bar & Stats */
+    .calendar-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      background: #ffffff;
+      padding: 0.85rem 1.25rem;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      margin-bottom: 1rem;
+    }
+
+    /* Tree-style Search Box */
+    .search-box-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      width: 16px;
+      height: 16px;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 0.55rem 2.2rem 0.55rem 2.25rem;
+      font-size: 0.88rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #0f172a;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .search-input:focus {
+      background: #ffffff;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      padding: 4px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+    }
+
+    .search-clear-btn:hover {
+      color: #0f172a;
+    }
+
+    .cal-stats {
+      font-size: 0.88rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    /* Sticky Month Jump Shortcuts Bar */
+    .sticky-month-bar {
+      position: sticky;
+      top: 60px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding: 0.65rem 0.75rem;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      margin-bottom: 2rem;
+    }
+
+    .month-pill {
+      flex: 1 1 calc(8.333% - 0.35rem);
+      min-width: 70px;
+      padding: 0.45rem 0.35rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-align: center;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      color: #334155;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+      text-decoration: none;
+    }
+
+    .month-pill:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+
+    .month-pill.active {
+      background: #2563eb;
+      border-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+    }
+
+    .month-pill .pill-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .month-pill.active .pill-badge {
+      background: #1e40af;
+      color: #ffffff;
+    }
+
+    /* Continuous 12-Month Scroll Sections */
+    .months-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 2.25rem;
+    }
+
+    .month-section {
+      scroll-margin-top: 140px;
+    }
+
+    .month-section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+      padding: 0 0.25rem;
+    }
+
+    .month-section-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .month-section-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .month-section-badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 12px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    /* 7-Day Grid Calendar starting on Monday */
+    .calendar-container {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .weekdays-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .weekday-header {
+      padding: 0.65rem 0.25rem;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .weekday-header.weekend {
+      color: #94a3b8;
+      background: #f1f5f9;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      background: #e2e8f0;
+      gap: 1px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .day-cell {
+      background: #ffffff;
+      min-height: 116px;
+      height: 100%;
+      box-sizing: border-box;
+      padding: 0.45rem 0.4rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .day-cell.other-month {
+      background: #f8fafc;
+      opacity: 0.45;
+    }
+
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .day-number {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #475569;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .day-cell.today .day-number {
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .day-events {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      flex-grow: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      padding: 1px;
+    }
+
+    /* Person Birthday Chip */
+    .birthday-chip {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 0.3rem 0.35rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.35rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+      width: 100%;
+      box-sizing: border-box;
+      min-width: 0;
+    }
+
+    .birthday-chip:hover {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 5px rgba(37, 99, 235, 0.15);
+    }
+
+    /* Pulse effect when located via Search */
+    @keyframes chipPulseHighlight {
+      0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7);
+        border-color: #2563eb;
+        transform: scale(1.03);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
+        border-color: #1d4ed8;
+        transform: scale(1.03);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+        transform: scale(1);
+      }
+    }
+
+    .birthday-chip.chip-highlight {
+      animation: chipPulseHighlight 1.5s ease-in-out infinite;
+      border-color: #2563eb !important;
+      background: #dbeafe !important;
+      z-index: 10;
+    }
+
+    .chip-avatar {
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border-radius: 50%;
+      background: #1e3a8a;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      object-fit: cover;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .chip-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1 1 0%;
+      overflow: hidden;
+    }
+
+    .chip-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #1e3a8a;
+      line-height: 1.2;
+      word-break: break-word;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .chip-age {
+      font-size: 0.64rem;
+      color: #64748b;
+      line-height: 1.15;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .birthday-chip.deceased {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .birthday-chip.deceased .chip-name {
+      color: #475569;
+    }
+
+    .birthday-chip.deceased .chip-avatar {
+      background: #64748b;
+    }
+
+    /* Toast Notification for Search */
+    .search-toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0.65rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      z-index: 1000;
+      transition: transform 0.25s ease;
+      pointer-events: none;
+    }
+
+    .search-toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 768px) {
+      .sticky-month-bar {
+        top: 54px;
+      }
+      .month-pill {
+        min-width: 52px;
+        font-size: 0.72rem;
+        padding: 0.35rem 0.2rem;
+      }
+      .weekday-header {
+        font-size: 0.68rem;
+        padding: 0.4rem 0.15rem;
+      }
+      .day-cell {
+        min-height: 80px;
+        padding: 0.25rem;
+      }
+      .chip-name {
+        font-size: 0.68rem;
+      }
+      .chip-age {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Registry logo" class="brand-logo">
+        </div>
+        <span>Family Registry</span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="5" r="3"></circle>
+            <circle cx="5" cy="19" r="3"></circle>
+            <circle cx="19" cy="19" r="3"></circle>
+            <path d="M12 8v4M5 16l5-4M19 16l-5-4"></path>
+          </svg>
+          Family Tree
+        </a>
+        <a href="directory.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <circle cx="9" cy="10" r="2"></circle>
+            <path d="M15 8h2M15 12h2M7 16h10"></path>
+          </svg>
+          Directory
+        </a>
+        <a href="birthdates.html" class="nav-link active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Birthdays
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Calendar Page -->
+  <main class="calendar-page">
+
+    <!-- Header Section -->
+    <section class="calendar-header">
+      <div class="calendar-headline">
+        <h1 class="calendar-title">Family Birthday Calendar</h1>
+        <p class="calendar-subtitle">Continuous calendar from January to December. Click any member's name to view their complete profile.</p>
+      </div>
+
+      <!-- Controls Bar: Tree-style Search Input & Stats -->
+      <div class="calendar-controls-bar">
+        <!-- Search with Datalist (matching index.html) -->
+        <div class="search-box-wrap">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input 
+            type="text" 
+            id="member-search" 
+            class="search-input" 
+            placeholder="Search family member..." 
+            list="members-datalist" 
+            autocomplete="off" 
+          />
+          <datalist id="members-datalist"></datalist>
+          <button id="search-clear" class="search-clear-btn" aria-label="Clear search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <span class="cal-stats" id="cal-stats">Loading birthdays...</span>
+      </div>
+    </section>
+
+    <!-- Sticky 12-Month Quick Shortcuts Bar -->
+    <nav class="sticky-month-bar" id="month-bar" aria-label="Jump to month">
+      <!-- Generated by JS -->
+    </nav>
+
+    <!-- Continuous 12-Month Stream (January to December) -->
+    <section class="months-stream" id="months-stream">
+      <!-- 12 Months Rendered by JS -->
+    </section>
+
+  </main>
+
+  <!-- Search Toast Notification -->
+  <div class="search-toast" id="search-toast"></div>
+
+  <!-- Slide-out Profile Detail Drawer (Exact same drawer as Directory & Tree) -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="member-drawer" aria-label="Member Details">
+    <div class="drawer-header">
+      <h2 class="drawer-title">Member Profile</h2>
+      <button class="drawer-close" id="drawer-close-btn" aria-label="Close drawer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-profile">
+        <div class="drawer-avatar-wrap">
+          <img src="" alt="" class="drawer-avatar" id="drawer-avatar" style="display:none;">
+          <div class="avatar-initials" id="drawer-initials"></div>
+        </div>
+        <h3 class="drawer-name" id="drawer-name">--</h3>
+        <div class="drawer-nickname" id="drawer-nickname" style="display:none;"></div>
+        <div class="drawer-badges" id="drawer-badges"></div>
+      </div>
+
+      <!-- Vital Information Grid -->
+      <div class="drawer-section" id="section-vital-info">
+        <span class="drawer-section-title">Vital Information & Location</span>
+        <div class="vital-info-grid" id="drawer-vital-info"></div>
+      </div>
+
+      <!-- Spouses & Unions -->
+      <div class="drawer-section" id="section-unions">
+        <span class="drawer-section-title">Spouses & Partners</span>
+        <div class="relations-list" id="drawer-unions"></div>
+      </div>
+
+      <!-- Spatiotemporal Locations Timeline -->
+      <div class="drawer-section" id="section-locations">
+        <span class="drawer-section-title">Places & Timeline</span>
+        <div class="timeline-container" id="drawer-locations"></div>
+      </div>
+
+      <!-- Biography -->
+      <div class="drawer-section">
+        <span class="drawer-section-title">Biography</span>
+        <p class="drawer-bio" id="drawer-bio">No biography provided.</p>
+      </div>
+
+      <!-- Grandparents -->
+      <div class="drawer-section" id="section-grandparents">
+        <span class="drawer-section-title">Grandparents</span>
+        <div class="relations-list" id="drawer-grandparents"></div>
+      </div>
+
+      <!-- Parents -->
+      <div class="drawer-section" id="section-parents">
+        <span class="drawer-section-title">Parents</span>
+        <div class="relations-list" id="drawer-parents"></div>
+      </div>
+
+      <!-- Children -->
+      <div class="drawer-section" id="section-children">
+        <span class="drawer-section-title">Children</span>
+        <div class="relations-list" id="drawer-children"></div>
+      </div>
+
+      <!-- Grandchildren -->
+      <div class="drawer-section" id="section-grandchildren">
+        <span class="drawer-section-title">Grandchildren</span>
+        <div class="relations-list" id="drawer-grandchildren"></div>
+      </div>
+
+      <!-- Archival Media -->
+      <div class="drawer-section" id="section-media">
+        <span class="drawer-section-title">Media & Documents</span>
+        <div class="relations-list" id="drawer-media"></div>
+      </div>
+
+      <!-- Stories & Memoirs -->
+      <div class="drawer-section" id="section-stories">
+        <span class="drawer-section-title">Stories & Oral History</span>
+        <div class="relations-list" id="drawer-stories"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Calendar Client-Side Logic -->
+  <script>
+    (async function () {
+      const FR = window.FamilyRegistry;
+      const {
+        MONTH_NAMES,
+        MONTH_SHORT,
+        escapeHtml,
+        getInitials,
+        parsePartialDate,
+        formatPartialDate,
+        formatBirthAgeBadge,
+        formatGenerationLabel,
+        getMemberPortraitUrl,
+        attachRelationAvatarFallbacks,
+        loadFamilyData,
+        populateMemberDrawer,
+        initDrawerEvents,
+      } = FR;
+
+      // Monday-first week days
+      const WEEKDAYS_MON_FIRST = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+      let allMembers = [];
+      let dataMode = "public";
+      let memberMap = new Map();
+      let parentsMap = new Map();
+      let childrenMap = new Map();
+      let monthBirthdays = Array.from({ length: 12 }, () => []);
+      let totalBirthdaysCount = 0;
+
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonthIdx = now.getMonth();
+      const todayDate = now.getDate();
+
+      const monthBar = document.getElementById("month-bar");
+      const calStatsEl = document.getElementById("cal-stats");
+      const monthsStream = document.getElementById("months-stream");
+      const memberSearchInput = document.getElementById("member-search");
+      const membersDatalist = document.getElementById("members-datalist");
+      const searchClearBtn = document.getElementById("search-clear");
+      const searchToast = document.getElementById("search-toast");
+
+      try {
+        const rawData = await loadFamilyData();
+        dataMode = (rawData.meta && rawData.meta.mode) || "public";
+        allMembers = rawData.members || [];
+        const allRelationships = rawData.relationships || [];
+
+        memberMap = new Map(allMembers.map((m) => [m.id, m]));
+        allMembers.forEach((m) => {
+          parentsMap.set(m.id, []);
+          childrenMap.set(m.id, []);
+        });
+
+        allRelationships.forEach((rel) => {
+          if (memberMap.has(rel.parent_id) && memberMap.has(rel.child_id)) {
+            parentsMap.get(rel.child_id).push(rel.parent_id);
+            childrenMap.get(rel.parent_id).push(rel.child_id);
+          }
+        });
+
+        processBirthdays();
+        buildDatalist();
+        buildMonthBar();
+        renderAllMonths();
+        setupScrollSpy();
+
+        // Always start at January on every page load
+        if ("scrollRestoration" in history) {
+          history.scrollRestoration = "manual";
+        }
+        window.scrollTo(0, 0);
+      } catch (err) {
+        console.error("Error loading birthday data:", err);
+        calStatsEl.textContent = "Unable to load calendar data.";
+        monthsStream.innerHTML = `
+          <div style="padding: 3rem; text-align: center; color: #64748b; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <p style="font-size: 1.1rem; font-weight: 600; color: #0f172a; margin-bottom: 0.5rem;">Could not load family calendar</p>
+            <p style="font-size: 0.9rem;">${escapeHtml(err.message || "Unknown error")}</p>
+          </div>
+        `;
+      }
+
+      // Only members with a known month & day (precision === 'ymd') appear on exact calendar cells
+      function processBirthdays() {
+        monthBirthdays = Array.from({ length: 12 }, () => []);
+        totalBirthdaysCount = 0;
+
+        allMembers.forEach((m) => {
+          const parsed = parsePartialDate(m.birth_date);
+          if (parsed.month !== null && parsed.day !== null) {
+            const mo = parsed.month - 1;
+            monthBirthdays[mo].push({
+              member: m,
+              year: parsed.year,
+              month: mo,
+              day: parsed.day,
+              rawDate: parsed.raw,
+            });
+            totalBirthdaysCount++;
+          }
+        });
+
+        for (let i = 0; i < 12; i++) {
+          monthBirthdays[i].sort(
+            (a, b) => a.day - b.day || (a.member.first_name || "").localeCompare(b.member.first_name || "")
+          );
+        }
+
+        calStatsEl.textContent = `${totalBirthdaysCount} recorded birthdays across 12 months`;
+      }
+
+      function buildDatalist() {
+        if (!membersDatalist) return;
+        membersDatalist.innerHTML = allMembers
+          .slice()
+          .sort((a, b) => (`${a.first_name || ""} ${a.last_name || ""}`).localeCompare(`${b.first_name || ""} ${b.last_name || ""}`))
+          .map((m) => {
+            const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+            const genStr = formatGenerationLabel(m.generation, m.gender, true);
+            const bdateFmt = formatPartialDate(m.birth_date);
+            const bdateStr = bdateFmt ? ` · b. ${bdateFmt}` : "";
+            return `<option value="${escapeHtml(fullName)} (${escapeHtml(genStr)}${escapeHtml(bdateStr)}, #${escapeHtml(m.id)})">`;
+          })
+          .join("");
+      }
+
+      function buildMonthBar() {
+        monthBar.innerHTML = MONTH_SHORT.map((name, idx) => {
+          const count = monthBirthdays[idx].length;
+          return `
+            <a href="#month-section-${idx}" class="month-pill ${idx === 0 ? "active" : ""}" id="pill-month-${idx}" data-month="${idx}">
+              <span>${escapeHtml(name)}</span>
+              <span class="pill-badge">${count}</span>
+            </a>
+          `;
+        }).join("");
+
+        monthBar.querySelectorAll(".month-pill").forEach((pill) => {
+          pill.addEventListener("click", (e) => {
+            e.preventDefault();
+            const moIdx = parseInt(pill.dataset.month, 10);
+            const targetEl = document.getElementById(`month-section-${moIdx}`);
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+              setActivePill(moIdx);
+            }
+          });
+        });
+      }
+
+      function setActivePill(idx) {
+        monthBar.querySelectorAll(".month-pill").forEach((pill, i) => {
+          pill.classList.toggle("active", i === idx);
+        });
+      }
+
+      function renderAllMonths() {
+        monthsStream.innerHTML = "";
+
+        for (let mo = 0; mo < 12; mo++) {
+          const monthName = MONTH_NAMES[mo];
+          const bdays = monthBirthdays[mo];
+
+          const section = document.createElement("section");
+          section.className = "month-section";
+          section.id = `month-section-${mo}`;
+
+          const header = document.createElement("div");
+          header.className = "month-section-header";
+          header.innerHTML = `
+            <div class="month-section-title-wrap">
+              <h2 class="month-section-title">${escapeHtml(monthName)}</h2>
+              <span class="month-section-badge">${bdays.length} ${bdays.length === 1 ? "Birthday" : "Birthdays"}</span>
+            </div>
+            ${mo === currentMonthIdx ? '<span style="font-size:0.78rem; font-weight:700; color:#2563eb; background:#eff6ff; padding:2px 8px; border-radius:4px; border:1px solid #bfdbfe;">Current Month</span>' : ""}
+          `;
+          section.appendChild(header);
+
+          const container = document.createElement("div");
+          container.className = "calendar-container";
+
+          const weekdaysDiv = document.createElement("div");
+          weekdaysDiv.className = "weekdays-grid";
+          weekdaysDiv.innerHTML = WEEKDAYS_MON_FIRST.map((d, i) => {
+            const isWeekend = i === 5 || i === 6;
+            return `<div class="weekday-header ${isWeekend ? "weekend" : ""}">${escapeHtml(d)}</div>`;
+          }).join("");
+          container.appendChild(weekdaysDiv);
+
+          const daysGrid = document.createElement("div");
+          daysGrid.className = "days-grid";
+
+          const firstDaySun = new Date(currentYear, mo, 1).getDay();
+          const firstDayMon = (firstDaySun + 6) % 7;
+
+          const daysInMonth = new Date(currentYear, mo + 1, 0).getDate();
+          const daysInPrevMonth = new Date(currentYear, mo, 0).getDate();
+
+          const dayMap = new Map();
+          bdays.forEach((item) => {
+            // Preserve Feb 29 birthdays onto Feb 28 in non-leap years with an explicit note
+            const targetDay = item.day > daysInMonth ? daysInMonth : item.day;
+            if (!dayMap.has(targetDay)) dayMap.set(targetDay, []);
+            dayMap.get(targetDay).push({
+              ...item,
+              leapShifted: item.day > daysInMonth,
+            });
+          });
+
+          for (let i = firstDayMon - 1; i >= 0; i--) {
+            const prevDay = daysInPrevMonth - i;
+            const cell = document.createElement("div");
+            cell.className = "day-cell other-month";
+            cell.innerHTML = `
+              <div class="day-header">
+                <span class="day-number">${prevDay}</span>
+              </div>
+            `;
+            daysGrid.appendChild(cell);
+          }
+
+          const isThisMonth = mo === currentMonthIdx;
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const cell = document.createElement("div");
+            const isToday = isThisMonth && d === todayDate;
+            cell.className = `day-cell ${isToday ? "today" : ""}`;
+            cell.id = `cell-${mo}-${d}`;
+
+            const dayItems = dayMap.get(d) || [];
+            let eventsHtml = "";
+
+            if (dayItems.length > 0) {
+              eventsHtml = dayItems.map((item) => {
+                const m = item.member;
+                const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+                const initials = getInitials(m.first_name, m.last_name);
+                const isDeceased = !m.is_living;
+                const baseAgeStr = formatBirthAgeBadge(m.birth_date, m.death_date, m.is_living, item.year);
+                const ageStr = item.leapShifted
+                  ? (baseAgeStr ? `${baseAgeStr} · Feb ${item.day}` : `Feb ${item.day}`)
+                  : baseAgeStr;
+
+                const portrait = getMemberPortraitUrl(m);
+                const avatarHtml = portrait
+                  ? `<img src="${escapeHtml(portrait)}" class="chip-avatar" alt="" data-fallback-initials="${escapeHtml(initials)}" data-fallback-class="chip-avatar">`
+                  : `<span class="chip-avatar">${escapeHtml(initials)}</span>`;
+
+                return `
+                  <div
+                    class="birthday-chip ${isDeceased ? "deceased" : ""}"
+                    data-id="${escapeHtml(m.id)}"
+                    id="chip-member-${escapeHtml(m.id)}"
+                    tabindex="0"
+                    role="button"
+                    title="Click to view profile: ${escapeHtml(fullName)}"
+                  >
+                    ${avatarHtml}
+                    <div class="chip-info">
+                      <span class="chip-name">${escapeHtml(fullName)}</span>
+                      ${ageStr ? `<span class="chip-age">${escapeHtml(ageStr)}</span>` : ""}
+                    </div>
+                  </div>
+                `;
+              }).join("");
+            }
+
+            cell.innerHTML = `
+              <div class="day-header">
+                <span class="day-number">${d}</span>
+                ${dayItems.length > 0 ? `<span style="font-size:0.65rem; color:#3b82f6; font-weight:700;">★</span>` : ""}
+              </div>
+              <div class="day-events">
+                ${eventsHtml}
+              </div>
+            `;
+            daysGrid.appendChild(cell);
+          }
+
+          const totalCellsSoFar = firstDayMon + daysInMonth;
+          const remainingCells = (7 - (totalCellsSoFar % 7)) % 7;
+
+          for (let i = 1; i <= remainingCells; i++) {
+            const cell = document.createElement("div");
+            cell.className = "day-cell other-month";
+            cell.innerHTML = `
+              <div class="day-header">
+                <span class="day-number">${i}</span>
+              </div>
+            `;
+            daysGrid.appendChild(cell);
+          }
+
+          container.appendChild(daysGrid);
+          section.appendChild(container);
+          monthsStream.appendChild(section);
+        }
+
+        attachRelationAvatarFallbacks(monthsStream);
+
+        monthsStream.querySelectorAll(".birthday-chip").forEach((chip) => {
+          chip.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const id = parseInt(chip.dataset.id, 10);
+            if (id) openDrawer(id);
+          });
+        });
+      }
+
+      function setupScrollSpy() {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const moIdx = parseInt(entry.target.id.replace("month-section-", ""), 10);
+                if (!Number.isNaN(moIdx)) {
+                  setActivePill(moIdx);
+                }
+              }
+            });
+          },
+          { root: null, rootMargin: "-120px 0px -60% 0px", threshold: 0.1 }
+        );
+
+        for (let mo = 0; mo < 12; mo++) {
+          const section = document.getElementById(`month-section-${mo}`);
+          if (section) observer.observe(section);
+        }
+      }
+
+      function showToast(msg) {
+        searchToast.textContent = msg;
+        searchToast.classList.add("show");
+        setTimeout(() => {
+          searchToast.classList.remove("show");
+        }, 3500);
+      }
+
+      function handleSearch() {
+        const query = memberSearchInput.value.trim();
+        if (!query) return;
+
+        const idMatch = query.match(/#(\d+)\)$/);
+        let targetMid = idMatch ? parseInt(idMatch[1], 10) : null;
+
+        if (!targetMid) {
+          const found = allMembers.find(
+            (m) =>
+              `${m.first_name || ""} ${m.last_name || ""}`.trim().toLowerCase() === query.toLowerCase() ||
+              (m.nickname && m.nickname.toLowerCase() === query.toLowerCase())
+          );
+          if (found) targetMid = found.id;
+        }
+
+        if (!targetMid) {
+          showToast(`No member found for "${query}"`);
+          return;
+        }
+
+        focusMemberInCalendar(targetMid);
+      }
+
+      function focusMemberInCalendar(mid) {
+        const m = memberMap.get(mid);
+        if (!m) return;
+
+        document.querySelectorAll(".birthday-chip.chip-highlight").forEach((c) => {
+          c.classList.remove("chip-highlight");
+        });
+
+        const parsed = parsePartialDate(m.birth_date);
+        if (parsed.month !== null && parsed.day !== null) {
+          const mo = parsed.month - 1;
+          const chip = document.getElementById(`chip-member-${mid}`);
+          const cell = document.getElementById(`cell-${mo}-${parsed.day}`);
+
+          if (chip) {
+            chip.scrollIntoView({ behavior: "smooth", block: "center" });
+            chip.classList.add("chip-highlight");
+            setTimeout(() => openDrawer(mid), 400);
+            return;
+          } else if (cell) {
+            cell.scrollIntoView({ behavior: "smooth", block: "center" });
+            setTimeout(() => openDrawer(mid), 400);
+            return;
+          }
+        }
+
+        openDrawer(mid);
+        const partial = formatPartialDate(m.birth_date);
+        const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+        if (partial) {
+          showToast(`${fullName} has a partial birth date (${partial}) without exact month/day.`);
+        } else {
+          showToast(`${fullName} has no birth date recorded.`);
+        }
+      }
+
+      memberSearchInput.addEventListener("change", handleSearch);
+      memberSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") handleSearch();
+      });
+
+      memberSearchInput.addEventListener("input", () => {
+        searchClearBtn.style.display = memberSearchInput.value.length > 0 ? "flex" : "none";
+      });
+
+      searchClearBtn.addEventListener("click", () => {
+        memberSearchInput.value = "";
+        searchClearBtn.style.display = "none";
+        document.querySelectorAll(".birthday-chip.chip-highlight").forEach((c) => c.classList.remove("chip-highlight"));
+        memberSearchInput.focus();
+      });
+
+      function openDrawer(id) {
+        const m = memberMap.get(id);
+        if (!m) return;
+        populateMemberDrawer(m, {
+          memberMap,
+          parentsMap,
+          childrenMap,
+          mode: dataMode,
+          onNavigateMember: openDrawer,
+        });
+      }
+
+      initDrawerEvents();
+    })();
+  </script>
+</body>
+</html>

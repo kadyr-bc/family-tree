@@ -1,0 +1,28 @@
+# Private Data, Databases & Backups
+*.db
+*.db.bak
+*.bak
+*.sqlite
+*.sqlite3
+db_backup/
+private_data.json
+contacts_snapshot.json
+
+# Source PDFs, Staging, Archive & Local Admin
+pdf/
+staging/
+_archive/
+local_admin/
+*.pdf
+*.txt
+*.log
+
+# Backend Scripts, Schema & Python Artifacts
+*.py
+*.sql
+__pycache__/
+venv/
+node_modules/
+.env
+agent.md
+gemini.md
