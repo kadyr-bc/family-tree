@@ -274,7 +274,7 @@
           `<button class="filter-btn gen-btn active" data-gen="all">All</button>` +
           distinctGens
             .map((g) => {
-              const label = g === 1 ? "Gen 1 (Founders)" : `Gen ${g}`;
+              const label = `Gen ${g}`;
               return `<button class="filter-btn gen-btn" data-gen="${escapeHtml(g)}">${escapeHtml(label)}</button>`;
             })
             .join("");
@@ -409,6 +409,7 @@
         const vitalSnippet = isPublic
           ? (m.birth_place || firstSafeLoc || m.occupation || "")
           : (m.birth_place || m.current_residence || firstSafeLoc || m.occupation || "");
+        const compactBio = m.bio ? String(m.bio).replace(/\s+/g, " ").trim() : "";
 
         return `
           <article class="member-card" data-id="${escapeHtml(m.id)}" tabindex="0" role="button" aria-label="View profile for ${escapeHtml(fullName)}">
@@ -425,7 +426,7 @@
               <span class="badge badge-year">b. ${escapeHtml(bYear !== null ? bYear : "Unknown")}</span>
             </div>
             ${vitalSnippet ? `<p class="card-vital-snippet">${escapeHtml(vitalSnippet)}</p>` : ""}
-            <p class="card-bio">${escapeHtml(m.bio || "No biography available.")}</p>
+            <p class="card-bio">${escapeHtml(compactBio || "No biography available.")}</p>
             <div class="card-footer">
               <span class="card-btn">
                 View Profile

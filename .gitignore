@@ -26,3 +26,10 @@ node_modules/
 .env
 agent.md
 gemini.md
+
+admin.html
+admin.js
+
+layout_lab.html
+
+publish.ps1

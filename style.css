@@ -88,11 +88,14 @@
   padding: 0;
 }
 
-html, body {
+html {
   height: 100%;
+  scroll-padding-top: var(--admin-sticky-top, 148px);
 }
 
 body {
+  min-height: 100%;
+  height: auto;
   font-family: var(--font-sans);
   background-color: var(--bg-app);
   color: var(--text-main);
@@ -1517,6 +1520,10 @@ button, input {
     padding: 0.85rem 0.75rem 4.25rem;
   }
 
+  .admin-utility-bar {
+    position: static;
+  }
+
   .admin-toast {
     left: 0.75rem;
     right: 0.75rem;
@@ -1899,16 +1906,21 @@ button, input {
 }
 
 .admin-utility-bar {
+  position: sticky;
+  top: var(--admin-header-h, var(--header-height));
+  z-index: 45;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  background-color: var(--bg-surface);
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   padding: 0.75rem 1rem;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
 }
 
 .admin-utility-left {
@@ -2046,10 +2058,10 @@ button, input {
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 165px);
-  min-height: 520px;
+  height: calc(100vh - var(--admin-sticky-top, 140px) - 20px);
+  min-height: 280px;
   position: sticky;
-  top: 78px;
+  top: var(--admin-sticky-top, 140px);
   overflow: hidden;
 }
 
@@ -2151,6 +2163,7 @@ button, input {
 .admin-member-list {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0.45rem;
   display: flex;
   flex-direction: column;

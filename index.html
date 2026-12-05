@@ -230,6 +230,7 @@
         loadFamilyData,
         populateMemberDrawer,
         initDrawerEvents,
+        syncLocalAdminNavLink,
       } = FR;
 
       function normalizeSearchText(str) {
@@ -440,6 +441,7 @@
           modeBadgeEl.className = `mode-badge ${mode === "private" ? "mode-private" : "mode-public"}`;
           modeBadgeEl.style.display = "inline-flex";
         }
+        syncLocalAdminNavLink(mode, () => selectedMemberId);
 
         // Index Maps
         memberMap = new Map((members || []).map(m => [m.id, m]));
@@ -1559,6 +1561,7 @@
       const closeDrawer = initDrawerEvents(() => {
         selectedMemberId = null;
         nodesGroup.selectAll(".tree-node").classed("selected", false);
+        syncLocalAdminNavLink((treeData.meta && treeData.meta.mode) || "public", () => selectedMemberId);
       });
 
       // Drawer Open & Selection (delegated cleanly to shared FamilyRegistry drawer)
@@ -1572,11 +1575,14 @@
         nodesGroup.selectAll(".tree-node")
           .classed("selected", d => Boolean(d.data && d.data.memberId === numId));
 
+        const mode = (treeData.meta && treeData.meta.mode) || "public";
+        syncLocalAdminNavLink(mode, () => selectedMemberId);
+
         populateMemberDrawer(member, {
           memberMap,
           parentsMap,
           childrenMap,
-          mode: (treeData.meta && treeData.meta.mode) || "public",
+          mode,
           onNavigateMember: focusMemberInTree,
         });
       }

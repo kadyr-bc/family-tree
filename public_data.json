@@ -1,14 +1,51 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-05T20:43:51Z",
+    "generated_at": "2026-12-05T23:54:34Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
       820,
       822
     ],
-    "default_expand_through_generation": 2
+    "default_expand_through_generation": 2,
+    "privacy_summary": {
+      "living": {
+        "name_mode": "full",
+        "birth_date": "full",
+        "death_date": "full",
+        "birth_place": true,
+        "death_place": true,
+        "occupation": true,
+        "email": false,
+        "phone": false,
+        "current_residence": false,
+        "bio_mode": "scrubbed",
+        "location_city_country": true,
+        "location_street_notes": false,
+        "union_dates_places": true
+      },
+      "deceased": {
+        "name_mode": "full",
+        "birth_date": "full",
+        "death_date": "full",
+        "birth_place": true,
+        "death_place": true,
+        "occupation": true,
+        "email": false,
+        "phone": false,
+        "current_residence": false,
+        "bio_mode": "scrubbed",
+        "location_city_country": true,
+        "location_street_notes": false,
+        "union_dates_places": true
+      },
+      "include_public_media": true,
+      "include_public_stories": true,
+      "private_override_name_mode": "name_only",
+      "is_default": true,
+      "updated_at": null
+    }
   },
   "members": [
     {
