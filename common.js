@@ -591,7 +591,8 @@
     const memberMap = opts.memberMap || new Map();
     const parentsMap = opts.parentsMap || new Map();
     const childrenMap = opts.childrenMap || new Map();
-    const isPublicMode = (opts.mode || "public") === "public";
+    const isPrivateMode = opts.mode === "private";
+    const isPublicMode = !isPrivateMode;
     const onNavigate = typeof opts.onNavigateMember === "function" ? opts.onNavigateMember : () => {};
 
     const fullName = `${member.first_name || ""} ${member.last_name || ""}`.trim();
@@ -642,6 +643,27 @@
         badgesHtml += `<span class="badge badge-gender">${escapeHtml(genderLabel)}</span>`;
       }
       badgesContainer.innerHTML = badgesHtml;
+    }
+
+    const profileEl = document.querySelector("#member-drawer .drawer-profile");
+    if (profileEl) {
+      let adminActions = document.getElementById("drawer-admin-actions");
+      if (isPrivateMode && member.id) {
+        if (!adminActions) {
+          adminActions = document.createElement("div");
+          adminActions.id = "drawer-admin-actions";
+          adminActions.className = "drawer-admin-actions";
+          profileEl.appendChild(adminActions);
+        }
+        adminActions.textContent = "";
+        const editLink = document.createElement("a");
+        editLink.className = "btn btn-secondary drawer-edit-admin-btn";
+        editLink.href = `admin.html?id=${encodeURIComponent(String(member.id))}`;
+        editLink.textContent = "Edit in Admin";
+        adminActions.appendChild(editLink);
+      } else if (adminActions && adminActions.parentNode) {
+        adminActions.parentNode.removeChild(adminActions);
+      }
     }
 
     // Vital info grid
@@ -1001,6 +1023,33 @@
     return close;
   }
 
+  function syncLocalAdminNavLink(mode, getSelectedMemberId) {
+    if (typeof document === "undefined") return;
+    const nav = document.querySelector(".site-header .nav-links");
+    if (!nav) return;
+    const existing = document.getElementById("nav-local-admin-link");
+    if (mode !== "private") {
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      return;
+    }
+    let link = existing;
+    if (!link) {
+      link = document.createElement("a");
+      link.id = "nav-local-admin-link";
+      link.className = "nav-link nav-link-admin";
+      link.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+        </svg>
+        <span>Local Admin</span>
+      `;
+      nav.appendChild(link);
+    }
+    const mid = typeof getSelectedMemberId === "function" ? Number(getSelectedMemberId()) : null;
+    link.href = mid ? `admin.html?id=${encodeURIComponent(String(mid))}` : "admin.html";
+  }
+
   const exported = {
     MONTH_NAMES,
     MONTH_SHORT,
@@ -1025,6 +1074,7 @@
     attachRelationAvatarFallbacks,
     populateMemberDrawer,
     initDrawerEvents,
+    syncLocalAdminNavLink,
   };
 
   globalScope.FamilyRegistry = exported;
