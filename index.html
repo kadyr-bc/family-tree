@@ -80,12 +80,6 @@
         <option value="all">All Branches</option>
       </select>
 
-      <!-- Layout View Switcher (Indented Default vs Optional Classic Tree) -->
-      <div class="tree-view-switcher" role="group" aria-label="Tree layout view">
-        <button type="button" class="tree-view-btn active" id="btn-view-indented" aria-pressed="true" title="Vertical Indented Pedigree View">Indented</button>
-        <button type="button" class="tree-view-btn" id="btn-view-classic" aria-pressed="false" title="Classic Top-Down Tree View">Classic Tree</button>
-      </div>
-
       <!-- Action Buttons -->
       <button class="toolbar-btn" id="btn-expand-all" title="Expand all levels">
         Expand All
@@ -200,9 +194,6 @@
       let branchRoots = [];
       let expandThroughGen = 2;
       let treeLayout = null;
-      let activeViewMode = (new URLSearchParams(window.location.search).get("view") === "classic") ? "classic" : "indented";
-      let indentedResult = null;
-      let currentZoomTransform = d3.zoomIdentity;
 
       // Card & Tree Geometry (Readable Card Layout)
       const CARD_WIDTH = 160;
@@ -270,8 +261,6 @@
       const btnExpandAll = document.getElementById("btn-expand-all");
       const btnCollapseAll = document.getElementById("btn-collapse-all");
       const btnResetView = document.getElementById("btn-reset-view");
-      const btnViewIndented = document.getElementById("btn-view-indented");
-      const btnViewClassic = document.getElementById("btn-view-classic");
       const errorOverlayEl = document.getElementById("tree-error-overlay");
       const errorMessageEl = document.getElementById("tree-error-message");
       const searchToastEl = document.getElementById("tree-search-toast");
@@ -305,56 +294,16 @@
       const container = document.getElementById("canvas-container");
       const g = svg.append("g").attr("class", "tree-root-group");
       const linksGroup = g.append("g").attr("class", "links-layer");
-      const dividersGroup = g.append("g").attr("class", "dividers-layer");
       const branchHeaderGroup = g.append("g").attr("class", "branch-header-layer");
       const nodesGroup = g.append("g").attr("class", "nodes-layer");
 
       const zoom = d3.zoom()
         .scaleExtent([0.08, 2.5])
-        .filter((event) => {
-          if (event.type === "wheel") {
-            return activeViewMode !== "indented" || event.ctrlKey || event.metaKey;
-          }
-          return !event.ctrlKey && !event.button;
-        })
-        .constrain((transform) => {
-          if (activeViewMode !== "indented" || !indentedResult) return transform;
-          const { bounds } = indentedResult;
-          const vw = container.clientWidth || window.innerWidth || 800;
-          const vh = container.clientHeight || window.innerHeight || 600;
-          const k = transform.k || 1;
-          const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
-          let nextY = Math.max(minY, Math.min(maxY, transform.y));
-          let nextX = transform.x;
-          if (bounds.width * k <= vw - 16) {
-            nextX = getIndentedLeftTx(vw, bounds, k);
-          } else {
-            const minX = vw - 16 - bounds.maxX * k;
-            const maxX = 12 - bounds.minX * k;
-            nextX = Math.max(minX, Math.min(maxX, nextX));
-          }
-          return d3.zoomIdentity.translate(nextX, nextY).scale(k);
-        })
         .on("zoom", (event) => {
-          currentZoomTransform = event.transform;
-          g.attr("transform", currentZoomTransform);
+          g.attr("transform", event.transform);
         });
 
       svg.call(zoom);
-
-      svg.node().addEventListener("wheel", (event) => {
-        if (activeViewMode !== "indented" || event.ctrlKey || event.metaKey || !indentedResult) return;
-        event.preventDefault();
-        const { bounds } = indentedResult;
-        const vh = container.clientHeight || window.innerHeight || 600;
-        const k = currentZoomTransform.k || 1;
-        const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
-        const speedMult = event.shiftKey ? 3.5 : 1.3;
-        let nextY = currentZoomTransform.y - event.deltaY * speedMult;
-        if (nextY < minY) nextY = minY;
-        if (nextY > maxY) nextY = maxY;
-        svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(k));
-      }, { passive: false });
 
       // Floating zoom controls
       document.getElementById("zoom-in").addEventListener("click", () => {
@@ -597,20 +546,6 @@
           return;
         }
 
-        function syncViewSwitcherUI() {
-          if (btnViewIndented) {
-            const isInd = activeViewMode === "indented";
-            btnViewIndented.classList.toggle("active", isInd);
-            btnViewIndented.setAttribute("aria-pressed", isInd ? "true" : "false");
-          }
-          if (btnViewClassic) {
-            const isCls = activeViewMode === "classic";
-            btnViewClassic.classList.toggle("active", isCls);
-            btnViewClassic.setAttribute("aria-pressed", isCls ? "true" : "false");
-          }
-        }
-        syncViewSwitcherUI();
-
         const params = new URLSearchParams(window.location.search);
         const focusParam = params.get("focus") || params.get("id");
         const focusId = focusParam ? parseInt(focusParam, 10) : null;
@@ -624,21 +559,6 @@
         }
 
         // --- Toolbar Listeners ---
-        const setActiveViewMode = (nextMode) => {
-          if (nextMode !== "indented" && nextMode !== "classic") return;
-          if (activeViewMode === nextMode) return;
-          activeViewMode = nextMode;
-          syncViewSwitcherUI();
-          if (root) {
-            update(root, () => centerOnRoot(true), true);
-          }
-        };
-        if (btnViewIndented) {
-          btnViewIndented.addEventListener("click", () => setActiveViewMode("indented"));
-        }
-        if (btnViewClassic) {
-          btnViewClassic.addEventListener("click", () => setActiveViewMode("classic"));
-        }
         // 1. Shared NFD-normalized member search picker
         if (memberSearchInput && typeof attachNfdMemberPicker === "function") {
           attachNfdMemberPicker({
@@ -1006,817 +926,8 @@
         return `${d.data.name || "Member"}, ${genText}`;
       }
 
-      function getMemberGenPalette(nodeData) {
-        const gen = nodeData && nodeData.generation;
-        const label = formatGenerationLabel(gen, nodeData && nodeData.data && nodeData.data.gender, false);
-        switch (Number(gen)) {
-          case 1: return { color: "#1e3a8a", label, bg: "#dbeafe" };
-          case 2: return { color: "#2563eb", label, bg: "#eff6ff" };
-          case 3: return { color: "#059669", label, bg: "#ecfdf5" };
-          case 4: return { color: "#7c3aed", label, bg: "#f5f3ff" };
-          case 5: return { color: "#e11d48", label, bg: "#fff1f2" };
-          case 6: return { color: "#0891b2", label, bg: "#ecfeff" };
-          default: return { color: "#64748b", label, bg: "#f1f5f9" };
-        }
-      }
-
-      function leftStripePath(stripeW, h, r = 8) {
-        if (r <= 0) return `M 0 0 L ${stripeW} 0 L ${stripeW} ${h} L 0 ${h} Z`;
-        return `M ${r} 0 L ${stripeW} 0 L ${stripeW} ${h} L ${r} ${h} Q 0 ${h} 0 ${h - r} L 0 ${r} Q 0 0 ${r} 0 Z`;
-      }
-
-      function estimateChipTextPx(text, fontPx) {
-        const s = String(text || "");
-        let units = 0;
-        for (let i = 0; i < s.length; i++) {
-          const ch = s[i];
-          if ("ijlftI.,:;·|!()[] ".includes(ch)) units += 0.38;
-          else if ("MWQGOD@#%&".includes(ch)) units += 0.82;
-          else if (ch >= "A" && ch <= "Z") units += 0.68;
-          else if ("mw".includes(ch)) units += 0.76;
-          else units += 0.56;
-        }
-        return units * (fontPx || 8);
-      }
-
-      function getIndentedYBounds(bounds, k, vh) {
-        const topClear = getToolbarClearance();
-        const scaledH = bounds.height * k;
-        const minY = Math.min(topClear, vh - 52 - (bounds.minY * k + scaledH));
-        const maxY = topClear - bounds.minY * k;
-        return { minY, maxY, span: Math.max(0, maxY - minY), topClear };
-      }
-
-      function getIndentedLeftTx(vw, bounds, scale) {
-        const marginLeft = Math.max(8, Math.round((vw - bounds.width * scale) / 2));
-        return (vw < 500 ? Math.min(12, marginLeft) : Math.min(28, marginLeft)) - bounds.minX * scale;
-      }
-
-      function computeIndentedLayout(hierarchyRoot, viewportWidth) {
-        const isNarrow = viewportWidth < 768;
-        const marginX = isNarrow ? 12 : 24;
-        const desktopMaxW = 780;
-        const rightEdge = isNarrow
-          ? Math.max(260, viewportWidth - 12)
-          : Math.min(desktopMaxW, Math.max(440, viewportWidth - 28));
-        const padX = 12;
-        const padY = 6;
-        const stripeW = 4;
-        const innerLeft = stripeW + 5;
-        const spineOffsetX = 11;
-        const rowGapY = 6;
-        const branchGapY = 16;
-
-        function measureMaxVisibleDepth(hNode, d) {
-          const ch = hNode.children || [];
-          let deepest = d;
-          ch.forEach((c) => {
-            if (c.data && c.data.type === "partner_node") {
-              (c.children || []).forEach((pk) => {
-                deepest = Math.max(deepest, measureMaxVisibleDepth(pk, d + 1));
-              });
-            } else {
-              deepest = Math.max(deepest, measureMaxVisibleDepth(c, d + 1));
-            }
-          });
-          return deepest;
-        }
-
-        function countBranchDescendants(hNode) {
-          if (!hNode) return 0;
-          let count = (hNode.data && hNode.data.type !== "partner_node") ? 1 : 0;
-          const kids = hNode.children || hNode._children || [];
-          kids.forEach((c) => {
-            count += countBranchDescendants(c);
-          });
-          return count;
-        }
-
-        function formatDateSpan(nodeData) {
-          const m = (nodeData && nodeData.data) || {};
-          const bStr = nodeData && nodeData.birth_date
-            ? formatPartialDate(nodeData.birth_date)
-            : (nodeData && nodeData.birth_year ? String(nodeData.birth_year) : "");
-          const dStr = m.is_living === 0
-            ? (m.death_date ? formatPartialDate(m.death_date) : (m.death_year ? String(m.death_year) : "?"))
-            : "";
-          if (bStr && dStr) return `${bStr} – ${dStr}`;
-          if (bStr) return `b. ${bStr}`;
-          if (dStr) return `d. ${dStr}`;
-          return "";
-        }
-
-        const roots = (hierarchyRoot && hierarchyRoot.children) || [];
-        const maxTreeDepth = roots.reduce((acc, r) => Math.max(acc, measureMaxVisibleDepth(r, 0)), 0);
-        const rawMinCardW = isNarrow ? 196 : 300;
-        const minCardW = Math.min(rawMinCardW, Math.max(120, rightEdge - marginX));
-        const availableIndentSpace = Math.max(40, rightEdge - marginX - minCardW);
-        const rawMaxStep = maxTreeDepth > 0 ? Math.floor(availableIndentSpace / maxTreeDepth) : 28;
-        const indentStep = Math.max(14, Math.min(isNarrow ? 22 : 34, rawMaxStep));
-
-        const cards = [];
-        const links = [];
-        const headers = [];
-        const dividers = [];
-        let cursorY = 14;
-
-        function layoutMemberSubtree(hNode, depth, parentSpineX) {
-          const rawNode = (hNode && hNode.data) || {};
-          const x = Math.max(marginX, Math.min(marginX + depth * indentStep, rightEdge - minCardW));
-          const w = Math.max(minCardW, rightEdge - x);
-          const innerW = Math.max(80, w - innerLeft - padX);
-          const palette = getMemberGenPalette(rawNode);
-
-          const allOwnChildren = hNode.children || hNode._children || [];
-          const allPartners = allOwnChildren.filter((c) => c.data && c.data.type === "partner_node");
-          const expandedChildren = hNode.children || [];
-          const expandedPartners = expandedChildren.filter((c) => c.data && c.data.type === "partner_node");
-          const directKids = expandedChildren.filter((c) => !c.data || c.data.type !== "partner_node");
-
-          const unionChipsRaw = allPartners.map((pn) => {
-            const pData = pn.data || {};
-            const uMeta = pData.unionMeta || getUnionDisplayMeta(pData.union, []);
-            const yrText = uMeta.yearText ? ` (${uMeta.yearText})` : "";
-            const statusLabel = `${uMeta.label}${yrText}`;
-            const rawLabel = `${pData.name || "Partner"} · ${statusLabel}`;
-            return {
-              memberId: pData.memberId,
-              name: pData.name || "Partner",
-              statusLabel,
-              isActive: Boolean(uMeta.isActive),
-              isBridge: Boolean(pData.isBridge),
-              rawLabel,
-            };
-          });
-
-          const unionChips = [];
-          let flowRow = 0;
-          let flowX = 0;
-          unionChipsRaw.forEach((uc) => {
-            const estTextW = estimateChipTextPx(uc.rawLabel, 8);
-            const chipW = Math.min(innerW, Math.max(54, Math.ceil(estTextW) + 24));
-            const maxChars = Math.max(10, Math.floor((chipW - 22) / 4.9));
-            const textLabel = uc.rawLabel.length > maxChars
-              ? `${uc.rawLabel.slice(0, Math.max(6, maxChars - 1))}…`
-              : uc.rawLabel;
-            if (flowX > 0 && flowX + chipW > innerW) {
-              flowRow += 1;
-              flowX = 0;
-            }
-            unionChips.push({
-              ...uc,
-              chipW,
-              chipXOffset: flowX,
-              rowIdx: flowRow,
-              textLabel,
-            });
-            flowX += chipW + 6;
-          });
-          const chipRows = unionChips.length > 0
-            ? unionChips.reduce((acc, u) => Math.max(acc, u.rowIdx + 1), 0)
-            : 0;
-
-          const wrapDiv = w < 260 ? 7.3 : 7.0;
-          const nameLines = wrapName(rawNode.name, Math.max(16, Math.floor(innerW / wrapDiv)), 2);
-          const dateSpan = formatDateSpan(rawNode);
-
-          const parentsLines = [];
-          const pInfo = rawNode.parentsInfo || {};
-          const pBits = [pInfo.father, pInfo.mother].filter(Boolean);
-          if (pBits.length > 0) {
-            const maxChars = Math.max(18, Math.floor(innerW / 4.9));
-            const combined = pBits.join(" · ");
-            if (pBits.length === 1 || (w >= 410 && combined.length <= maxChars)) {
-              parentsLines.push(combined.length > maxChars ? `${combined.slice(0, maxChars - 1)}…` : combined);
-            } else {
-              pBits.forEach((pTxt) => {
-                parentsLines.push(pTxt.length > maxChars ? `${pTxt.slice(0, maxChars - 1)}…` : pTxt);
-              });
-            }
-          }
-
-          const nameLh = 14;
-          const parentLh = 12;
-          const chipRowH = 21;
-
-          let h = 23 + padY;
-          h += nameLines.length * nameLh + 2;
-          if (rawNode.isBridge && rawNode.bridgeNote) h += 13;
-          if (parentsLines.length > 0) h += parentsLines.length * parentLh + 2;
-          if (chipRows > 0) h += 4 + chipRows * chipRowH;
-          h += Math.max(3, padY - 1);
-          h = Math.max(44, h);
-
-          const hasExpandableDescendants = allOwnChildren.some((c) => {
-            if (c.data && c.data.type === "partner_node") {
-              const pk = c.children || c._children || [];
-              return pk.length > 0;
-            }
-            return true;
-          });
-          const isCollapsed = Boolean(hasExpandableDescendants && !hNode.children && hNode._children && hNode._children.length > 0);
-          const summary = hNode.__pillSummary || { childCount: 0, grandchildCount: 0 };
-          const totalDirectKids = summary.childCount || 0;
-          let toggleLabel = "−";
-          if (isCollapsed) {
-            if (totalDirectKids > 0 && w >= 285) {
-              const unit = totalDirectKids === 1 ? "child" : "children";
-              const gc = summary.grandchildCount || 0;
-              toggleLabel = gc > 0 && w >= 420
-                ? `+${totalDirectKids} ${unit} · ${gc} grandch.`
-                : `+${totalDirectKids} ${unit}`;
-            } else if (totalDirectKids > 0) {
-              toggleLabel = `+${totalDirectKids}`;
-            } else {
-              toggleLabel = `+${allPartners.length}`;
-            }
-          }
-          const toggleW = isCollapsed ? Math.max(36, Math.round(toggleLabel.length * 5.6 + 16)) : 26;
-
-          const cardY = cursorY;
-          const elbowY = cardY + 22;
-          const cardObj = {
-            id: rawNode.id,
-            memberId: rawNode.memberId,
-            hierarchyNode: hNode,
-            rawNode,
-            x,
-            y: cardY,
-            w,
-            h,
-            innerLeft,
-            padX,
-            padY,
-            stripeW,
-            nameLh,
-            parentLh,
-            chipRowH,
-            palette,
-            nameLines,
-            dateSpan,
-            parentsLines,
-            unionChips,
-            hasToggle: hasExpandableDescendants,
-            isCollapsed,
-            toggleLabel,
-            toggleW,
-            togglePos: { x: x + w - 42 - toggleW / 2, y: cardY + 16 },
-          };
-          cards.push(cardObj);
-
-          if (parentSpineX !== null) {
-            const r = Math.max(0, Math.min(6, x - parentSpineX));
-            links.push({
-              id: `spine->${rawNode.id}`,
-              kind: "child",
-              path: r > 0
-                ? `M ${parentSpineX} ${elbowY - r} Q ${parentSpineX} ${elbowY} ${parentSpineX + r} ${elbowY} L ${x} ${elbowY}`
-                : `M ${parentSpineX} ${elbowY} L ${x} ${elbowY}`,
-            });
-          }
-
-          cursorY += h + rowGapY;
-
-          if (!isCollapsed && expandedChildren.length > 0) {
-            const maxSafeOffset = Math.max(6, indentStep - 4);
-            const childSpineX = x + Math.min(spineOffsetX, maxSafeOffset);
-            const spineStartY = cardY + h;
-            let lastConnY = null;
-
-            const unionGroups = [];
-            expandedPartners.forEach((pn) => {
-              const pKids = pn.children || [];
-              if (pKids.length > 0) {
-                const pData = pn.data || {};
-                const uMeta = pData.unionMeta || getUnionDisplayMeta(pData.union, []);
-                unionGroups.push({
-                  key: pData.id,
-                  label: `with ${pData.name || "Partner"} (${uMeta.label})`,
-                  isActive: Boolean(uMeta.isActive),
-                  kids: pKids,
-                });
-              }
-            });
-            if (directKids.length > 0) {
-              unionGroups.push({
-                key: `${rawNode.id}_direct`,
-                label: unionGroups.length > 0 ? "Direct recorded children" : null,
-                isActive: false,
-                kids: directKids,
-              });
-            }
-
-            const hasMultipleUnions = unionGroups.length > 1 || (expandedPartners.length > 1 && unionGroups.length === 1);
-            unionGroups.forEach((ug) => {
-              if (hasMultipleUnions && ug.label) {
-                const divX = childSpineX + 10;
-                const divY = cursorY;
-                dividers.push({
-                  id: `div_${ug.key}`,
-                  x: divX,
-                  y: divY,
-                  w: Math.max(120, rightEdge - divX),
-                  h: 18,
-                  text: ug.label,
-                  isActive: ug.isActive,
-                });
-                cursorY += 22;
-              }
-              ug.kids.forEach((kid) => {
-                const kidElbowY = layoutMemberSubtree(kid, depth + 1, childSpineX);
-                lastConnY = kidElbowY;
-              });
-            });
-
-            if (lastConnY !== null) {
-              links.push({
-                id: `vspine_${rawNode.id}`,
-                kind: "child",
-                path: `M ${childSpineX} ${spineStartY} L ${childSpineX} ${Math.max(spineStartY, lastConnY - 6)}`,
-              });
-            }
-          }
-
-          return elbowY;
-        }
-
-        roots.forEach((brNode, bIdx) => {
-          if (bIdx > 0) cursorY += branchGapY;
-          const m = (brNode.data && brNode.data.data) || {};
-          const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim().toUpperCase();
-          const shortTitle = fullName.length > 26 ? fullName.slice(0, 25) + "…" : fullName;
-          const bYr = getYearFromDate(m.birth_date, m.birth_year);
-          const dYr = m.is_living === 0 ? (getYearFromDate(m.death_date, m.death_year) || "?") : null;
-          const years = bYr ? (dYr ? `${bYr} – ${dYr}` : `b. ${bYr}`) : (dYr ? `d. ${dYr}` : "");
-          const genLabel = formatGenerationLabel(m.generation, m.gender, false);
-          const descCount = countBranchDescendants(brNode);
-          const bannerW = rightEdge - marginX;
-          const bannerH = 38;
-
-          headers.push({
-            id: `branch_banner_${brNode.data.memberId}`,
-            x: marginX,
-            y: cursorY,
-            w: bannerW,
-            h: bannerH,
-            title: shortTitle,
-            subtitle: years ? `${genLabel} (${years})` : genLabel,
-            countText: `${descCount} members`,
-          });
-          cursorY += bannerH + 10;
-          layoutMemberSubtree(brNode, 0, null);
-        });
-
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
-        cards.forEach((c) => {
-          minX = Math.min(minX, c.x);
-          minY = Math.min(minY, c.y);
-          maxX = Math.max(maxX, c.x + c.w);
-          maxY = Math.max(maxY, c.y + c.h);
-        });
-        headers.forEach((h) => {
-          minX = Math.min(minX, h.x);
-          minY = Math.min(minY, h.y);
-          maxX = Math.max(maxX, h.x + h.w);
-          maxY = Math.max(maxY, h.y + h.h);
-        });
-        if (!Number.isFinite(minX)) {
-          minX = 0; minY = 0; maxX = 400; maxY = 300;
-        }
-        return {
-          cards,
-          links,
-          headers,
-          dividers,
-          bounds: {
-            minX,
-            minY,
-            maxX,
-            maxY,
-            width: Math.max(1, maxX - minX),
-            height: Math.max(1, maxY - minY),
-          },
-        };
-      }
-
-      function renderCardBioButton(parentG, cx, cy, memberId) {
-        if (!memberId) return;
-        const pw = 30;
-        const ph = 18;
-        const activateBio = (event) => {
-          event.stopPropagation();
-          selectMember(memberId);
-        };
-        const bioG = parentG.append("g")
-          .attr("class", "indented-bio-btn-g")
-          .attr("role", "button")
-          .attr("tabindex", "0")
-          .attr("aria-label", "Open member bio")
-          .attr("transform", `translate(${cx}, ${cy})`)
-          .on("click", activateBio)
-          .on("keydown", (event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              event.stopPropagation();
-              activateBio(event);
-            }
-          });
-
-        bioG.append("title").text("Open member bio");
-        bioG.append("rect")
-          .attr("x", -(pw / 2 + 5))
-          .attr("y", -(ph / 2 + 5))
-          .attr("width", pw + 10)
-          .attr("height", ph + 10)
-          .attr("fill", "transparent");
-        bioG.append("rect")
-          .attr("class", "indented-bio-rect")
-          .attr("x", -pw / 2)
-          .attr("y", -ph / 2)
-          .attr("width", pw)
-          .attr("height", ph)
-          .attr("rx", ph / 2);
-        bioG.append("text")
-          .attr("class", "indented-bio-text")
-          .attr("x", 0)
-          .attr("y", 3.1)
-          .attr("text-anchor", "middle")
-          .attr("font-size", "8.2px")
-          .attr("font-weight", "700")
-          .text("Bio");
-      }
-
-      function renderIndentedView(onComplete = null) {
-        nodesGroup.selectAll("g.tree-node").remove();
-        branchHeaderGroup.selectAll("g.branch-header-badge").remove();
-
-        const vw = container.clientWidth || window.innerWidth || 800;
-        const result = computeIndentedLayout(root, vw);
-        indentedResult = result;
-
-        linksGroup.selectAll("path.tree-link")
-          .data(result.links, (d) => d.id)
-          .join("path")
-          .attr("class", (d) => (d.kind === "partner" ? "tree-link tree-link-partner" : "tree-link tree-link-child"))
-          .attr("d", (d) => d.path)
-          .attr("opacity", 1);
-
-        dividersGroup.selectAll("*").remove();
-        (result.dividers || []).forEach((div) => {
-          const dg = dividersGroup.append("g")
-            .attr("class", "indented-union-divider")
-            .attr("transform", `translate(${div.x}, ${div.y})`);
-          const pw = Math.min(div.w, Math.max(120, div.text.length * 5.2 + 22));
-          dg.append("rect")
-            .attr("x", 0)
-            .attr("y", 0)
-            .attr("width", pw)
-            .attr("height", div.h)
-            .attr("rx", 9)
-            .attr("fill", div.isActive ? "#ecfdf5" : "#f1f5f9")
-            .attr("stroke", div.isActive ? "#a7f3d0" : "#cbd5e1")
-            .attr("stroke-width", 1);
-          dg.append("text")
-            .attr("x", 10)
-            .attr("y", 12)
-            .attr("font-size", "8.4px")
-            .attr("font-weight", "700")
-            .attr("fill", div.isActive ? "#047857" : "#475569")
-            .text(div.text.slice(0, Math.floor((pw - 14) / 4.8)));
-        });
-
-        branchHeaderGroup.selectAll("g.indented-branch-banner").remove();
-        result.headers.forEach((h) => {
-          const bg = branchHeaderGroup.append("g")
-            .attr("class", "indented-branch-banner")
-            .attr("transform", `translate(${h.x}, ${h.y})`);
-          bg.append("rect")
-            .attr("x", 0)
-            .attr("y", 0)
-            .attr("width", h.w)
-            .attr("height", h.h)
-            .attr("rx", 8)
-            .attr("fill", "#0f172a")
-            .attr("stroke", "#334155")
-            .attr("stroke-width", 1.2);
-          bg.append("text")
-            .attr("x", 14)
-            .attr("y", 16)
-            .attr("font-size", h.w < 320 ? "10.5px" : "12px")
-            .attr("font-weight", "700")
-            .attr("fill", "#f8fafc")
-            .text(h.title);
-          bg.append("text")
-            .attr("x", 14)
-            .attr("y", 29)
-            .attr("font-size", "9.5px")
-            .attr("font-weight", "500")
-            .attr("fill", "#94a3b8")
-            .text(h.subtitle);
-          if (h.countText && h.w >= 260) {
-            const badgeW = Math.max(76, h.countText.length * 5.6 + 16);
-            bg.append("rect")
-              .attr("x", h.w - badgeW - 10)
-              .attr("y", 10)
-              .attr("width", badgeW)
-              .attr("height", 18)
-              .attr("rx", 9)
-              .attr("fill", "#1e293b")
-              .attr("stroke", "#334155")
-              .attr("stroke-width", 1);
-            bg.append("text")
-              .attr("x", h.w - badgeW / 2 - 10)
-              .attr("y", 22)
-              .attr("text-anchor", "middle")
-              .attr("font-size", "8.6px")
-              .attr("font-weight", "600")
-              .attr("fill", "#e2e8f0")
-              .text(h.countText);
-          }
-        });
-
-        nodesGroup.selectAll("g.indented-card-g").remove();
-        result.cards.forEach((c) => {
-          const cardMid = c.memberId;
-          const activateCard = (event) => {
-            event.stopPropagation();
-            if (c.rawNode.isBridge && cardMid) {
-              focusMemberInTree(cardMid);
-            } else if (c.hasToggle) {
-              toggleNode(c.hierarchyNode, c.id);
-            } else if (cardMid) {
-              selectMember(cardMid);
-            }
-          };
-
-          const cg = nodesGroup.append("g")
-            .attr("class", () => {
-              const cls = ["indented-card-g"];
-              if (c.rawNode.isBridge) cls.push("bridge-node");
-              if (!cardMid) cls.push("is-non-navigable");
-              if (selectedMemberId && cardMid === selectedMemberId) cls.push("selected");
-              return cls.join(" ");
-            })
-            .attr("data-card-id", c.id)
-            .attr("data-member-id", cardMid || "")
-            .attr("tabindex", cardMid ? "0" : null)
-            .attr("role", cardMid ? "button" : null)
-            .attr("aria-label", cardMid ? getNodeAriaLabel(c.hierarchyNode) : null)
-            .attr("transform", `translate(${c.x}, ${c.y})`)
-            .on("click", activateCard)
-            .on("keydown", (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                activateCard(event);
-              }
-            });
-
-          cg.append("rect")
-            .attr("class", "indented-card-rect")
-            .attr("x", 0)
-            .attr("y", 0)
-            .attr("width", c.w)
-            .attr("height", c.h)
-            .attr("rx", 8)
-            .attr("ry", 8);
-
-          cg.append("path")
-            .attr("d", leftStripePath(c.stripeW, c.h, Math.min(8, Math.floor(c.h / 2))))
-            .attr("fill", c.palette.color);
-
-          const reserveRight = c.hasToggle ? ((c.toggleW || 36) + 48) : 42;
-          const availHeaderW = Math.max(76, c.w - c.innerLeft - reserveRight - 2);
-          const badgeW = Math.min(availHeaderW, Math.max(58, Math.round(c.palette.label.length * 4.8 + 14)));
-
-          cg.append("rect")
-            .attr("x", c.innerLeft)
-            .attr("y", 7)
-            .attr("width", badgeW)
-            .attr("height", 16)
-            .attr("rx", 4)
-            .attr("fill", c.palette.bg);
-          cg.append("text")
-            .attr("x", c.innerLeft + badgeW / 2)
-            .attr("y", 17.8)
-            .attr("text-anchor", "middle")
-            .attr("font-size", "7.4px")
-            .attr("font-weight", "700")
-            .attr("fill", c.palette.color)
-            .text(c.palette.label);
-
-          const dateX = c.innerLeft + badgeW + 8;
-          const dateMaxW = c.w - reserveRight - dateX - 4;
-          if (c.dateSpan && dateMaxW >= 44) {
-            const maxDateChars = Math.floor(dateMaxW / 5.1);
-            const dateStr = c.dateSpan.length > maxDateChars
-              ? c.dateSpan.slice(0, Math.max(4, maxDateChars - 1)) + "…"
-              : c.dateSpan;
-            cg.append("text")
-              .attr("x", dateX)
-              .attr("y", 18)
-              .attr("font-size", "8.6px")
-              .attr("font-weight", "500")
-              .attr("fill", "#64748b")
-              .text(dateStr);
-          }
-
-          if (cardMid) renderCardBioButton(cg, c.w - 22, 16, cardMid);
-
-          let yOffset = 23 + c.padY + 6;
-          c.nameLines.forEach((nl) => {
-            cg.append("text")
-              .attr("x", c.innerLeft)
-              .attr("y", yOffset)
-              .attr("font-size", c.w < 250 ? "11.2px" : "12px")
-              .attr("font-weight", "700")
-              .attr("fill", "#0f172a")
-              .text(nl);
-            yOffset += c.nameLh;
-          });
-
-          if (c.rawNode.isBridge && c.rawNode.bridgeNote) {
-            cg.append("text")
-              .attr("x", c.innerLeft)
-              .attr("y", yOffset + 1)
-              .attr("font-size", "8.4px")
-              .attr("font-weight", "600")
-              .attr("fill", "#1e3a8a")
-              .text(`↪ ${c.rawNode.bridgeNote}`);
-            yOffset += 13;
-          }
-
-          if (c.parentsLines && c.parentsLines.length > 0) {
-            c.parentsLines.forEach((pLine) => {
-              cg.append("text")
-                .attr("x", c.innerLeft)
-                .attr("y", yOffset)
-                .attr("font-size", "8.2px")
-                .attr("font-weight", "600")
-                .attr("fill", pLine.startsWith("Mother:") ? "#4338ca" : "#1e3a8a")
-                .text(pLine);
-              yOffset += c.parentLh;
-            });
-            yOffset += 2;
-          }
-
-          if (c.unionChips && c.unionChips.length > 0) {
-            const innerMaxW = Math.max(80, c.w - c.innerLeft - c.padX);
-            const chipStartY = yOffset - 3;
-            const chipNodes = [];
-            c.unionChips.forEach((uc) => {
-              const chipX = c.innerLeft + (uc.chipXOffset || 0);
-              const chipY = chipStartY + (uc.rowIdx || 0) * c.chipRowH;
-              const initW = Math.min(innerMaxW, uc.chipW || 120);
-              const activateChip = (event) => {
-                event.stopPropagation();
-                if (uc.memberId) selectMember(uc.memberId);
-              };
-              const pch = cg.append("g")
-                .attr("class", () => {
-                  const cls = ["indented-partner-chip-g"];
-                  if (!uc.memberId) cls.push("is-non-navigable");
-                  if (selectedMemberId && uc.memberId === selectedMemberId) cls.push("selected");
-                  return cls.join(" ");
-                })
-                .attr("data-member-id", uc.memberId || "")
-                .attr("tabindex", uc.memberId ? "0" : null)
-                .attr("role", uc.memberId ? "button" : null)
-                .attr("aria-label", uc.memberId ? `${uc.name}, ${uc.statusLabel}` : null)
-                .attr("transform", `translate(${chipX}, ${chipY})`)
-                .on("click", activateChip)
-                .on("keydown", (event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    activateChip(event);
-                  }
-                });
-
-              const rectEl = pch.append("rect")
-                .attr("class", "indented-partner-chip-rect")
-                .attr("width", initW)
-                .attr("height", 18)
-                .attr("rx", 4)
-                .attr("fill", uc.isActive ? "#ecfdf5" : "#f1f5f9")
-                .attr("stroke", uc.isActive ? "#a7f3d0" : "#cbd5e1")
-                .attr("stroke-width", 1);
-
-              pch.append("circle")
-                .attr("cx", 9)
-                .attr("cy", 9)
-                .attr("r", 2.5)
-                .attr("fill", uc.isActive ? "#059669" : "#64748b");
-
-              const txtEl = pch.append("text")
-                .attr("x", 15)
-                .attr("y", 12)
-                .attr("font-size", "8px")
-                .attr("font-weight", "600")
-                .attr("fill", uc.isActive ? "#047857" : "#475569")
-                .text(uc.textLabel || `${uc.name} · ${uc.statusLabel}`);
-
-              chipNodes.push({ pch, rectEl, txtEl, uc, chipY, initW });
-            });
-
-            const rowsMap = new Map();
-            chipNodes.forEach((cn) => {
-              const rIdx = cn.uc.rowIdx || 0;
-              if (!rowsMap.has(rIdx)) rowsMap.set(rIdx, []);
-              rowsMap.get(rIdx).push(cn);
-            });
-            rowsMap.forEach((rowList) => {
-              let flowCursorX = c.innerLeft;
-              rowList.forEach((cn) => {
-                const tNode = cn.txtEl && cn.txtEl.node ? cn.txtEl.node() : null;
-                let measuredW = cn.initW;
-                if (tNode && typeof tNode.getComputedTextLength === "function") {
-                  try {
-                    const glyphLen = tNode.getComputedTextLength();
-                    if (Number.isFinite(glyphLen) && glyphLen > 0) {
-                      measuredW = Math.min(innerMaxW, Math.max(52, Math.ceil(glyphLen) + 23));
-                    }
-                  } catch (_e) {}
-                }
-                if (flowCursorX + measuredW > c.innerLeft + innerMaxW) {
-                  measuredW = Math.max(52, c.innerLeft + innerMaxW - flowCursorX);
-                }
-                cn.rectEl.attr("width", measuredW);
-                cn.pch.attr("transform", `translate(${flowCursorX}, ${cn.chipY})`);
-                flowCursorX += measuredW + 6;
-              });
-            });
-          }
-
-          if (c.hasToggle) {
-            const pw = c.toggleW || 36;
-            const ph = 20;
-            const activateToggle = (event) => {
-              event.stopPropagation();
-              event.preventDefault();
-              toggleNode(c.hierarchyNode, c.id);
-            };
-            const pillG = cg.append("g")
-              .attr("class", "indented-toggle-g")
-              .attr("role", "button")
-              .attr("tabindex", "0")
-              .attr("aria-expanded", c.isCollapsed ? "false" : "true")
-              .attr("aria-label", `${c.isCollapsed ? "Expand" : "Collapse"} descendants of ${c.rawNode.name || "member"}`)
-              .attr("transform", `translate(${c.togglePos.x - c.x}, ${c.togglePos.y - c.y})`)
-              .on("click", activateToggle)
-              .on("keydown", (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  activateToggle(event);
-                }
-              });
-
-            pillG.append("rect")
-              .attr("x", -Math.max(22, pw / 2 + 4))
-              .attr("y", -18)
-              .attr("width", Math.max(44, pw + 8))
-              .attr("height", 36)
-              .attr("fill", "transparent");
-            pillG.append("rect")
-              .attr("class", "indented-toggle-pill")
-              .attr("x", -pw / 2)
-              .attr("y", -ph / 2)
-              .attr("width", pw)
-              .attr("height", ph)
-              .attr("rx", 10)
-              .attr("fill", c.isCollapsed ? "#eef2ff" : "#f8fafc")
-              .attr("stroke", c.isCollapsed ? "#6366f1" : "#94a3b8")
-              .attr("stroke-width", 1.2);
-            pillG.append("text")
-              .attr("x", 0)
-              .attr("y", 3.8)
-              .attr("text-anchor", "middle")
-              .attr("font-size", c.isCollapsed ? "9.5px" : "12px")
-              .attr("font-weight", "700")
-              .attr("fill", c.isCollapsed ? "#4338ca" : "#475569")
-              .text(c.toggleLabel);
-          }
-        });
-
-        if (typeof onComplete === "function") {
-          onComplete();
-        }
-      }
-
       // --- D3 UPDATE & DETERMINISTIC TRANSITIONS ---
       function update(source, onComplete = null, skipTransition = false) {
-        if (activeViewMode === "indented") {
-          renderIndentedView(onComplete);
-          return;
-        }
-        dividersGroup.selectAll("*").remove();
-        branchHeaderGroup.selectAll("g.indented-branch-banner").remove();
-        nodesGroup.selectAll("g.indented-card-g").remove();
-        indentedResult = null;
-
         const treeNodesData = treeLayout(root);
         // Filter out the virtual forest container so branch roots start at top level (y = 0)
         const nodes = treeNodesData.descendants().filter(n => !n.data?.isVirtual);
@@ -2375,17 +1486,7 @@
         }
       }
 
-      function toggleNode(d, anchorCardId = null) {
-        let oldScreenY = null;
-        const targetCardId = anchorCardId || (d && d.data && d.data.id);
-        const k = currentZoomTransform.k || 1;
-        if (activeViewMode === "indented" && indentedResult && targetCardId) {
-          const prevCard = indentedResult.cards.find((c) => c.id === targetCardId);
-          if (prevCard) {
-            oldScreenY = prevCard.y * k + currentZoomTransform.y;
-          }
-        }
-
+      function toggleNode(d) {
         if (d.children) {
           // Collapsing d: stash partner nodes' children into _children too
           d.children.forEach(c => {
@@ -2413,14 +1514,6 @@
           }
         }
         update(d);
-
-        if (activeViewMode === "indented" && oldScreenY !== null && indentedResult && targetCardId) {
-          const rebuiltCard = indentedResult.cards.find((c) => c.id === targetCardId);
-          if (rebuiltCard) {
-            const nextY = oldScreenY - rebuiltCard.y * k;
-            svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(k));
-          }
-        }
       }
 
       function getToolbarClearance() {
@@ -2436,26 +1529,11 @@
         if (!root) return;
         const width = container.clientWidth || window.innerWidth || 800;
         const height = container.clientHeight || window.innerHeight || 600;
-        const clearance = getToolbarClearance();
-
-        if (activeViewMode === "indented" && indentedResult) {
-          const { bounds } = indentedResult;
-          const scale = 1.0;
-          const x = getIndentedLeftTx(width, bounds, scale);
-          const y = clearance - bounds.minY * scale;
-          const transform = d3.zoomIdentity.translate(x, y).scale(scale);
-          if (animate && !prefersReducedMotion()) {
-            svg.transition().duration(320).call(zoom.transform, transform);
-          } else {
-            svg.call(zoom.transform, transform);
-          }
-          return;
-        }
-
         const visibleNodes = root.descendants().filter(n => n.data && !n.data.isVirtual);
         let targetX = 0;
         let topWorldY = -CARD_HEIGHT / 2 - 42;
         let initialScale = 0.85;
+        const clearance = getToolbarClearance();
 
         if (visibleNodes.length > 0) {
           const xs = visibleNodes.map(n => n.x || 0);
@@ -2549,53 +1627,20 @@
           const width = container.clientWidth || window.innerWidth || 800;
           const height = container.clientHeight || window.innerHeight || 600;
           const scale = 1.0;
+          const x = width / 2 - targetNode.x * scale;
+          const y = height / 2 - targetNode.y * scale;
+          const targetTransform = d3.zoomIdentity.translate(x, y).scale(scale);
 
-          if (activeViewMode === "indented" && indentedResult) {
-            const { bounds, cards } = indentedResult;
-            const targetCard = cards.find(c => c.id === targetNode.data.id)
-              || cards.find(c => c.memberId === targetMid)
-              || cards.find(c => (c.unionChips || []).some(uc => uc.memberId === targetMid));
-            const topClear = getToolbarClearance();
-            const targetWorldY = targetCard ? targetCard.y : bounds.minY;
-            const { minY, maxY } = getIndentedYBounds(bounds, scale, height);
-            const tx = getIndentedLeftTx(width, bounds, scale);
-            const ty = Math.max(minY, Math.min(maxY, Math.round(Math.max(topClear + 20, height * 0.32) - targetWorldY * scale)));
-            const targetTransform = d3.zoomIdentity.translate(tx, ty).scale(scale);
-
-            if (!prefersReducedMotion()) {
-              svg.transition().duration(420).call(zoom.transform, targetTransform);
-            } else {
-              svg.call(zoom.transform, targetTransform);
-            }
-
-            nodesGroup.selectAll(".search-highlight").classed("search-highlight", false);
-            nodesGroup.selectAll("g.indented-card-g")
-              .filter(function () {
-                const cid = this.getAttribute("data-card-id");
-                return targetCard && cid === targetCard.id && targetCard.memberId === targetMid;
-              })
-              .classed("search-highlight", true);
-            nodesGroup.selectAll("g.indented-partner-chip-g")
-              .filter(function () {
-                return Number(this.getAttribute("data-member-id") || 0) === targetMid;
-              })
-              .classed("search-highlight", true);
+          if (!prefersReducedMotion()) {
+            svg.transition().duration(450).call(zoom.transform, targetTransform);
           } else {
-            const x = width / 2 - targetNode.x * scale;
-            const y = height / 2 - targetNode.y * scale;
-            const targetTransform = d3.zoomIdentity.translate(x, y).scale(scale);
-
-            if (!prefersReducedMotion()) {
-              svg.transition().duration(450).call(zoom.transform, targetTransform);
-            } else {
-              svg.call(zoom.transform, targetTransform);
-            }
-
-            nodesGroup.selectAll(".search-highlight").classed("search-highlight", false);
-            nodesGroup.selectAll("g.tree-node")
-              .filter(d => d.data && d.data.id === targetNode.data.id)
-              .classed("search-highlight", true);
+            svg.call(zoom.transform, targetTransform);
           }
+
+          nodesGroup.selectAll("g.tree-node").classed("search-highlight", false);
+          nodesGroup.selectAll("g.tree-node")
+            .filter(d => d.data && d.data.id === targetNode.data.id)
+            .classed("search-highlight", true);
 
           if (searchHighlightTimer) {
             clearTimeout(searchHighlightTimer);
@@ -2611,7 +1656,7 @@
 
       const closeDrawer = initDrawerEvents(() => {
         selectedMemberId = null;
-        nodesGroup.selectAll(".tree-node, .indented-card-g, .indented-partner-chip-g").classed("selected", false);
+        nodesGroup.selectAll(".tree-node").classed("selected", false);
         syncLocalAdminNavLink((treeData.meta && treeData.meta.mode) || "public", () => selectedMemberId);
       });
 
@@ -2625,14 +1670,6 @@
 
         nodesGroup.selectAll(".tree-node")
           .classed("selected", d => Boolean(d.data && d.data.memberId === numId));
-        nodesGroup.selectAll(".indented-card-g")
-          .classed("selected", function () {
-            return Number(this.getAttribute("data-member-id") || 0) === numId;
-          });
-        nodesGroup.selectAll(".indented-partner-chip-g")
-          .classed("selected", function () {
-            return Number(this.getAttribute("data-member-id") || 0) === numId;
-          });
 
         const mode = (treeData.meta && treeData.meta.mode) || "public";
         syncLocalAdminNavLink(mode, () => selectedMemberId);
@@ -2646,26 +1683,6 @@
           onNavigateMember: focusMemberInTree,
         });
       }
-
-      let resizeRaf = null;
-      window.addEventListener("resize", () => {
-        if (activeViewMode !== "indented" || !root) return;
-        if (resizeRaf) cancelAnimationFrame(resizeRaf);
-        resizeRaf = requestAnimationFrame(() => {
-          resizeRaf = null;
-          update(root, null, true);
-          const vw = container.clientWidth || window.innerWidth || 800;
-          const vh = container.clientHeight || window.innerHeight || 600;
-          if (indentedResult) {
-            const { bounds } = indentedResult;
-            const k = currentZoomTransform.k || 1;
-            const tx = bounds.width * k <= vw - 16 ? getIndentedLeftTx(vw, bounds, k) : currentZoomTransform.x;
-            const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
-            const ty = Math.max(minY, Math.min(maxY, currentZoomTransform.y));
-            svg.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
-          }
-        });
-      });
 
       svg.on("click", () => {
         closeDrawer();

@@ -71,7 +71,7 @@
             type="text" 
             id="search-input" 
             class="search-input" 
-            placeholder="Search by name or nickname..." 
+            placeholder="Search by name, nickname, birthplace, occupation, bio..." 
             autocomplete="off"
             aria-label="Search family members"
           >
@@ -178,6 +178,10 @@
         members.forEach((m) => {
           const birthYear = getYearFromDate(m.birth_date, m.birth_year);
           const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+          const locText = (m.locations || [])
+            .map((l) => formatSafeLocationPlace(l))
+            .filter(Boolean)
+            .join(" ");
 
           m._birthYear = birthYear;
           m._sortName = normalizeSearchText(fullName);
@@ -187,6 +191,18 @@
               m.last_name,
               fullName,
               m.nickname,
+              String(m.id),
+              `#${m.id}`,
+              birthYear !== null ? String(birthYear) : "",
+              m.birth_place,
+              m.death_place,
+              m.burial_place,
+              m.occupation,
+              locText,
+              m.current_residence,
+              m.email,
+              m.phone,
+              m.bio,
             ]
               .filter(Boolean)
               .join(" ")
@@ -394,7 +410,7 @@
           if (searchQuery) {
             renderEmptyState(
               "No matches found",
-              `No family members matched "${searchQuery}". Try another name or nickname.`
+              `No family members matched "${searchQuery}". Try another name or keyword.`
             );
           } else {
             renderEmptyState("No members available", "There are currently no members matching this filter.");
