@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Birthday Calendar | Family Registry</title>
+  <title>Birthday Calendar | Brito Fernandez Family Book</title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
   <link rel="stylesheet" href="style.css">
   <script src="common.js"></script>
@@ -15,9 +15,9 @@
     <div class="header-container">
       <a href="index.html" class="brand">
         <div class="brand-icon">
-          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Registry logo" class="brand-logo">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Book logo" class="brand-logo">
         </div>
-        <span>Family Registry</span>
+        <span>Brito Fernandez Family Book</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="index.html" class="nav-link">
@@ -86,19 +86,10 @@
         <div class="cal-controls-right">
           <div class="cal-quick-actions">
             <button type="button" class="cal-action-btn" id="btn-jump-current-month">Current Month</button>
-            <button type="button" class="cal-action-btn" id="btn-toggle-upcoming" aria-expanded="true" aria-controls="upcoming-birthdays-panel">Upcoming (30d)</button>
           </div>
           <span class="cal-stats" id="cal-stats" aria-live="polite">Loading birthdays...</span>
         </div>
       </div>
-
-      <section id="upcoming-birthdays-panel" class="upcoming-birthdays-panel" aria-label="Upcoming birthdays in the next 30 days">
-        <div class="upcoming-birthdays-header">
-          <h2 class="upcoming-birthdays-title">Upcoming Birthdays (Next 30 Days)</h2>
-          <span class="upcoming-birthdays-count" id="upcoming-count"></span>
-        </div>
-        <div class="upcoming-birthdays-list" id="upcoming-birthdays-list"></div>
-      </section>
     </section>
 
     <!-- Sticky 12-Month Quick Shortcuts Bar -->
@@ -168,10 +159,6 @@
       const searchClearBtn = document.getElementById("search-clear");
       const searchToast = document.getElementById("search-toast");
       const jumpCurrentBtn = document.getElementById("btn-jump-current-month");
-      const toggleUpcomingBtn = document.getElementById("btn-toggle-upcoming");
-      const upcomingPanel = document.getElementById("upcoming-birthdays-panel");
-      const upcomingListEl = document.getElementById("upcoming-birthdays-list");
-      const upcomingCountEl = document.getElementById("upcoming-count");
 
       function initMonthBarHeightObserver() {
         if (!monthBar || typeof document === "undefined") return;
@@ -190,98 +177,6 @@
         window.addEventListener("resize", update, { passive: true });
       }
 
-      function getUpcomingBirthdays(monthBuckets, refDate = new Date(), windowDays = 30) {
-        const refYear = refDate.getFullYear();
-        const refStart = new Date(refYear, refDate.getMonth(), refDate.getDate());
-        const resolveOccurrence = (year, moIdx, day) => {
-          const maxDay = new Date(year, moIdx + 1, 0).getDate();
-          const mappedDay = Math.min(day, maxDay);
-          return {
-            date: new Date(year, moIdx, mappedDay),
-            leapShifted: mappedDay !== day,
-          };
-        };
-
-        const upcoming = [];
-        for (let mo = 0; mo < 12; mo++) {
-          const list = monthBuckets[mo] || [];
-          for (let i = 0; i < list.length; i++) {
-            const item = list[i];
-            let occ = resolveOccurrence(refYear, item.month, item.day);
-            if (occ.date.getTime() < refStart.getTime()) {
-              occ = resolveOccurrence(refYear + 1, item.month, item.day);
-            }
-            const diffDays = Math.round((occ.date.getTime() - refStart.getTime()) / 86400000);
-            if (diffDays >= 0 && diffDays <= windowDays) {
-              upcoming.push({
-                member: item.member,
-                month: item.month,
-                day: item.day,
-                occDate: occ.date,
-                leapShifted: occ.leapShifted,
-                diffDays,
-              });
-            }
-          }
-        }
-
-        upcoming.sort(
-          (a, b) =>
-            a.diffDays - b.diffDays ||
-            (`${a.member.first_name || ""} ${a.member.last_name || ""}`).localeCompare(
-              `${b.member.first_name || ""} ${b.member.last_name || ""}`
-            )
-        );
-        return upcoming;
-      }
-
-      function renderUpcomingPanel() {
-        if (!upcomingListEl || !upcomingCountEl) return;
-        const upcoming = getUpcomingBirthdays(monthBirthdays, now, 30);
-        upcomingCountEl.textContent = `${upcoming.length} ${upcoming.length === 1 ? "birthday" : "birthdays"}`;
-
-        if (upcoming.length === 0) {
-          upcomingListEl.innerHTML = `<p class="upcoming-empty">No birthdays recorded in the next 30 days.</p>`;
-          return;
-        }
-
-        upcomingListEl.innerHTML = upcoming
-          .map((item) => {
-            const m = item.member;
-            const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
-            const isDeceased = !isMemberLiving(m.is_living);
-            const relLabel =
-              item.diffDays === 0
-                ? "Today"
-                : item.diffDays === 1
-                  ? "Tomorrow"
-                  : `In ${item.diffDays}d`;
-            const dateStr = `${MONTH_SHORT[item.month]} ${item.day}`;
-            return `
-              <button
-                type="button"
-                class="upcoming-chip ${isDeceased ? "deceased" : ""}"
-                data-id="${escapeHtml(m.id)}"
-                aria-label="Jump to ${escapeHtml(fullName)} (${escapeHtml(dateStr)}, ${escapeHtml(relLabel)})"
-              >
-                <span class="upcoming-chip-rel">${escapeHtml(relLabel)}</span>
-                <span class="upcoming-chip-date">${escapeHtml(dateStr)}</span>
-                <span class="upcoming-chip-name">${escapeHtml(fullName)}</span>
-              </button>
-            `;
-          })
-          .join("");
-      }
-
-      if (upcomingPanel) {
-        upcomingPanel.addEventListener("click", (e) => {
-          const btn = e.target.closest && e.target.closest(".upcoming-chip");
-          if (!btn) return;
-          const id = parseInt(btn.dataset.id, 10);
-          if (id) focusMemberInCalendar(id);
-        });
-      }
-
       if (jumpCurrentBtn) {
         jumpCurrentBtn.addEventListener("click", () => {
           const targetEl = document.getElementById(`month-section-${currentMonthIdx}`);
@@ -289,14 +184,6 @@
             targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
             setActivePill(currentMonthIdx);
           }
-        });
-      }
-
-      if (toggleUpcomingBtn && upcomingPanel) {
-        toggleUpcomingBtn.addEventListener("click", () => {
-          const nextHidden = !upcomingPanel.hidden;
-          upcomingPanel.hidden = nextHidden;
-          toggleUpcomingBtn.setAttribute("aria-expanded", nextHidden ? "false" : "true");
         });
       }
 
@@ -315,7 +202,6 @@
         childrenMap = graphIndex.childrenMap;
 
         processBirthdays();
-        renderUpcomingPanel();
         buildMonthBar();
         initMonthBarHeightObserver();
         renderAllMonths();
@@ -333,15 +219,23 @@
           maxResults: 25,
         });
 
-        // Always start at January on every page load
+        // Always open at the current month on every page load
         if ("scrollRestoration" in history) {
           history.scrollRestoration = "manual";
         }
-        window.scrollTo(0, 0);
+        const currentSectionEl = document.getElementById(`month-section-${currentMonthIdx}`);
+        if (currentMonthIdx > 0 && currentSectionEl) {
+          requestAnimationFrame(() => {
+            currentSectionEl.scrollIntoView({ behavior: "auto", block: "start" });
+            setActivePill(currentMonthIdx);
+          });
+        } else {
+          window.scrollTo(0, 0);
+          setActivePill(currentMonthIdx);
+        }
       } catch (err) {
         console.error("Error loading birthday data:", err);
         calStatsEl.textContent = "Unable to load calendar data.";
-        if (upcomingPanel) upcomingPanel.hidden = true;
         monthsStream.innerHTML = `
           <div class="calendar-error-card">
             <p class="calendar-error-title">Could not load family calendar</p>
@@ -384,7 +278,7 @@
         monthBar.innerHTML = MONTH_SHORT.map((name, idx) => {
           const count = monthBirthdays[idx].length;
           return `
-            <a href="#month-section-${idx}" class="month-pill ${idx === 0 ? "active" : ""}" id="pill-month-${idx}" data-month="${idx}">
+            <a href="#month-section-${idx}" class="month-pill ${idx === currentMonthIdx ? "active" : ""}" id="pill-month-${idx}" data-month="${idx}">
               <span>${escapeHtml(name)}</span>
               <span class="pill-badge">${count}</span>
             </a>
@@ -534,7 +428,6 @@
               <div class="day-header">
                 <span class="day-number">${d}</span>
                 <span class="agenda-day-label">${escapeHtml(agendaLabel)}</span>
-                ${hasBirthdays ? '<span class="day-star" aria-hidden="true">★</span>' : ""}
               </div>
               <div class="day-events">
                 ${eventsHtml}
@@ -600,7 +493,7 @@
       function setupScrollSpy() {
         const rootStyles = getComputedStyle(document.documentElement);
         let rafPending = false;
-        let lastActive = 0;
+        let lastActive = currentMonthIdx;
 
         const updateActiveMonth = () => {
           rafPending = false;

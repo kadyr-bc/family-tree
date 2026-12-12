@@ -1,15 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Family Tree | Family Registry</title>
+  <title>Family Tree | Brito Fernandez Family Book</title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
-  <link rel="stylesheet" href="style.css?v=20261212-indented">
+  <link rel="stylesheet" href="style.css?v=20261212-ui5">
   <!-- Local D3.js v7 (loads instantly with no external network hang) -->
   <script src="d3.min.js"></script>
-  <script src="common.js?v=20261212-indented"></script>
+  <script src="common.js?v=20261212-ui5"></script>
 </head>
+
 <body>
 
   <!-- Top Navigation Bar -->
@@ -17,9 +19,9 @@
     <div class="header-container">
       <a href="index.html" class="brand">
         <div class="brand-icon">
-          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Registry logo" class="brand-logo">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Book logo" class="brand-logo">
         </div>
-        <span>Family Registry</span>
+        <span>Brito Fernandez Family Book</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="index.html" class="nav-link active" aria-current="page">
@@ -52,98 +54,143 @@
     </div>
   </header>
 
-  <!-- Main Canvas Container -->
-  <main class="tree-page">
+  <!-- Main Canvas Container + Desktop Highlights Rail -->
+  <main class="tree-page" id="tree-page">
 
-    <!-- Floating Top Toolbar -->
-    <div class="tree-toolbar">
-      <span class="tree-stats" id="tree-stats">Loading tree...</span>
-      <span class="mode-badge" id="mode-badge" style="display:none;"></span>
+    <div class="tree-stage" id="tree-stage">
+      <!-- Top Docked Toolbar -->
+      <div class="tree-toolbar">
+        <div class="tree-toolbar-controls">
+          <!-- Find Family Member Search Input with NFD Picker -->
+          <div class="search-box-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="member-search" class="search-input" placeholder="Search family member..."
+              aria-label="Search family member" autocomplete="off" />
+            <button type="button" id="member-search-clear" class="search-clear-btn" aria-label="Clear search"
+              title="Clear search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
 
-      <!-- Find Family Member Search Input with NFD Picker -->
-      <div class="search-box-wrap">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" id="member-search" class="search-input" placeholder="Search family member..." aria-label="Search family member" autocomplete="off" />
-        <button type="button" id="member-search-clear" class="search-clear-btn" aria-label="Clear search" title="Clear search">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
+          <!-- Switch Family Branch Dropdown -->
+          <select id="branch-filter" class="toolbar-select" title="Switch Family Branch"
+            aria-label="Switch family branch">
+            <option value="all">All Branches</option>
+          </select>
+
+          <!-- Layout View Switcher (Indented Default vs Optional Tree) -->
+          <div class="tree-view-switcher" role="group" aria-label="Tree layout view">
+            <button type="button" class="tree-view-btn active" id="btn-view-indented" aria-pressed="true"
+              title="Vertical Indented Pedigree View">Indented</button>
+            <button type="button" class="tree-view-btn" id="btn-view-classic" aria-pressed="false"
+              title="Classic Top-Down Tree View">Tree</button>
+          </div>
+
+          <!-- Action Buttons -->
+          <button type="button" class="toolbar-btn" id="btn-expand-all" title="Expand all levels">
+            Expand All
+          </button>
+
+          <button type="button" class="toolbar-btn" id="btn-collapse-all"
+            title="Collapse all branches to 1st generation">
+            Collapse All
+          </button>
+
+          <button type="button" class="toolbar-btn" id="btn-expand-gen" title="Expand 1 more generation">
+            Expand 1 Gen
+          </button>
+
+          <button type="button" class="toolbar-btn" id="btn-collapse-gen" title="Collapse 1 generation">
+            Collapse 1 Gen
+          </button>
+
+          <button type="button" class="toolbar-btn" id="btn-reset-view" title="Reset view to tree overview">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            Reset View
+          </button>
+
+          <button type="button" id="btn-highlights-open" class="toolbar-btn highlights-reopen-btn" hidden
+            aria-label="Show Celebrations &amp; Stats">Celebrations &amp; Stats</button>
+        </div>
+
+        <div class="tree-toolbar-meta">
+          <span class="tree-stats" id="tree-stats">Loading tree...</span>
+        </div>
+      </div>
+
+      <!-- SVG Canvas -->
+      <div class="tree-canvas-container" id="canvas-container">
+        <svg id="tree-svg" role="region" aria-label="Interactive family tree"></svg>
+        <div id="tree-error-overlay" class="tree-error-overlay" hidden role="alert">
+          <div class="tree-error-card">
+            <div class="tree-error-icon" aria-hidden="true">!</div>
+            <h2 class="tree-error-title">Brito Fernandez Family Book Data Unavailable</h2>
+            <p class="tree-error-message" id="tree-error-message"></p>
+            <div class="tree-error-hint">
+              <span class="tree-error-hint-label">Start the local SQLite/JSON server in terminal:</span>
+              <code class="tree-error-code">python server.py</code>
+            </div>
+          </div>
+        </div>
+        <div id="indented-scrollbar" class="indented-scrollbar" role="scrollbar" aria-controls="tree-svg"
+          aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <div id="indented-scrollbar-thumb" class="indented-scrollbar-thumb"></div>
+        </div>
+      </div>
+
+      <!-- Floating Zoom Controls -->
+      <div class="zoom-controls">
+        <button class="zoom-btn" id="zoom-in" title="Zoom In" aria-label="Zoom in">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <button class="zoom-btn" id="zoom-out" title="Zoom Out" aria-label="Zoom out">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+        <button class="zoom-btn" id="zoom-reset" title="Reset View" aria-label="Reset tree view">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
           </svg>
         </button>
       </div>
 
-      <!-- Switch Family Branch Dropdown -->
-      <select id="branch-filter" class="toolbar-select" title="Switch Family Branch" aria-label="Switch family branch">
-        <option value="all">All Branches</option>
-      </select>
-
-      <!-- Layout View Switcher (Indented Default vs Optional Classic Tree) -->
-      <div class="tree-view-switcher" role="group" aria-label="Tree layout view">
-        <button type="button" class="tree-view-btn active" id="btn-view-indented" aria-pressed="true" title="Vertical Indented Pedigree View">Indented</button>
-        <button type="button" class="tree-view-btn" id="btn-view-classic" aria-pressed="false" title="Classic Top-Down Tree View">Classic Tree</button>
-      </div>
-
-      <!-- Action Buttons -->
-      <button class="toolbar-btn" id="btn-expand-all" title="Expand all levels">
-        Expand All
-      </button>
-
-      <button class="toolbar-btn" id="btn-collapse-all" title="Collapse all branches to 1st generation">
-        Collapse All
-      </button>
-
-      <button class="toolbar-btn" id="btn-reset-view" title="Reset view to tree overview">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <polyline points="15 3 21 3 21 9"></polyline>
-          <polyline points="9 21 3 21 3 15"></polyline>
-          <line x1="21" y1="3" x2="14" y2="10"></line>
-          <line x1="3" y1="21" x2="10" y2="14"></line>
-        </svg>
-        Reset View
-      </button>
+      <div id="tree-search-toast" class="search-toast" role="status" aria-live="polite"></div>
     </div>
 
-    <!-- SVG Canvas -->
-    <div class="tree-canvas-container" id="canvas-container">
-      <svg id="tree-svg" role="region" aria-label="Interactive family tree"></svg>
-      <div id="tree-error-overlay" class="tree-error-overlay" hidden role="alert">
-        <div class="tree-error-card">
-          <div class="tree-error-icon" aria-hidden="true">!</div>
-          <h2 class="tree-error-title">Family Registry Data Unavailable</h2>
-          <p class="tree-error-message" id="tree-error-message"></p>
-          <div class="tree-error-hint">
-            <span class="tree-error-hint-label">Start the local SQLite/JSON server in terminal:</span>
-            <code class="tree-error-code">python server.py</code>
-          </div>
+    <aside id="family-highlights-panel" class="highlights-panel" aria-label="Celebrations &amp; Stats">
+      <div class="highlights-header">
+        <div class="highlights-title-wrap">
+          <h2 class="highlights-title">Celebrations &amp; Stats</h2>
         </div>
+        <button type="button" id="btn-highlights-close" class="highlights-close-btn"
+          aria-label="Hide Celebrations &amp; Stats" title="Hide Celebrations &amp; Stats">&times;</button>
       </div>
-    </div>
-
-    <!-- Floating Zoom Controls -->
-    <div class="zoom-controls">
-      <button class="zoom-btn" id="zoom-in" title="Zoom In" aria-label="Zoom in">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-      </button>
-      <button class="zoom-btn" id="zoom-out" title="Zoom Out" aria-label="Zoom out">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-      </button>
-      <button class="zoom-btn" id="zoom-reset" title="Reset View" aria-label="Reset tree view">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-          <path d="M3 3v5h5"></path>
-        </svg>
-      </button>
-    </div>
-
-    <div id="tree-search-toast" class="search-toast" role="status" aria-live="polite"></div>
+      <div class="highlights-panel-body" id="highlights-panel-body">
+        <div class="hl-empty">Loading celebrations &amp; stats...</div>
+      </div>
+    </aside>
 
   </main>
 
@@ -158,10 +205,19 @@
       }
 
       const {
+        MONTH_SHORT,
+        MONTH_NAMES,
         escapeHtml,
+        parsePartialDate,
         formatPartialDate,
         getYearFromDate,
         formatGenerationLabel,
+        isMemberLiving,
+        getInitials,
+        getMemberPortraitUrl,
+        resolveMediaUrl,
+        formatSafeLocationPlace,
+        bindAvatarFallback,
         sortUnionsChronologically,
         getUnionDisplayMeta,
         loadFamilyData,
@@ -203,6 +259,15 @@
       let activeViewMode = (new URLSearchParams(window.location.search).get("view") === "classic") ? "classic" : "indented";
       let indentedResult = null;
       let currentZoomTransform = d3.zoomIdentity;
+      let isHighlightsCollapsed = false;
+      let activeGenDepthFilter = null;
+      let highlightsData = null;
+      let onClearGenFilter = null;
+
+      function formatMemberDisplayName(m) {
+        if (!m) return "Unknown";
+        return `${m.first_name || ""} ${m.last_name || ""}`.trim() || "Unknown";
+      }
 
       // Card & Tree Geometry (Readable Card Layout)
       const CARD_WIDTH = 160;
@@ -263,15 +328,23 @@
       }
 
       const statsEl = document.getElementById("tree-stats");
-      const modeBadgeEl = document.getElementById("mode-badge");
       const memberSearchInput = document.getElementById("member-search");
       const memberSearchClear = document.getElementById("member-search-clear");
       const branchFilter = document.getElementById("branch-filter");
       const btnExpandAll = document.getElementById("btn-expand-all");
       const btnCollapseAll = document.getElementById("btn-collapse-all");
+      const btnExpandGen = document.getElementById("btn-expand-gen");
+      const btnCollapseGen = document.getElementById("btn-collapse-gen");
       const btnResetView = document.getElementById("btn-reset-view");
       const btnViewIndented = document.getElementById("btn-view-indented");
       const btnViewClassic = document.getElementById("btn-view-classic");
+      const treePageEl = document.getElementById("tree-page");
+      const highlightsPanelEl = document.getElementById("family-highlights-panel");
+      const highlightsBodyEl = document.getElementById("highlights-panel-body");
+      const indentedScrollbarEl = document.getElementById("indented-scrollbar");
+      const indentedThumbEl = document.getElementById("indented-scrollbar-thumb");
+      const btnHighlightsClose = document.getElementById("btn-highlights-close");
+      const btnHighlightsOpen = document.getElementById("btn-highlights-open");
       const errorOverlayEl = document.getElementById("tree-error-overlay");
       const errorMessageEl = document.getElementById("tree-error-message");
       const searchToastEl = document.getElementById("tree-search-toast");
@@ -311,6 +384,13 @@
 
       const zoom = d3.zoom()
         .scaleExtent([0.08, 2.5])
+        .wheelDelta((event) => {
+          const norm = event.deltaMode === 1
+            ? event.deltaY * 16
+            : (event.deltaMode === 2 ? event.deltaY * 100 : event.deltaY);
+          const clamped = Math.max(-120, Math.min(120, norm));
+          return -clamped * (activeViewMode === "indented" ? 0.0018 : 0.0022);
+        })
         .filter((event) => {
           if (event.type === "wheel") {
             return activeViewMode !== "indented" || event.ctrlKey || event.metaKey;
@@ -322,7 +402,7 @@
           const { bounds } = indentedResult;
           const vw = container.clientWidth || window.innerWidth || 800;
           const vh = container.clientHeight || window.innerHeight || 600;
-          const k = transform.k || 1;
+          const k = Math.max(0.65, Math.min(1.55, transform.k || 1));
           const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
           let nextY = Math.max(minY, Math.min(maxY, transform.y));
           let nextX = transform.x;
@@ -338,6 +418,7 @@
         .on("zoom", (event) => {
           currentZoomTransform = event.transform;
           g.attr("transform", currentZoomTransform);
+          syncIndentedScrollbar();
         });
 
       svg.call(zoom);
@@ -349,26 +430,123 @@
         const vh = container.clientHeight || window.innerHeight || 600;
         const k = currentZoomTransform.k || 1;
         const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
-        const speedMult = event.shiftKey ? 3.5 : 1.3;
+        const speedMult = event.shiftKey ? 2.5 : 1.0;
         let nextY = currentZoomTransform.y - event.deltaY * speedMult;
         if (nextY < minY) nextY = minY;
         if (nextY > maxY) nextY = maxY;
         svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(k));
       }, { passive: false });
 
+      function getIndentedScrollMetrics() {
+        if (!indentedScrollbarEl || activeViewMode !== "indented" || !indentedResult) return null;
+        const vh = container.clientHeight || window.innerHeight || 600;
+        const k = currentZoomTransform.k || 1;
+        const { minY, maxY, span } = getIndentedYBounds(indentedResult.bounds, k, vh);
+        if (span <= 1) return null;
+        const trackH = Math.max(1, indentedScrollbarEl.clientHeight - 6);
+        const thumbH = Math.max(36, Math.min(trackH, Math.round((vh / (span + vh)) * trackH)));
+        const maxThumbTop = Math.max(0, trackH - thumbH);
+        return { vh, k, minY, maxY, span, trackH, thumbH, maxThumbTop };
+      }
+
+      function syncIndentedScrollbar() {
+        if (!indentedScrollbarEl || !indentedThumbEl) return;
+        const metrics = getIndentedScrollMetrics();
+        if (!metrics) {
+          indentedScrollbarEl.hidden = true;
+          return;
+        }
+        indentedScrollbarEl.hidden = false;
+        const { maxY, span, thumbH, maxThumbTop } = metrics;
+        const progress = Math.max(0, Math.min(1, (maxY - currentZoomTransform.y) / span));
+        const thumbTop = Math.round(progress * maxThumbTop);
+        indentedThumbEl.style.height = `${thumbH}px`;
+        indentedThumbEl.style.transform = `translateY(${thumbTop}px)`;
+        indentedScrollbarEl.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+      }
+
+      function scrollIndentedToProgress(progress) {
+        const metrics = getIndentedScrollMetrics();
+        if (!metrics) return;
+        const clamped = Math.max(0, Math.min(1, progress));
+        const nextY = metrics.maxY - clamped * metrics.span;
+        svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(metrics.k));
+      }
+
+      if (indentedScrollbarEl && indentedThumbEl) {
+        let dragState = null;
+
+        indentedThumbEl.addEventListener("pointerdown", (event) => {
+          const metrics = getIndentedScrollMetrics();
+          if (!metrics || event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const startProgress = Math.max(0, Math.min(1, (metrics.maxY - currentZoomTransform.y) / metrics.span));
+          dragState = {
+            pointerId: event.pointerId,
+            startY: event.clientY,
+            startThumbTop: startProgress * metrics.maxThumbTop,
+            maxThumbTop: metrics.maxThumbTop,
+          };
+          indentedThumbEl.classList.add("dragging");
+          indentedThumbEl.setPointerCapture(event.pointerId);
+        });
+
+        indentedThumbEl.addEventListener("pointermove", (event) => {
+          if (!dragState || event.pointerId !== dragState.pointerId) return;
+          if (dragState.maxThumbTop <= 0) return;
+          const nextThumbTop = Math.max(0, Math.min(dragState.maxThumbTop, dragState.startThumbTop + (event.clientY - dragState.startY)));
+          scrollIndentedToProgress(nextThumbTop / dragState.maxThumbTop);
+        });
+
+        const endScrollbarDrag = (event) => {
+          if (!dragState || event.pointerId !== dragState.pointerId) return;
+          dragState = null;
+          indentedThumbEl.classList.remove("dragging");
+        };
+        indentedThumbEl.addEventListener("pointerup", endScrollbarDrag);
+        indentedThumbEl.addEventListener("pointercancel", endScrollbarDrag);
+
+        indentedScrollbarEl.addEventListener("pointerdown", (event) => {
+          if (event.target !== indentedScrollbarEl || event.button !== 0) return;
+          const metrics = getIndentedScrollMetrics();
+          if (!metrics || metrics.maxThumbTop <= 0) return;
+          event.preventDefault();
+          const rect = indentedScrollbarEl.getBoundingClientRect();
+          const clickY = event.clientY - rect.top - 3 - metrics.thumbH / 2;
+          scrollIndentedToProgress(clickY / metrics.maxThumbTop);
+        });
+
+        indentedScrollbarEl.addEventListener("wheel", (event) => {
+          if (activeViewMode !== "indented" || !indentedResult) return;
+          event.preventDefault();
+          const { bounds } = indentedResult;
+          const vh = container.clientHeight || window.innerHeight || 600;
+          const k = currentZoomTransform.k || 1;
+          const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
+          const speedMult = event.shiftKey ? 2.5 : 1.0;
+          let nextY = currentZoomTransform.y - event.deltaY * speedMult;
+          if (nextY < minY) nextY = minY;
+          if (nextY > maxY) nextY = maxY;
+          svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(k));
+        }, { passive: false });
+      }
+
       // Floating zoom controls
       document.getElementById("zoom-in").addEventListener("click", () => {
+        const factor = activeViewMode === "indented" ? 1.15 : 1.3;
         if (prefersReducedMotion()) {
-          svg.call(zoom.scaleBy, 1.3);
+          svg.call(zoom.scaleBy, factor);
         } else {
-          svg.transition().duration(250).call(zoom.scaleBy, 1.3);
+          svg.transition().duration(250).call(zoom.scaleBy, factor);
         }
       });
       document.getElementById("zoom-out").addEventListener("click", () => {
+        const factor = activeViewMode === "indented" ? (1 / 1.15) : 0.7;
         if (prefersReducedMotion()) {
-          svg.call(zoom.scaleBy, 0.7);
+          svg.call(zoom.scaleBy, factor);
         } else {
-          svg.transition().duration(250).call(zoom.scaleBy, 0.7);
+          svg.transition().duration(250).call(zoom.scaleBy, factor);
         }
       });
       document.getElementById("zoom-reset").addEventListener("click", () => {
@@ -522,12 +700,6 @@
         const { members, relationships, unions, meta } = treeData;
         const mode = (meta && meta.mode) || "public";
         expandThroughGen = Number((meta && meta.default_expand_through_generation) || 2);
-
-        if (modeBadgeEl) {
-          modeBadgeEl.textContent = mode === "private" ? "Local Full View" : "Public Archive";
-          modeBadgeEl.className = `mode-badge ${mode === "private" ? "mode-private" : "mode-public"}`;
-          modeBadgeEl.style.display = "inline-flex";
-        }
         syncLocalAdminNavLink(mode, () => selectedMemberId);
 
         // Index Maps via shared FamilyRegistry helper
@@ -585,7 +757,7 @@
               const rm = memberMap.get(rid);
               if (!rm) return "";
               const fullName = `${rm.first_name || ""} ${rm.last_name || ""}`.trim();
-              return `<option value="${escapeHtml(rid)}">${escapeHtml(fullName)} (#${escapeHtml(rid)})</option>`;
+              return `<option value="${escapeHtml(rid)}">${escapeHtml(fullName)}</option>`;
             }).join("");
         }
 
@@ -598,18 +770,362 @@
         }
 
         function syncViewSwitcherUI() {
+          const isCls = activeViewMode === "classic";
           if (btnViewIndented) {
-            const isInd = activeViewMode === "indented";
-            btnViewIndented.classList.toggle("active", isInd);
-            btnViewIndented.setAttribute("aria-pressed", isInd ? "true" : "false");
+            btnViewIndented.classList.toggle("active", !isCls);
+            btnViewIndented.setAttribute("aria-pressed", !isCls ? "true" : "false");
           }
           if (btnViewClassic) {
-            const isCls = activeViewMode === "classic";
             btnViewClassic.classList.toggle("active", isCls);
             btnViewClassic.setAttribute("aria-pressed", isCls ? "true" : "false");
           }
+          if (treePageEl) {
+            treePageEl.classList.toggle("view-classic", isCls);
+            treePageEl.classList.toggle("highlights-collapsed", isHighlightsCollapsed);
+          }
+          if (btnHighlightsOpen) {
+            btnHighlightsOpen.hidden = isCls || !isHighlightsCollapsed;
+          }
         }
         syncViewSwitcherUI();
+
+        const refreshIndentedAfterPanelChange = () => {
+          if (activeViewMode === "indented" && root) {
+            update(root, () => centerOnRoot(false), true);
+          }
+        };
+
+        if (btnHighlightsClose) {
+          btnHighlightsClose.addEventListener("click", () => {
+            isHighlightsCollapsed = true;
+            syncViewSwitcherUI();
+            refreshIndentedAfterPanelChange();
+          });
+        }
+        if (btnHighlightsOpen) {
+          btnHighlightsOpen.addEventListener("click", () => {
+            isHighlightsCollapsed = false;
+            syncViewSwitcherUI();
+            refreshIndentedAfterPanelChange();
+          });
+        }
+
+        // --- Celebrations & Stats Panel (Right 1/3 Desktop Rail — 4 Stacked Sections) ---
+        function daysUntilAnnualDate(month, day, nowDate) {
+          if (!month || !day) return 9999;
+          const curYear = nowDate.getFullYear();
+          const todayMid = new Date(curYear, nowDate.getMonth(), nowDate.getDate());
+          const safeDay = (y) => {
+            const maxD = new Date(y, month, 0).getDate();
+            return Math.min(day, maxD);
+          };
+          let cand = new Date(curYear, month - 1, safeDay(curYear));
+          if (cand < todayMid) {
+            cand = new Date(curYear + 1, month - 1, safeDay(curYear + 1));
+          }
+          return Math.round((cand - todayMid) / 86400000);
+        }
+
+        function computeHighlightsData() {
+          const now = new Date();
+          const curMonth = now.getMonth() + 1;
+          const curDay = now.getDate();
+          const curYear = now.getFullYear();
+
+          // 1. Upcoming Birthdays (Next 30 Days, fallback to next 5 upcoming)
+          const bdayAll = [];
+          members.forEach((m) => {
+            const parsed = parsePartialDate(m.birth_date);
+            if (!parsed || !parsed.month || !parsed.day) return;
+            const daysAway = daysUntilAnnualDate(parsed.month, parsed.day, now);
+            const living = isMemberLiving(m.is_living);
+            let turningAge = null;
+            if (living && parsed.year && parsed.year <= curYear) {
+              const targetYear = (parsed.month < curMonth || (parsed.month === curMonth && parsed.day < curDay))
+                ? curYear + 1
+                : curYear;
+              turningAge = targetYear - parsed.year;
+            }
+            bdayAll.push({
+              member: m,
+              month: parsed.month,
+              day: parsed.day,
+              daysAway,
+              living,
+              turningAge,
+            });
+          });
+          const livingBdays = bdayAll.filter((b) => b.living);
+          const bdayPool = livingBdays.length > 0 ? livingBdays : bdayAll;
+          bdayPool.sort((a, b) => a.daysAway - b.daysAway || formatMemberDisplayName(a.member).localeCompare(formatMemberDisplayName(b.member)));
+          const next30 = bdayPool.filter((b) => b.daysAway <= 30).slice(0, 5);
+          const upcomingBirthdays = next30.length > 0 ? next30 : bdayPool.slice(0, 5);
+          const birthdaysShowingNextFallback = next30.length === 0 && upcomingBirthdays.length > 0;
+
+          // 2. Upcoming Anniversaries (sorted by soonest upcoming date)
+          const anniversariesWithDay = [];
+          const anniversariesYearOnly = [];
+          (unions || []).forEach((u) => {
+            if (u.end_date || u.end_reason) return;
+            const s = parsePartialDate(u.start_date);
+            if (!s || !s.year || s.year >= curYear) return;
+            const p1 = memberMap.get(Number(u.partner1_id));
+            const p2 = memberMap.get(Number(u.partner2_id));
+            if (!p1 && !p2) return;
+            const pairName = p1 && p2
+              ? `${formatMemberDisplayName(p1)} & ${formatMemberDisplayName(p2)}`
+              : formatMemberDisplayName(p1 || p2);
+            const memberId = (p1 && p1.id) || (p2 && p2.id);
+
+            if (s.month && s.day) {
+              const daysAway = daysUntilAnnualDate(s.month, s.day, now);
+              const targetYear = (s.month < curMonth || (s.month === curMonth && s.day < curDay))
+                ? curYear + 1
+                : curYear;
+              anniversariesWithDay.push({
+                memberId,
+                pairName,
+                years: targetYear - s.year,
+                startYear: s.year,
+                month: s.month,
+                day: s.day,
+                daysAway,
+              });
+            } else {
+              anniversariesYearOnly.push({
+                memberId,
+                pairName,
+                years: curYear - s.year,
+                startYear: s.year,
+                month: null,
+                day: null,
+                daysAway: 9999,
+              });
+            }
+          });
+          anniversariesWithDay.sort((a, b) => a.daysAway - b.daysAway || b.years - a.years || a.pairName.localeCompare(b.pairName));
+          anniversariesYearOnly.sort((a, b) => b.years - a.years || a.pairName.localeCompare(b.pairName));
+          const upcomingAnniversaries = (anniversariesWithDay.length > 0 ? anniversariesWithDay : anniversariesYearOnly).slice(0, 5);
+
+          // 3. Generations Mini-Chart
+          const genBuckets = new Map();
+          members.forEach((m) => {
+            const rawG = Number(m.generation);
+            const g = (Number.isFinite(rawG) && rawG >= 1) ? Math.min(7, rawG) : 1;
+            genBuckets.set(g, (genBuckets.get(g) || 0) + 1);
+          });
+          const generationsChart = Array.from(genBuckets.entries())
+            .sort((a, b) => a[0] - b[0])
+            .map(([genNum, count]) => ({
+              genNum,
+              label: genNum >= 7 ? "Gen 7+" : `Gen ${genNum}`,
+              count,
+              color: getMemberGenPalette({ generation: genNum }).color,
+            }));
+
+          // 4. Geographic Roots (Top 5 deduplicated per member)
+          const placeCounts = new Map();
+          members.forEach((m) => {
+            const seenForMember = new Set();
+            const addPlace = (raw) => {
+              const cleaned = String(raw || "").trim();
+              if (!cleaned) return;
+              const key = cleaned.toLowerCase();
+              if (seenForMember.has(key)) return;
+              seenForMember.add(key);
+              const existing = placeCounts.get(key);
+              if (existing) {
+                existing.count += 1;
+              } else {
+                placeCounts.set(key, { label: cleaned, count: 1 });
+              }
+            };
+            if (m.birth_place) addPlace(m.birth_place);
+            if (Array.isArray(m.locations)) {
+              m.locations.forEach((loc) => addPlace(formatSafeLocationPlace(loc)));
+            }
+          });
+          const topPlaces = Array.from(placeCounts.values())
+            .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+            .slice(0, 5);
+
+          return {
+            upcomingBirthdays,
+            birthdaysShowingNextFallback,
+            upcomingAnniversaries,
+            generationsChart,
+            topPlaces,
+          };
+        }
+
+        function toggleGenerationFilter(targetGen) {
+          if (!root) return;
+          const clamped = Math.max(1, Number(targetGen) || 1);
+          activeGenDepthFilter = activeGenDepthFilter === clamped ? null : clamped;
+          if (activeGenDepthFilter !== null && activeViewMode !== "indented") {
+            activeViewMode = "indented";
+            syncViewSwitcherUI();
+          }
+          update(root, () => centerOnRoot(true), true);
+          renderHighlightsPanel();
+        }
+
+        function renderHighlightsPanel() {
+          if (!highlightsBodyEl || !highlightsData) return;
+
+          // 1. Upcoming Birthdays
+          const bdays = highlightsData.upcomingBirthdays;
+          const bdayTitle = highlightsData.birthdaysShowingNextFallback
+            ? "Upcoming Birthdays"
+            : "Upcoming Birthdays (30d)";
+          const bdayHtml = bdays.length === 0
+            ? `<div class="hl-empty">No upcoming birthdays available.</div>`
+            : `<div class="hl-list">${bdays.map((b) => {
+              const name = formatMemberDisplayName(b.member);
+              const exactDate = `${MONTH_SHORT[b.month - 1]} ${b.day}`;
+              const pillText = b.daysAway === 0
+                ? "Today"
+                : (b.daysAway === 1 ? "Tomorrow" : (b.daysAway <= 7 ? `In ${b.daysAway} days` : exactDate));
+              const pillCls = b.daysAway === 0 ? "hl-pill hl-pill-today" : "hl-pill";
+              const sub = [
+                exactDate,
+                formatGenerationLabel(b.member.generation, b.member.gender, true),
+                b.turningAge && b.turningAge > 0 ? `Turns ${b.turningAge}` : "",
+              ].filter(Boolean).join(" · ");
+              return `
+                  <button type="button" class="hl-item-btn" data-hl-focus-id="${escapeHtml(b.member.id)}">
+                    <div class="hl-item-main">
+                      <span class="hl-item-title">${escapeHtml(name)}</span>
+                      ${sub ? `<span class="hl-item-meta">${escapeHtml(sub)}</span>` : ""}
+                    </div>
+                    <span class="${pillCls}">${escapeHtml(pillText)}</span>
+                  </button>
+                `;
+            }).join("")}</div>`;
+
+          // 2. Upcoming Anniversaries
+          const annivs = highlightsData.upcomingAnniversaries;
+          const annivHtml = annivs.length === 0
+            ? `<div class="hl-empty">No marriage start dates recorded yet.</div>`
+            : `<div class="hl-list">${annivs.map((a) => {
+              const exactDate = (a.month && a.day) ? `${MONTH_SHORT[a.month - 1]} ${a.day}` : String(a.startYear);
+              const pill = a.daysAway === 0
+                ? "Today"
+                : (a.daysAway === 1
+                  ? "Tomorrow"
+                  : (a.daysAway <= 7 ? `In ${a.daysAway} days` : exactDate));
+              const meta = [
+                (a.month && a.day) ? exactDate : "",
+                `${a.years} years`,
+                `Married ${a.startYear}`,
+              ].filter(Boolean).join(" · ");
+              return `
+                  <button type="button" class="hl-item-btn" data-hl-focus-id="${escapeHtml(a.memberId)}">
+                    <div class="hl-item-main">
+                      <span class="hl-item-title">${escapeHtml(a.pairName)}</span>
+                      <span class="hl-item-meta">${escapeHtml(meta)}</span>
+                    </div>
+                    <span class="${a.daysAway === 0 ? "hl-pill hl-pill-today" : "hl-pill"}">${escapeHtml(pill)}</span>
+                  </button>
+                `;
+            }).join("")}</div>`;
+
+          // 3. Generations Mini-Chart
+          const gens = highlightsData.generationsChart;
+          const maxGenCount = gens.reduce((mx, g) => Math.max(mx, g.count), 1);
+          const gensHtml = gens.length === 0
+            ? `<div class="hl-empty">No generation data available.</div>`
+            : `<div class="hl-chart-list">${gens.map((g) => {
+              const pct = Math.max(6, Math.round((g.count / maxGenCount) * 100));
+              const isActiveDepth = activeGenDepthFilter === g.genNum;
+              return `
+                  <button type="button" class="hl-gen-bar-row ${isActiveDepth ? "active" : ""}" data-hl-gen="${escapeHtml(g.genNum)}" aria-pressed="${isActiveDepth ? "true" : "false"}" title="Show only ${escapeHtml(g.label)}">
+                    <span class="hl-gen-label">${escapeHtml(g.label)}</span>
+                    <span class="hl-gen-bar-track">
+                      <span class="hl-gen-bar-fill" style="width:${pct}%; background-color:${escapeHtml(g.color)};"></span>
+                    </span>
+                    <span class="hl-gen-count">${escapeHtml(g.count)}</span>
+                  </button>
+                `;
+            }).join("")}</div>`;
+
+          // 4. Geographic Roots
+          const places = highlightsData.topPlaces;
+          const maxPlaceCount = places.reduce((mx, p) => Math.max(mx, p.count), 1);
+          const placesHtml = places.length === 0
+            ? `<div class="hl-empty">No birthplace or location records available in this view.</div>`
+            : `<div class="hl-chart-list">${places.map((p) => {
+              const pct = Math.max(8, Math.round((p.count / maxPlaceCount) * 100));
+              return `
+                  <div class="hl-place-row">
+                    <div class="hl-place-head">
+                      <span class="hl-place-name">${escapeHtml(p.label)}</span>
+                      <span class="hl-gen-count">${escapeHtml(p.count)}</span>
+                    </div>
+                    <div class="hl-gen-bar-track">
+                      <span class="hl-gen-bar-fill hl-place-fill" style="width:${pct}%;"></span>
+                    </div>
+                  </div>
+                `;
+            }).join("")}</div>`;
+
+          highlightsBodyEl.innerHTML = `
+            <section class="hl-card">
+              <div class="hl-card-header">
+                <h3 class="hl-card-title">${escapeHtml(bdayTitle)}</h3>
+              </div>
+              ${bdayHtml}
+            </section>
+            <section class="hl-card">
+              <div class="hl-card-header">
+                <h3 class="hl-card-title">Upcoming Anniversaries</h3>
+              </div>
+              ${annivHtml}
+            </section>
+            <section class="hl-card">
+              <div class="hl-card-header">
+                <h3 class="hl-card-title">Generations Mini-Chart</h3>
+                ${activeGenDepthFilter !== null
+              ? `<button type="button" class="hl-mini-btn" id="btn-clear-gen-filter">Clear filter</button>`
+              : `<span class="hl-hint-label">Click bar to filter</span>`}
+              </div>
+              ${gensHtml}
+            </section>
+            <section class="hl-card">
+              <div class="hl-card-header">
+                <h3 class="hl-card-title">Geographic Roots</h3>
+              </div>
+              ${placesHtml}
+            </section>
+          `;
+
+          highlightsBodyEl.querySelectorAll("[data-hl-focus-id]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const mid = parseInt(btn.dataset.hlFocusId, 10);
+              if (mid) focusMemberInTree(mid);
+            });
+          });
+          highlightsBodyEl.querySelectorAll("[data-hl-gen]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const gNum = parseInt(btn.dataset.hlGen, 10);
+              if (gNum) toggleGenerationFilter(gNum);
+            });
+          });
+          const clearGenBtn = document.getElementById("btn-clear-gen-filter");
+          if (clearGenBtn) {
+            clearGenBtn.addEventListener("click", () => {
+              if (activeGenDepthFilter !== null) {
+                activeGenDepthFilter = null;
+                update(root, () => centerOnRoot(true), true);
+                renderHighlightsPanel();
+              }
+            });
+          }
+        }
+
+        onClearGenFilter = renderHighlightsPanel;
+        highlightsData = computeHighlightsData();
+        renderHighlightsPanel();
 
         const params = new URLSearchParams(window.location.search);
         const focusParam = params.get("focus") || params.get("id");
@@ -661,6 +1177,8 @@
         if (branchFilter) {
           branchFilter.addEventListener("change", (e) => {
             const val = e.target.value;
+            activeGenDepthFilter = null;
+            renderHighlightsPanel();
             if (val === "all") {
               renderActiveBranches(branchRoots, true, true);
             } else {
@@ -676,6 +1194,10 @@
         if (btnExpandAll) {
           btnExpandAll.addEventListener("click", () => {
             if (!root) return;
+            if (activeGenDepthFilter !== null) {
+              activeGenDepthFilter = null;
+              renderHighlightsPanel();
+            }
             function expandAll(d) {
               if (d._children) {
                 d.children = d._children;
@@ -692,6 +1214,10 @@
         if (btnCollapseAll) {
           btnCollapseAll.addEventListener("click", () => {
             if (!root) return;
+            if (activeGenDepthFilter !== null) {
+              activeGenDepthFilter = null;
+              renderHighlightsPanel();
+            }
             function collapseAllDescendants(d) {
               if (d.depth >= 1 && d.children && d.children.length > 0) {
                 d._children = d.children;
@@ -706,15 +1232,93 @@
           });
         }
 
-        // 5. Reset View
+        // 5. Expand 1 Generation / Collapse 1 Gen
+        function getMaxTreeGeneration(hRoot) {
+          let maxGen = 1;
+          const walkAll = (d) => {
+            if (!d) return;
+            if (d.data && d.data.type === "member") {
+              const g = Number(d.data.generation);
+              if (Number.isFinite(g) && g > maxGen) maxGen = g;
+            }
+            (d.children || []).forEach(walkAll);
+            (d._children || []).forEach(walkAll);
+          };
+          walkAll(hRoot);
+          return maxGen;
+        }
+
+        function getCurrentMaxVisibleGeneration(hRoot) {
+          let maxGen = 1;
+          const walkVisible = (d) => {
+            if (!d) return;
+            if (d.data && d.data.type === "member") {
+              const g = Number(d.data.generation);
+              if (Number.isFinite(g) && g > maxGen) maxGen = g;
+            }
+            (d.children || []).forEach(walkVisible);
+          };
+          walkVisible(hRoot);
+          return maxGen;
+        }
+
+        function setTreeVisibleGeneration(targetGen) {
+          if (!root) return;
+          const ceiling = getMaxTreeGeneration(root);
+          const clamped = Math.max(1, Math.min(ceiling, Number(targetGen) || 1));
+          expandThroughGen = clamped;
+          if (activeGenDepthFilter !== null) {
+            activeGenDepthFilter = null;
+            renderHighlightsPanel();
+          }
+          const expandAllNodes = (d) => {
+            if (!d) return;
+            if (d._children) {
+              d.children = d._children;
+              d._children = null;
+            }
+            if (d.children) d.children.forEach(expandAllNodes);
+          };
+          expandAllNodes(root);
+          applyDefaultCollapse(root);
+          update(root, () => centerOnRoot(true));
+        }
+
+        if (btnExpandGen) {
+          btnExpandGen.addEventListener("click", () => {
+            if (!root) return;
+            const baseGen = activeGenDepthFilter !== null
+              ? activeGenDepthFilter
+              : getCurrentMaxVisibleGeneration(root);
+            setTreeVisibleGeneration(baseGen + 1);
+          });
+        }
+
+        if (btnCollapseGen) {
+          btnCollapseGen.addEventListener("click", () => {
+            if (!root) return;
+            const baseGen = activeGenDepthFilter !== null
+              ? activeGenDepthFilter
+              : getCurrentMaxVisibleGeneration(root);
+            setTreeVisibleGeneration(Math.max(1, baseGen - 1));
+          });
+        }
+
+        // 6. Reset View
         if (btnResetView) {
           btnResetView.addEventListener("click", () => {
+            if (activeGenDepthFilter !== null) {
+              activeGenDepthFilter = null;
+              renderHighlightsPanel();
+              update(root, () => centerOnRoot(true), true);
+              return;
+            }
             centerOnRoot(true);
           });
         }
       }
 
-            // --- HIERARCHICAL TREE BUILDER (PATRIARCH + PARTNERS + DIRECT DESCENDANTS) ---
+      // --- HIERARCHICAL TREE BUILDER (PATRIARCH + PARTNERS + DIRECT DESCENDANTS) ---
       // Format parent label cleanly for cards (e.g. "Father: Jose Agustin Brito", "Mother: Maria Fernandez")
       function formatParentLabel(role, memberOrName) {
         if (!memberOrName) return null;
@@ -1048,8 +1652,8 @@
       }
 
       function getIndentedLeftTx(vw, bounds, scale) {
-        const marginLeft = Math.max(8, Math.round((vw - bounds.width * scale) / 2));
-        return (vw < 500 ? Math.min(12, marginLeft) : Math.min(28, marginLeft)) - bounds.minX * scale;
+        const centeredLeft = Math.max(8, Math.round((vw - bounds.width * scale) / 2));
+        return centeredLeft - bounds.minX * scale;
       }
 
       function computeIndentedLayout(hierarchyRoot, viewportWidth) {
@@ -1124,14 +1728,47 @@
           const rawNode = (hNode && hNode.data) || {};
           const x = Math.max(marginX, Math.min(marginX + depth * indentStep, rightEdge - minCardW));
           const w = Math.max(minCardW, rightEdge - x);
-          const innerW = Math.max(80, w - innerLeft - padX);
-          const palette = getMemberGenPalette(rawNode);
+          const profileReserveRight = 94;
+          const profileOnOwnRow = (w - innerLeft - profileReserveRight) < 130;
+          const contentW = profileOnOwnRow
+            ? Math.max(80, w - innerLeft - padX)
+            : Math.max(80, w - innerLeft - profileReserveRight);
+          const basePalette = getMemberGenPalette(rawNode);
+          const badgeText = formatGenerationLabel(
+            rawNode.generation,
+            rawNode.data && rawNode.data.gender,
+            w < 430
+          );
+          const palette = { ...basePalette, label: badgeText };
 
           const allOwnChildren = hNode.children || hNode._children || [];
           const allPartners = allOwnChildren.filter((c) => c.data && c.data.type === "partner_node");
           const expandedChildren = hNode.children || [];
           const expandedPartners = expandedChildren.filter((c) => c.data && c.data.type === "partner_node");
           const directKids = expandedChildren.filter((c) => !c.data || c.data.type !== "partner_node");
+
+          const hasExpandableDescendants = activeGenDepthFilter === null && allOwnChildren.some((c) => {
+            if (c.data && c.data.type === "partner_node") {
+              const pk = c.children || c._children || [];
+              return pk.length > 0;
+            }
+            return true;
+          });
+          const isCollapsed = Boolean(hasExpandableDescendants && !hNode.children && hNode._children && hNode._children.length > 0);
+
+          const topRightReserve = 10;
+          const line1AvailW = Math.max(80, w - innerLeft - topRightReserve);
+          const dateSpan = formatDateSpan(rawNode);
+          const badgeW = Math.min(Math.max(46, Math.round(estimateChipTextPx(palette.label, 7.6) + 14)), Math.max(54, line1AvailW));
+          const nameFontPx = w < 250 ? 11.2 : 12;
+          const estNameW = estimateChipTextPx(rawNode.name || "Unknown", nameFontPx);
+          const estMinDateW = dateSpan ? Math.min(54, estimateChipTextPx(dateSpan, 8.6) + 8) : 0;
+          const headerInline = (estNameW + 8 + badgeW + estMinDateW) <= line1AvailW;
+
+          const wrapDiv = w < 260 ? 7.3 : 7.0;
+          const nameLines = headerInline
+            ? [rawNode.name || "Unknown"]
+            : wrapName(rawNode.name, Math.max(14, Math.floor(contentW / wrapDiv)), 2);
 
           const unionChipsRaw = allPartners.map((pn) => {
             const pData = pn.data || {};
@@ -1154,12 +1791,12 @@
           let flowX = 0;
           unionChipsRaw.forEach((uc) => {
             const estTextW = estimateChipTextPx(uc.rawLabel, 8);
-            const chipW = Math.min(innerW, Math.max(54, Math.ceil(estTextW) + 24));
+            const chipW = Math.min(contentW, Math.max(54, Math.ceil(estTextW) + 24));
             const maxChars = Math.max(10, Math.floor((chipW - 22) / 4.9));
             const textLabel = uc.rawLabel.length > maxChars
               ? `${uc.rawLabel.slice(0, Math.max(6, maxChars - 1))}…`
               : uc.rawLabel;
-            if (flowX > 0 && flowX + chipW > innerW) {
+            if (flowX > 0 && flowX + chipW > contentW) {
               flowRow += 1;
               flowX = 0;
             }
@@ -1176,17 +1813,13 @@
             ? unionChips.reduce((acc, u) => Math.max(acc, u.rowIdx + 1), 0)
             : 0;
 
-          const wrapDiv = w < 260 ? 7.3 : 7.0;
-          const nameLines = wrapName(rawNode.name, Math.max(16, Math.floor(innerW / wrapDiv)), 2);
-          const dateSpan = formatDateSpan(rawNode);
-
           const parentsLines = [];
           const pInfo = rawNode.parentsInfo || {};
           const pBits = [pInfo.father, pInfo.mother].filter(Boolean);
           if (pBits.length > 0) {
-            const maxChars = Math.max(18, Math.floor(innerW / 4.9));
+            const maxChars = Math.max(18, Math.floor(contentW / 4.9));
             const combined = pBits.join(" · ");
-            if (pBits.length === 1 || (w >= 410 && combined.length <= maxChars)) {
+            if (pBits.length === 1 || (w >= 430 && combined.length <= maxChars)) {
               parentsLines.push(combined.length > maxChars ? `${combined.slice(0, maxChars - 1)}…` : combined);
             } else {
               pBits.forEach((pTxt) => {
@@ -1199,42 +1832,18 @@
           const parentLh = 12;
           const chipRowH = 21;
 
-          let h = 23 + padY;
-          h += nameLines.length * nameLh + 2;
+          let h = headerInline ? 26 : (16 + nameLines.length * nameLh + 22);
           if (rawNode.isBridge && rawNode.bridgeNote) h += 13;
           if (parentsLines.length > 0) h += parentsLines.length * parentLh + 2;
           if (chipRows > 0) h += 4 + chipRows * chipRowH;
-          h += Math.max(3, padY - 1);
-          h = Math.max(44, h);
-
-          const hasExpandableDescendants = allOwnChildren.some((c) => {
-            if (c.data && c.data.type === "partner_node") {
-              const pk = c.children || c._children || [];
-              return pk.length > 0;
-            }
-            return true;
-          });
-          const isCollapsed = Boolean(hasExpandableDescendants && !hNode.children && hNode._children && hNode._children.length > 0);
-          const summary = hNode.__pillSummary || { childCount: 0, grandchildCount: 0 };
-          const totalDirectKids = summary.childCount || 0;
-          let toggleLabel = "−";
-          if (isCollapsed) {
-            if (totalDirectKids > 0 && w >= 285) {
-              const unit = totalDirectKids === 1 ? "child" : "children";
-              const gc = summary.grandchildCount || 0;
-              toggleLabel = gc > 0 && w >= 420
-                ? `+${totalDirectKids} ${unit} · ${gc} grandch.`
-                : `+${totalDirectKids} ${unit}`;
-            } else if (totalDirectKids > 0) {
-              toggleLabel = `+${totalDirectKids}`;
-            } else {
-              toggleLabel = `+${allPartners.length}`;
-            }
+          if (profileOnOwnRow && (parentsLines.length > 0 || chipRows > 0 || (rawNode.isBridge && rawNode.bridgeNote))) {
+            h += 26;
           }
-          const toggleW = isCollapsed ? Math.max(36, Math.round(toggleLabel.length * 5.6 + 16)) : 26;
+          h += 7;
+          h = Math.max(54, h);
 
           const cardY = cursorY;
-          const elbowY = cardY + 22;
+          const elbowY = cardY + (headerInline ? 15 : 22);
           const cardObj = {
             id: rawNode.id,
             memberId: rawNode.memberId,
@@ -1252,15 +1861,17 @@
             parentLh,
             chipRowH,
             palette,
+            badgeW,
+            headerInline,
+            topRightReserve,
+            profileReserveRight,
+            profileOnOwnRow,
             nameLines,
             dateSpan,
             parentsLines,
             unionChips,
             hasToggle: hasExpandableDescendants,
             isCollapsed,
-            toggleLabel,
-            toggleW,
-            togglePos: { x: x + w - 42 - toggleW / 2, y: cardY + 16 },
           };
           cards.push(cardObj);
 
@@ -1340,32 +1951,124 @@
           return elbowY;
         }
 
-        roots.forEach((brNode, bIdx) => {
-          if (bIdx > 0) cursorY += branchGapY;
-          const m = (brNode.data && brNode.data.data) || {};
-          const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim().toUpperCase();
-          const shortTitle = fullName.length > 26 ? fullName.slice(0, 25) + "…" : fullName;
-          const bYr = getYearFromDate(m.birth_date, m.birth_year);
-          const dYr = m.is_living === 0 ? (getYearFromDate(m.death_date, m.death_year) || "?") : null;
-          const years = bYr ? (dYr ? `${bYr} – ${dYr}` : `b. ${bYr}`) : (dYr ? `d. ${dYr}` : "");
-          const genLabel = formatGenerationLabel(m.generation, m.gender, false);
-          const descCount = countBranchDescendants(brNode);
+        if (activeGenDepthFilter !== null) {
+          let scopedIds = null;
+          if (branchFilter && branchFilter.value !== "all" && hierarchyRoot) {
+            scopedIds = new Set();
+            const walkScope = (n) => {
+              if (!n) return;
+              if (n.data && n.data.memberId) scopedIds.add(Number(n.data.memberId));
+              (n.children || []).forEach(walkScope);
+              (n._children || []).forEach(walkScope);
+            };
+            walkScope(hierarchyRoot);
+          }
+
+          const privacySummary = (treeData.meta && treeData.meta.privacy_summary) || null;
+          const unionsByMember = new Map();
+          (treeData.unions || []).forEach((u) => {
+            const p1 = Number(u.partner1_id);
+            const p2 = Number(u.partner2_id);
+            if (p1) {
+              if (!unionsByMember.has(p1)) unionsByMember.set(p1, []);
+              unionsByMember.get(p1).push(u);
+            }
+            if (p2 && p2 !== p1) {
+              if (!unionsByMember.has(p2)) unionsByMember.set(p2, []);
+              unionsByMember.get(p2).push(u);
+            }
+          });
+
+          const genMembers = (treeData.members || [])
+            .filter((m) => {
+              if (scopedIds && !scopedIds.has(Number(m.id))) return false;
+              const g = Number(m.generation);
+              return activeGenDepthFilter >= 7 ? g >= 7 : g === activeGenDepthFilter;
+            })
+            .sort((a, b) => formatMemberDisplayName(a).localeCompare(formatMemberDisplayName(b)));
+
           const bannerW = rightEdge - marginX;
           const bannerH = 38;
-
+          const genLabel = activeGenDepthFilter >= 7
+            ? "7TH+ GENERATION"
+            : formatGenerationLabel(activeGenDepthFilter, null, false).toUpperCase();
           headers.push({
-            id: `branch_banner_${brNode.data.memberId}`,
+            id: `gen_filter_banner_${activeGenDepthFilter}`,
             x: marginX,
             y: cursorY,
             w: bannerW,
             h: bannerH,
-            title: shortTitle,
-            subtitle: years ? `${genLabel} (${years})` : genLabel,
-            countText: `${descCount} members`,
+            title: genLabel,
+            subtitle: "Filtered view — showing only members in this generation",
+            countText: `${genMembers.length} members`,
           });
           cursorY += bannerH + 10;
-          layoutMemberSubtree(brNode, 0, null);
-        });
+
+          genMembers.forEach((m) => {
+            const mUnions = unionsByMember.get(Number(m.id)) || [];
+            const partnerNodes = mUnions.map((u, idx) => {
+              const otherId = Number(u.partner1_id) === Number(m.id) ? Number(u.partner2_id) : Number(u.partner1_id);
+              const partner = otherId ? memberMap.get(otherId) : null;
+              const partnerName = partner
+                ? formatMemberDisplayName(partner)
+                : (Number(u.partner1_id) === Number(m.id) ? (u.partner2_name || "Partner") : (u.partner1_name || "Partner"));
+              return {
+                data: {
+                  id: `gen_m_${m.id}_p_${u.id || idx}`,
+                  type: "partner_node",
+                  memberId: partner ? partner.id : null,
+                  name: partnerName,
+                  union: u,
+                  unionMeta: getUnionDisplayMeta(u, mUnions, privacySummary),
+                },
+                children: [],
+              };
+            });
+            const synthNode = {
+              data: {
+                id: `gen_m_${m.id}`,
+                memberId: m.id,
+                type: "member",
+                name: formatMemberDisplayName(m),
+                generation: m.generation,
+                birth_date: m.birth_date,
+                birth_year: m.birth_year,
+                data: m,
+                parentsInfo: getMemberParents(m.id),
+              },
+              children: partnerNodes,
+              _children: null,
+            };
+            layoutMemberSubtree(synthNode, 0, null);
+          });
+        } else {
+          roots.forEach((brNode, bIdx) => {
+            if (bIdx > 0) cursorY += branchGapY;
+            const m = (brNode.data && brNode.data.data) || {};
+            const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim().toUpperCase();
+            const shortTitle = fullName.length > 26 ? fullName.slice(0, 25) + "…" : fullName;
+            const bYr = getYearFromDate(m.birth_date, m.birth_year);
+            const dYr = m.is_living === 0 ? (getYearFromDate(m.death_date, m.death_year) || "?") : null;
+            const years = bYr ? (dYr ? `${bYr} – ${dYr}` : `b. ${bYr}`) : (dYr ? `d. ${dYr}` : "");
+            const genLabel = formatGenerationLabel(m.generation, m.gender, false);
+            const descCount = countBranchDescendants(brNode);
+            const bannerW = rightEdge - marginX;
+            const bannerH = 38;
+
+            headers.push({
+              id: `branch_banner_${brNode.data.memberId}`,
+              x: marginX,
+              y: cursorY,
+              w: bannerW,
+              h: bannerH,
+              title: shortTitle,
+              subtitle: years ? `${genLabel} (${years})` : genLabel,
+              countText: `${descCount} members`,
+            });
+            cursorY += bannerH + 10;
+            layoutMemberSubtree(brNode, 0, null);
+          });
+        }
 
         let minX = Infinity;
         let minY = Infinity;
@@ -1404,8 +2107,8 @@
 
       function renderCardBioButton(parentG, cx, cy, memberId) {
         if (!memberId) return;
-        const pw = 30;
-        const ph = 18;
+        const pw = 78;
+        const ph = 22;
         const activateBio = (event) => {
           event.stopPropagation();
           selectMember(memberId);
@@ -1414,7 +2117,7 @@
           .attr("class", "indented-bio-btn-g")
           .attr("role", "button")
           .attr("tabindex", "0")
-          .attr("aria-label", "Open member bio")
+          .attr("aria-label", "View member profile")
           .attr("transform", `translate(${cx}, ${cy})`)
           .on("click", activateBio)
           .on("keydown", (event) => {
@@ -1425,12 +2128,12 @@
             }
           });
 
-        bioG.append("title").text("Open member bio");
+        bioG.append("title").text("View member profile");
         bioG.append("rect")
-          .attr("x", -(pw / 2 + 5))
-          .attr("y", -(ph / 2 + 5))
-          .attr("width", pw + 10)
-          .attr("height", ph + 10)
+          .attr("x", -(pw / 2 + 4))
+          .attr("y", -(ph / 2 + 4))
+          .attr("width", pw + 8)
+          .attr("height", ph + 8)
           .attr("fill", "transparent");
         bioG.append("rect")
           .attr("class", "indented-bio-rect")
@@ -1438,19 +2141,19 @@
           .attr("y", -ph / 2)
           .attr("width", pw)
           .attr("height", ph)
-          .attr("rx", ph / 2)
+          .attr("rx", 6)
           .attr("fill", "#f8fafc")
           .attr("stroke", "#94a3b8")
           .attr("stroke-width", 1.2);
         bioG.append("text")
           .attr("class", "indented-bio-text")
           .attr("x", 0)
-          .attr("y", 3.1)
+          .attr("y", 3.5)
           .attr("text-anchor", "middle")
-          .attr("font-size", "8.2px")
+          .attr("font-size", "9.5px")
           .attr("font-weight", "700")
           .attr("fill", "#475569")
-          .text("Bio");
+          .text("View Profile");
       }
 
       function renderIndentedView(onComplete = null) {
@@ -1594,55 +2297,112 @@
             .attr("d", leftStripePath(c.stripeW, c.h, Math.min(8, Math.floor(c.h / 2))))
             .attr("fill", c.palette.color);
 
-          const reserveRight = c.hasToggle ? ((c.toggleW || 36) + 48) : 42;
-          const availHeaderW = Math.max(76, c.w - c.innerLeft - reserveRight - 2);
-          const badgeW = Math.min(availHeaderW, Math.max(58, Math.round(c.palette.label.length * 4.8 + 14)));
+          const nameFontSize = c.w < 250 ? "11.2px" : "12px";
+          const nameFontPxNum = c.w < 250 ? 11.2 : 12;
+          const badgeW = c.badgeW || Math.max(48, Math.round(estimateChipTextPx(c.palette.label, 7.6) + 14));
+          const topRightLimitX = c.w - (c.topRightReserve || 10);
 
-          cg.append("rect")
-            .attr("x", c.innerLeft)
-            .attr("y", 7)
-            .attr("width", badgeW)
-            .attr("height", 16)
-            .attr("rx", 4)
-            .attr("fill", c.palette.bg);
-          cg.append("text")
-            .attr("x", c.innerLeft + badgeW / 2)
-            .attr("y", 17.8)
-            .attr("text-anchor", "middle")
-            .attr("font-size", "7.4px")
-            .attr("font-weight", "700")
-            .attr("fill", c.palette.color)
-            .text(c.palette.label);
-
-          const dateX = c.innerLeft + badgeW + 8;
-          const dateMaxW = c.w - reserveRight - dateX - 4;
-          if (c.dateSpan && dateMaxW >= 44) {
-            const maxDateChars = Math.floor(dateMaxW / 5.1);
-            const dateStr = c.dateSpan.length > maxDateChars
-              ? c.dateSpan.slice(0, Math.max(4, maxDateChars - 1)) + "…"
-              : c.dateSpan;
-            cg.append("text")
-              .attr("x", dateX)
-              .attr("y", 18)
-              .attr("font-size", "8.6px")
-              .attr("font-weight", "500")
-              .attr("fill", "#64748b")
-              .text(dateStr);
-          }
-
-          if (cardMid) renderCardBioButton(cg, c.w - 22, 16, cardMid);
-
-          let yOffset = 23 + c.padY + 6;
-          c.nameLines.forEach((nl) => {
-            cg.append("text")
+          let yOffset;
+          if (c.headerInline) {
+            const nameTextSel = cg.append("text")
               .attr("x", c.innerLeft)
-              .attr("y", yOffset)
-              .attr("font-size", c.w < 250 ? "11.2px" : "12px")
+              .attr("y", 18)
+              .attr("font-size", nameFontSize)
               .attr("font-weight", "700")
               .attr("fill", "#0f172a")
-              .text(nl);
-            yOffset += c.nameLh;
-          });
+              .text(c.nameLines[0] || "Unknown");
+
+            let measuredNameW = estimateChipTextPx(c.nameLines[0] || "Unknown", nameFontPxNum);
+            const nameNode = nameTextSel.node();
+            if (nameNode && typeof nameNode.getComputedTextLength === "function") {
+              try {
+                const gl = nameNode.getComputedTextLength();
+                if (Number.isFinite(gl) && gl > 0) measuredNameW = gl;
+              } catch (_e) { }
+            }
+
+            const badgeX = Math.min(c.innerLeft + measuredNameW + 8, Math.max(c.innerLeft + 40, topRightLimitX - badgeW));
+            cg.append("rect")
+              .attr("x", badgeX)
+              .attr("y", 6.5)
+              .attr("width", badgeW)
+              .attr("height", 16)
+              .attr("rx", 4)
+              .attr("fill", c.palette.bg);
+            cg.append("text")
+              .attr("x", badgeX + badgeW / 2)
+              .attr("y", 17.3)
+              .attr("text-anchor", "middle")
+              .attr("font-size", "7.4px")
+              .attr("font-weight", "700")
+              .attr("fill", c.palette.color)
+              .text(c.palette.label);
+
+            const dateX = badgeX + badgeW + 7;
+            const dateMaxW = topRightLimitX - dateX - 4;
+            if (c.dateSpan && dateMaxW >= 36) {
+              const maxDateChars = Math.floor(dateMaxW / 5.1);
+              const dateStr = c.dateSpan.length > maxDateChars
+                ? c.dateSpan.slice(0, Math.max(4, maxDateChars - 1)) + "…"
+                : c.dateSpan;
+              cg.append("text")
+                .attr("x", dateX)
+                .attr("y", 17.8)
+                .attr("font-size", "8.6px")
+                .attr("font-weight", "500")
+                .attr("fill", "#64748b")
+                .text(dateStr);
+            }
+            yOffset = 31;
+          } else {
+            let nameY = 17;
+            c.nameLines.forEach((nl) => {
+              cg.append("text")
+                .attr("x", c.innerLeft)
+                .attr("y", nameY)
+                .attr("font-size", nameFontSize)
+                .attr("font-weight", "700")
+                .attr("fill", "#0f172a")
+                .text(nl);
+              nameY += c.nameLh;
+            });
+
+            const badgeY = nameY - 9;
+            cg.append("rect")
+              .attr("x", c.innerLeft)
+              .attr("y", badgeY)
+              .attr("width", badgeW)
+              .attr("height", 16)
+              .attr("rx", 4)
+              .attr("fill", c.palette.bg);
+            cg.append("text")
+              .attr("x", c.innerLeft + badgeW / 2)
+              .attr("y", badgeY + 10.8)
+              .attr("text-anchor", "middle")
+              .attr("font-size", "7.4px")
+              .attr("font-weight", "700")
+              .attr("fill", c.palette.color)
+              .text(c.palette.label);
+
+            const dateX = c.innerLeft + badgeW + 7;
+            const dateMaxW = c.w - (c.profileOnOwnRow ? c.padX : (c.profileReserveRight || 94)) - dateX - 4;
+            if (c.dateSpan && dateMaxW >= 36) {
+              const maxDateChars = Math.floor(dateMaxW / 5.1);
+              const dateStr = c.dateSpan.length > maxDateChars
+                ? c.dateSpan.slice(0, Math.max(4, maxDateChars - 1)) + "…"
+                : c.dateSpan;
+              cg.append("text")
+                .attr("x", dateX)
+                .attr("y", badgeY + 11.2)
+                .attr("font-size", "8.6px")
+                .attr("font-weight", "500")
+                .attr("fill", "#64748b")
+                .text(dateStr);
+            }
+            yOffset = badgeY + 24;
+          }
+
+          if (cardMid) renderCardBioButton(cg, c.w - 47, c.h - 18, cardMid);
 
           if (c.rawNode.isBridge && c.rawNode.bridgeNote) {
             cg.append("text")
@@ -1670,7 +2430,9 @@
           }
 
           if (c.unionChips && c.unionChips.length > 0) {
-            const innerMaxW = Math.max(80, c.w - c.innerLeft - c.padX);
+            const innerMaxW = c.profileOnOwnRow
+              ? Math.max(80, c.w - c.innerLeft - c.padX)
+              : Math.max(80, c.w - c.innerLeft - (c.profileReserveRight || 94));
             const chipStartY = yOffset - 3;
             const chipNodes = [];
             c.unionChips.forEach((uc) => {
@@ -1745,7 +2507,7 @@
                     if (Number.isFinite(glyphLen) && glyphLen > 0) {
                       measuredW = Math.min(innerMaxW, Math.max(52, Math.ceil(glyphLen) + 23));
                     }
-                  } catch (_e) {}
+                  } catch (_e) { }
                 }
                 if (flowCursorX + measuredW > c.innerLeft + innerMaxW) {
                   measuredW = Math.max(52, c.innerLeft + innerMaxW - flowCursorX);
@@ -1756,57 +2518,9 @@
               });
             });
           }
-
-          if (c.hasToggle) {
-            const pw = c.toggleW || 36;
-            const ph = 20;
-            const activateToggle = (event) => {
-              event.stopPropagation();
-              event.preventDefault();
-              toggleNode(c.hierarchyNode, c.id);
-            };
-            const pillG = cg.append("g")
-              .attr("class", "indented-toggle-g")
-              .attr("role", "button")
-              .attr("tabindex", "0")
-              .attr("aria-expanded", c.isCollapsed ? "false" : "true")
-              .attr("aria-label", `${c.isCollapsed ? "Expand" : "Collapse"} descendants of ${c.rawNode.name || "member"}`)
-              .attr("transform", `translate(${c.togglePos.x - c.x}, ${c.togglePos.y - c.y})`)
-              .on("click", activateToggle)
-              .on("keydown", (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  activateToggle(event);
-                }
-              });
-
-            pillG.append("rect")
-              .attr("x", -Math.max(22, pw / 2 + 4))
-              .attr("y", -18)
-              .attr("width", Math.max(44, pw + 8))
-              .attr("height", 36)
-              .attr("fill", "transparent");
-            pillG.append("rect")
-              .attr("class", "indented-toggle-pill")
-              .attr("x", -pw / 2)
-              .attr("y", -ph / 2)
-              .attr("width", pw)
-              .attr("height", ph)
-              .attr("rx", 10)
-              .attr("fill", c.isCollapsed ? "#eef2ff" : "#f8fafc")
-              .attr("stroke", c.isCollapsed ? "#6366f1" : "#94a3b8")
-              .attr("stroke-width", 1.2);
-            pillG.append("text")
-              .attr("x", 0)
-              .attr("y", 3.8)
-              .attr("text-anchor", "middle")
-              .attr("font-size", c.isCollapsed ? "9.5px" : "12px")
-              .attr("font-weight", "700")
-              .attr("fill", c.isCollapsed ? "#4338ca" : "#475569")
-              .text(c.toggleLabel);
-          }
         });
+
+        syncIndentedScrollbar();
 
         if (typeof onComplete === "function") {
           onComplete();
@@ -1823,6 +2537,7 @@
         branchHeaderGroup.selectAll("g.indented-branch-banner").remove();
         nodesGroup.selectAll("g.indented-card-g").remove();
         indentedResult = null;
+        syncIndentedScrollbar();
 
         const treeNodesData = treeLayout(root);
         // Filter out the virtual forest container so branch roots start at top level (y = 0)
@@ -2431,12 +3146,7 @@
       }
 
       function getToolbarClearance() {
-        const toolbar = document.querySelector(".tree-toolbar");
-        if (!toolbar || !container) return 110;
-        const cRect = container.getBoundingClientRect();
-        const tRect = toolbar.getBoundingClientRect();
-        const bottomRelative = tRect.bottom - cRect.top;
-        return Math.max(96, Math.ceil(bottomRelative) + 28);
+        return 16;
       }
 
       function centerOnRoot(animate = true) {
@@ -2499,6 +3209,16 @@
       function focusMemberInTree(mid) {
         const targetMid = Number(mid);
         if (!root || !targetMid) return;
+
+        if (activeGenDepthFilter !== null && activeViewMode === "indented") {
+          const tm = memberMap.get(targetMid);
+          const tg = tm ? Number(tm.generation) : NaN;
+          const matchesGen = activeGenDepthFilter >= 7 ? tg >= 7 : tg === activeGenDepthFilter;
+          if (!matchesGen) {
+            activeGenDepthFilter = null;
+            if (typeof onClearGenFilter === "function") onClearGenFilter();
+          }
+        }
 
         function findBestNode(startNode) {
           let primaryMember = null;
@@ -2681,4 +3401,5 @@
     })();
   </script>
 </body>
+
 </html>

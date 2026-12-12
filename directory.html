@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Member Directory | Family Registry</title>
+  <title>Member Directory | Brito Fernandez Family Book</title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
   <link rel="stylesheet" href="style.css">
   <script src="common.js"></script>
@@ -15,9 +15,9 @@
     <div class="header-container">
       <a href="index.html" class="brand">
         <div class="brand-icon">
-          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Registry logo" class="brand-logo">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Book logo" class="brand-logo">
         </div>
-        <span>Family Registry</span>
+        <span>Brito Fernandez Family Book</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="index.html" class="nav-link">
@@ -55,59 +55,58 @@
 
     <!-- Header Section -->
     <section class="directory-header">
-      <div class="directory-headline">
-        <h1 class="directory-title">Family Directory</h1>
-        <p class="directory-subtitle">Browse, search, and view profiles of all registered family members.</p>
-      </div>
-
       <!-- Search & Filter Controls -->
       <div class="directory-controls">
-        <div class="search-container">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input 
-            type="text" 
-            id="search-input" 
-            class="search-input" 
-            placeholder="Search by name or nickname..." 
-            autocomplete="off"
-            aria-label="Search family members"
-          >
-          <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
+        <div class="directory-search-bar">
+          <div class="search-container">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-          </button>
-        </div>
-
-        <div class="directory-filters-wrap">
-          <div class="filter-row">
-            <span class="filter-label">Status:</span>
-            <button type="button" class="filter-btn active" data-filter="all">All</button>
-            <button type="button" class="filter-btn" data-filter="living">Living</button>
-            <button type="button" class="filter-btn" data-filter="deceased">Deceased</button>
+            <input 
+              type="text" 
+              id="search-input" 
+              class="search-input" 
+              placeholder="Search by name or nickname..." 
+              autocomplete="off"
+              aria-label="Search family members"
+            >
+            <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
           </div>
-          <div class="filter-row" id="gen-filter-row">
-            <span class="filter-label">Generation:</span>
-            <button type="button" class="filter-btn gen-btn active" data-gen="all">All</button>
+        </div>
+
+        <div class="directory-toolbar-extras">
+          <div class="directory-filters-wrap">
+            <div class="filter-row">
+              <span class="filter-label">Status:</span>
+              <button type="button" class="filter-btn active" data-filter="all">All</button>
+              <button type="button" class="filter-btn" data-filter="living">Living</button>
+              <button type="button" class="filter-btn" data-filter="deceased">Deceased</button>
+            </div>
+            <div class="filter-row" id="gen-filter-row">
+              <span class="filter-label">Generation:</span>
+              <button type="button" class="filter-btn gen-btn active" data-gen="all">All</button>
+            </div>
           </div>
-        </div>
 
-        <div class="directory-sort-wrap">
-          <label for="directory-sort" class="filter-label">Sort:</label>
-          <select id="directory-sort" class="directory-sort-select" aria-label="Sort members">
-            <option value="generation">Generation (Default)</option>
-            <option value="name_asc">Name (A–Z)</option>
-            <option value="birth_asc">Birth Year (Oldest First)</option>
-            <option value="birth_desc">Birth Year (Newest First)</option>
-            <option value="id">Member ID</option>
-          </select>
-        </div>
+          <div class="directory-sort-wrap">
+            <label for="directory-sort" class="filter-label">Sort:</label>
+            <select id="directory-sort" class="directory-sort-select" aria-label="Sort members">
+              <option value="generation">Generation (Default)</option>
+              <option value="name_asc">Name (A–Z)</option>
+              <option value="birth_asc">Birth Year (Oldest First)</option>
+              <option value="birth_desc">Birth Year (Newest First)</option>
+              <option value="id">Member ID</option>
+            </select>
+          </div>
 
-        <span class="directory-count" id="member-count" aria-live="polite">Loading members...</span>
+          <span class="directory-count" id="member-count" aria-live="polite">Loading members...</span>
+        </div>
       </div>
     </section>
 
@@ -476,11 +475,15 @@
 
         return `
           <article class="member-card" data-id="${escapeHtml(m.id)}" tabindex="0" role="button" aria-label="View profile for ${escapeHtml(fullName)}">
-            <div class="card-avatar-wrap">
-              ${avatarHtml}
+            <div class="card-top">
+              <div class="card-avatar-wrap">
+                ${avatarHtml}
+              </div>
+              <div class="card-identity">
+                <h2 class="card-name">${escapeHtml(fullName)}</h2>
+                ${nickHtml}
+              </div>
             </div>
-            <h2 class="card-name">${escapeHtml(fullName)}</h2>
-            ${nickHtml}
             <div class="card-badges">
               <span class="badge ${living ? "badge-living" : "badge-deceased"}">
                 ${living ? "Living" : "Deceased"}
@@ -489,15 +492,7 @@
               ${bYear !== null ? `<span class="badge badge-year">b. ${escapeHtml(bYear)}</span>` : ""}
             </div>
             ${vitalSnippet ? `<p class="card-vital-snippet">${escapeHtml(vitalSnippet)}</p>` : ""}
-            <p class="card-bio">${escapeHtml(compactBio || "No biography available.")}</p>
-            <div class="card-footer">
-              <span class="card-btn">
-                View Profile
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-                  <polyline points="9 18 15 12 9 6"></polyline>
-                </svg>
-              </span>
-            </div>
+            ${compactBio ? `<p class="card-bio">${escapeHtml(compactBio)}</p>` : ""}
           </article>
         `;
       }
