@@ -10,7 +10,9 @@
 *.xlsx
 *.xls
 *.csv
+to_do.md
 db_backup/
+res/private/
 private_data.json
 public_tree.json
 contacts_snapshot.json

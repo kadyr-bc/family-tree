@@ -1612,6 +1612,15 @@ textarea:focus-visible,
     font-size: 0.78rem;
   }
 
+  .tree-view-switcher {
+    flex: 1 1 100%;
+  }
+
+  .tree-view-btn {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
   .zoom-controls {
     bottom: 0.85rem;
     right: 0.85rem;
@@ -1674,6 +1683,7 @@ textarea:focus-visible,
   .nav-link,
   .toolbar-btn,
   .toolbar-select,
+  .tree-view-btn,
   .filter-btn,
   .directory-sort-select,
   .cal-action-btn,
@@ -1763,6 +1773,187 @@ textarea:focus-visible,
   background-color: var(--slate-100);
   color: var(--slate-950);
   border-color: var(--slate-400);
+}
+
+.tree-view-switcher {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  background-color: var(--slate-100);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.tree-view-btn {
+  padding: 0.32rem 0.62rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: calc(var(--radius-md) - 2px);
+  border: none;
+  background: transparent;
+  color: var(--slate-600);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.tree-view-btn:hover {
+  color: var(--slate-900);
+}
+
+.tree-view-btn.active {
+  background-color: var(--slate-900);
+  color: var(--text-inverted);
+  box-shadow: var(--shadow-xs);
+}
+
+.tree-view-btn:focus-visible {
+  outline: 2px solid var(--primary-600);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   INDENTED PEDIGREE TREE VIEW (DEFAULT LAYOUT)
+   ========================================================================== */
+.indented-card-g {
+  cursor: pointer;
+}
+
+.indented-card-g.is-non-navigable {
+  cursor: default;
+}
+
+.indented-card-rect {
+  fill: var(--bg-surface);
+  stroke: var(--slate-400);
+  stroke-width: 1.4px;
+  transition: stroke 120ms ease;
+}
+
+.indented-card-g:hover .indented-card-rect {
+  stroke: var(--slate-600);
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.12));
+}
+
+.indented-card-g.selected .indented-card-rect {
+  stroke: var(--primary-600);
+  stroke-width: 2.4px;
+  filter: drop-shadow(0 0 12px rgba(37, 99, 235, 0.25));
+}
+
+.indented-card-g.bridge-node .indented-card-rect {
+  stroke: var(--slate-400);
+  stroke-dasharray: 4 3;
+  fill: var(--slate-50);
+}
+
+.indented-card-g.search-highlight .indented-card-rect {
+  animation: pulseSearchGlow 2.5s ease-out;
+}
+
+.indented-card-g text {
+  user-select: none;
+}
+
+.indented-card-g:focus-visible {
+  outline: none;
+}
+
+.indented-card-g:focus-visible .indented-card-rect {
+  stroke: var(--primary-600);
+  stroke-width: 2.5px;
+}
+
+.indented-partner-chip-g {
+  cursor: pointer;
+}
+
+.indented-partner-chip-g:hover .indented-partner-chip-rect {
+  stroke: var(--primary-600);
+  fill: var(--bg-surface);
+}
+
+.indented-partner-chip-g.selected .indented-partner-chip-rect {
+  stroke: var(--primary-600);
+  stroke-width: 1.8px;
+}
+
+.indented-partner-chip-g.search-highlight .indented-partner-chip-rect {
+  stroke: var(--primary-600);
+  stroke-width: 2.2px;
+  animation: pulseSearchGlow 2.5s ease-out;
+}
+
+.indented-partner-chip-g:focus-visible {
+  outline: none;
+}
+
+.indented-partner-chip-g:focus-visible .indented-partner-chip-rect {
+  stroke: var(--primary-600);
+  stroke-width: 2px;
+}
+
+.indented-toggle-g {
+  cursor: pointer;
+}
+
+.indented-toggle-g:hover rect.indented-toggle-pill {
+  filter: drop-shadow(0 2px 5px rgba(37, 99, 235, 0.24));
+}
+
+.indented-toggle-g:focus-visible {
+  outline: none;
+}
+
+.indented-toggle-g:focus-visible rect.indented-toggle-pill {
+  stroke: var(--primary-600);
+  stroke-width: 2px;
+}
+
+.indented-bio-btn-g {
+  cursor: pointer;
+}
+
+.indented-bio-btn-g .indented-bio-rect {
+  fill: var(--slate-50);
+  stroke: var(--slate-400);
+  stroke-width: 1.2px;
+  transition: all 120ms ease;
+}
+
+.indented-bio-btn-g .indented-bio-text {
+  fill: var(--slate-600);
+  transition: fill 120ms ease;
+}
+
+.indented-bio-btn-g:hover .indented-bio-rect,
+.indented-card-g.selected .indented-bio-btn-g .indented-bio-rect {
+  fill: var(--primary-50);
+  stroke: var(--primary-600);
+}
+
+.indented-bio-btn-g:hover .indented-bio-text,
+.indented-card-g.selected .indented-bio-btn-g .indented-bio-text {
+  fill: var(--primary-600);
+}
+
+.indented-bio-btn-g:focus-visible {
+  outline: none;
+}
+
+.indented-bio-btn-g:focus-visible .indented-bio-rect {
+  stroke: var(--primary-600);
+  stroke-width: 2px;
+}
+
+.indented-branch-banner,
+.indented-union-divider {
+  pointer-events: none;
+  user-select: none;
 }
 
 /* D3 Tree Node Elements */
@@ -2865,6 +3056,48 @@ textarea:focus-visible,
   padding: 0.35rem 0.6rem;
 }
 
+.admin-file-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-file-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--slate-700);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.5rem;
+}
+
+.admin-file-input:focus-visible {
+  outline: 2px solid var(--primary-600);
+  outline-offset: 2px;
+}
+
+.admin-file-status {
+  font-size: 0.8125rem;
+  color: var(--slate-600);
+  margin-top: 0.25rem;
+  min-height: 1.1em;
+}
+
+.admin-file-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--slate-700);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
 .admin-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -3941,7 +4174,9 @@ textarea:focus-visible,
     animation: none;
   }
 
-  .search-highlight .card-rect {
+  .search-highlight .card-rect,
+  .indented-card-g.search-highlight .indented-card-rect,
+  .indented-partner-chip-g.search-highlight .indented-partner-chip-rect {
     animation: none;
     stroke: var(--primary-600);
     stroke-width: 2.5px;
