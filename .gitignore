@@ -1,17 +1,25 @@
 # Private Data, Databases & Backups
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.db.bak
 *.bak
 *.sqlite
 *.sqlite3
+*.xlsx
+*.xls
+*.csv
 db_backup/
 private_data.json
+public_tree.json
 contacts_snapshot.json
 
 # Source PDFs, Staging, Archive & Local Admin
 pdf/
 staging/
 _archive/
+_checkpoints/
 local_admin/
 *.pdf
 *.txt
@@ -29,7 +37,12 @@ gemini.md
 
 admin.html
 admin.js
+admin.css
 
 layout_lab.html
 
 publish.ps1
+
+STACK_AUDIT.md
+
+_audits/
