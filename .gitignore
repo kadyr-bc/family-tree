@@ -26,6 +26,7 @@ local_admin/
 *.pdf
 *.txt
 *.log
+ui_style.md
 
 # Backend Scripts, Schema & Python Artifacts
 *.py

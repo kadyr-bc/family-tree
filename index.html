@@ -146,65 +146,65 @@
     <div class="tree-workspace">
       <div class="tree-stage" id="tree-stage">
 
-      <!-- SVG Canvas -->
-      <div class="tree-canvas-container" id="canvas-container">
-        <svg id="tree-svg" role="region" aria-label="Interactive family tree"></svg>
-        <div id="tree-error-overlay" class="tree-error-overlay" hidden role="alert">
-          <div class="tree-error-card">
-            <div class="tree-error-icon" aria-hidden="true">!</div>
-            <h2 class="tree-error-title">Brito Fernandez Family Book Data Unavailable</h2>
-            <p class="tree-error-message" id="tree-error-message"></p>
-            <div class="tree-error-hint">
-              <span class="tree-error-hint-label">Start the local SQLite/JSON server in terminal:</span>
-              <code class="tree-error-code">python server.py</code>
+        <!-- SVG Canvas -->
+        <div class="tree-canvas-container" id="canvas-container">
+          <svg id="tree-svg" role="region" aria-label="Interactive family tree"></svg>
+          <div id="tree-error-overlay" class="tree-error-overlay" hidden role="alert">
+            <div class="tree-error-card">
+              <div class="tree-error-icon" aria-hidden="true">!</div>
+              <h2 class="tree-error-title">Brito Fernandez Family Book Data Unavailable</h2>
+              <p class="tree-error-message" id="tree-error-message"></p>
+              <div class="tree-error-hint">
+                <span class="tree-error-hint-label">Start the local SQLite/JSON server in terminal:</span>
+                <code class="tree-error-code">python server.py</code>
+              </div>
             </div>
           </div>
+          <div id="indented-scrollbar" class="indented-scrollbar" role="scrollbar" aria-controls="tree-svg"
+            aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+            <div id="indented-scrollbar-thumb" class="indented-scrollbar-thumb"></div>
+          </div>
         </div>
-        <div id="indented-scrollbar" class="indented-scrollbar" role="scrollbar" aria-controls="tree-svg"
-          aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
-          <div id="indented-scrollbar-thumb" class="indented-scrollbar-thumb"></div>
+
+        <!-- Floating Zoom Controls -->
+        <div class="zoom-controls">
+          <button class="zoom-btn" id="zoom-in" title="Zoom In" aria-label="Zoom in">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button class="zoom-btn" id="zoom-out" title="Zoom Out" aria-label="Zoom out">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button class="zoom-btn" id="zoom-reset" title="Reset View" aria-label="Reset tree view">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+          </button>
         </div>
+
+        <div id="tree-search-toast" class="search-toast" role="status" aria-live="polite"></div>
       </div>
 
-      <!-- Floating Zoom Controls -->
-      <div class="zoom-controls">
-        <button class="zoom-btn" id="zoom-in" title="Zoom In" aria-label="Zoom in">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
-        <button class="zoom-btn" id="zoom-out" title="Zoom Out" aria-label="Zoom out">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            aria-hidden="true">
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
-        <button class="zoom-btn" id="zoom-reset" title="Reset View" aria-label="Reset tree view">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-            <path d="M3 3v5h5"></path>
-          </svg>
-        </button>
-      </div>
-
-      <div id="tree-search-toast" class="search-toast" role="status" aria-live="polite"></div>
-    </div>
-
-    <aside id="family-highlights-panel" class="highlights-panel" aria-label="Celebrations &amp; Stats">
-      <div class="highlights-header">
-        <div class="highlights-title-wrap">
-          <h2 class="highlights-title">Celebrations &amp; Stats</h2>
+      <aside id="family-highlights-panel" class="highlights-panel" aria-label="Celebrations &amp; Stats">
+        <div class="highlights-header">
+          <div class="highlights-title-wrap">
+            <h2 class="highlights-title">Celebrations &amp; Stats</h2>
+          </div>
+          <button type="button" id="btn-highlights-close" class="highlights-close-btn"
+            aria-label="Hide Celebrations &amp; Stats" title="Hide Celebrations &amp; Stats">&times;</button>
         </div>
-        <button type="button" id="btn-highlights-close" class="highlights-close-btn"
-          aria-label="Hide Celebrations &amp; Stats" title="Hide Celebrations &amp; Stats">&times;</button>
-      </div>
-      <div class="highlights-panel-body" id="highlights-panel-body">
-        <div class="hl-empty">Loading celebrations &amp; stats...</div>
-      </div>
-    </aside>
+        <div class="highlights-panel-body" id="highlights-panel-body">
+          <div class="hl-empty">Loading celebrations &amp; stats...</div>
+        </div>
+      </aside>
     </div>
 
   </main>
@@ -994,7 +994,7 @@
           const bdays = highlightsData.upcomingBirthdays;
           const bdayTitle = highlightsData.birthdaysShowingNextFallback
             ? "Upcoming Birthdays"
-            : "Upcoming Birthdays (30d)";
+            : "Upcoming Birthdays";
           const bdayHtml = bdays.length === 0
             ? `<div class="hl-empty">No upcoming birthdays available.</div>`
             : `<div class="hl-list">${bdays.map((b) => {
