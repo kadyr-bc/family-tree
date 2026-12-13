@@ -71,6 +71,14 @@
     return f + l || "?";
   }
 
+  function formatMemberFullName(m) {
+    if (!m || typeof m !== "object") return "";
+    return [m.first_name, m.second_name, m.last_name, m.second_last_name]
+      .map((part) => (part === null || part === undefined ? "" : String(part).trim()))
+      .filter(Boolean)
+      .join(" ");
+  }
+
   function formatOrdinal(num) {
     const n = Number(num);
     if (!Number.isFinite(n)) return String(num || "");
@@ -886,8 +894,8 @@
   }
 
   function createRelationItemHtml(relative, relationLabel) {
-    const initials = getInitials(relative.first_name, relative.last_name);
-    const fullName = `${relative.first_name || ""} ${relative.last_name || ""}`.trim();
+    const initials = getInitials(relative.first_name || relative.second_name, relative.last_name || relative.second_last_name);
+    const fullName = formatMemberFullName(relative) || "Unknown Member";
     const nickStr = relative.nickname ? ` ("${relative.nickname}")` : "";
     const portrait = getMemberPortraitUrl(relative);
 
@@ -922,7 +930,7 @@
       lastDrawerTrigger = document.activeElement;
     }
 
-    const fullName = `${member.first_name || ""} ${member.last_name || ""}`.trim() || "Unknown Member";
+    const fullName = formatMemberFullName(member) || "Unknown Member";
     const headerTitleEl = document.querySelector("#member-drawer .drawer-title");
     if (headerTitleEl) headerTitleEl.textContent = fullName;
 
@@ -941,7 +949,7 @@
 
     const avatarImg = document.getElementById("drawer-avatar");
     const initialsEl = document.getElementById("drawer-initials");
-    const initials = getInitials(member.first_name, member.last_name);
+    const initials = getInitials(member.first_name || member.second_name, member.last_name || member.second_last_name);
     const portraitUrl = getMemberPortraitUrl(member);
 
     if (avatarImg && initialsEl) {
@@ -1118,7 +1126,8 @@
       if (unionsList.length > 0) {
         unionsContainer.innerHTML = unionsList.map((u) => {
           const unionMeta = getUnionDisplayMeta(u, unionsList, privacySummary);
-          const partnerName = u.partner_name || "Unknown";
+          const partnerObj = (u.partner_id !== null && u.partner_id !== undefined) ? memberMap.get(Number(u.partner_id)) : null;
+          const partnerName = (partnerObj && formatMemberFullName(partnerObj)) || u.partner_name || "Unknown";
           const startFmt = formatPartialDate(u.start_date);
           const endFmt = formatPartialDate(u.end_date);
           const dateBits = [];
@@ -1513,7 +1522,7 @@
   let _nfdPickerCounter = 0;
 
   function _memberDisplayName(m) {
-    const full = `${(m && m.first_name) || ""} ${(m && m.last_name) || ""}`.trim();
+    const full = formatMemberFullName(m);
     return full || `Member #${m && m.id !== undefined ? m.id : "?"}`;
   }
 
@@ -1871,6 +1880,7 @@
     isMemberLiving,
     isSafeUrl,
     getInitials,
+    formatMemberFullName,
     formatOrdinal,
     formatGenerationLabel,
     parsePartialDate,

@@ -131,6 +131,7 @@
         normalizeSearchText,
         isMemberLiving,
         getInitials,
+        formatMemberFullName,
         formatGenerationLabel,
         getYearFromDate,
         getMemberPortraitUrl,
@@ -176,14 +177,16 @@
       function precomputeMemberSearchFields(members) {
         members.forEach((m) => {
           const birthYear = getYearFromDate(m.birth_date, m.birth_year);
-          const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+          const fullName = formatMemberFullName(m);
 
           m._birthYear = birthYear;
           m._sortName = normalizeSearchText(fullName);
           m._searchIndex = normalizeSearchText(
             [
               m.first_name,
+              m.second_name,
               m.last_name,
+              m.second_last_name,
               fullName,
               m.nickname,
             ]
@@ -456,8 +459,8 @@
       );
 
       function createMemberCard(m) {
-        const initials = getInitials(m.first_name, m.last_name);
-        const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+        const initials = getInitials(m.first_name || m.second_name, m.last_name || m.second_last_name);
+        const fullName = formatMemberFullName(m);
         const portrait = getMemberPortraitUrl(m);
         const avatarHtml = portrait
           ? `<img src="${escapeHtml(portrait)}" class="card-avatar" alt="${escapeHtml(fullName)}" data-fallback-initials="${escapeHtml(initials)}" data-fallback-class="card-initials">`

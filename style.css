@@ -3245,7 +3245,23 @@ textarea:focus-visible,
 }
 
 .admin-reset-filters-btn {
-  font-size: 0.74rem;
+  padding: 0.16rem 0.48rem;
+  font-size: 0.7rem;
+  font-weight: var(--ui-ctrl-weight);
+  line-height: 1.25;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-input);
+  background-color: var(--bg-surface);
+  color: var(--slate-700);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+}
+
+.admin-reset-filters-btn:hover {
+  background-color: var(--slate-100);
+  color: var(--slate-950);
+  border-color: var(--slate-400);
 }
 
 .admin-filter-chip {

@@ -109,6 +109,7 @@
         escapeHtml,
         isMemberLiving,
         getInitials,
+        formatMemberFullName,
         parsePartialDate,
         formatPartialDate,
         formatBirthAgeBadge,
@@ -257,7 +258,7 @@
 
         for (let i = 0; i < 12; i++) {
           monthBirthdays[i].sort(
-            (a, b) => a.day - b.day || (a.member.first_name || "").localeCompare(b.member.first_name || "")
+            (a, b) => a.day - b.day || formatMemberFullName(a.member).localeCompare(formatMemberFullName(b.member))
           );
         }
 
@@ -384,8 +385,8 @@
             if (hasBirthdays) {
               eventsHtml = dayItems.map((item) => {
                 const m = item.member;
-                const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
-                const initials = getInitials(m.first_name, m.last_name);
+                const fullName = formatMemberFullName(m);
+                const initials = getInitials(m.first_name || m.second_name, m.last_name || m.second_last_name);
                 const living = isMemberLiving(m.is_living);
                 const isDeceased = !living;
                 const baseAgeStr = formatBirthAgeBadge(m.birth_date, m.death_date, m.is_living, item.year);
@@ -567,7 +568,7 @@
 
         openDrawer(mid);
         const partial = formatPartialDate(m.birth_date);
-        const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim();
+        const fullName = formatMemberFullName(m);
         if (partial) {
           showToast(`${fullName} has a partial birth date (${partial}) without exact month/day.`);
         } else {
