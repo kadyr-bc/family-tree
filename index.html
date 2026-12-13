@@ -57,10 +57,10 @@
   <!-- Main Canvas Container + Desktop Highlights Rail -->
   <main class="tree-page" id="tree-page">
 
-    <div class="tree-stage" id="tree-stage">
-      <!-- Top Docked Toolbar -->
-      <div class="tree-toolbar">
-        <div class="tree-toolbar-controls">
+    <!-- Top Docked Toolbar -->
+    <div class="tree-toolbar">
+      <div class="tree-toolbar-controls">
+        <div class="tree-toolbar-row-primary">
           <!-- Find Family Member Search Input with NFD Picker -->
           <div class="search-box-wrap">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -93,7 +93,9 @@
             <button type="button" class="tree-view-btn" id="btn-view-classic" aria-pressed="false"
               title="Classic Top-Down Tree View">Tree</button>
           </div>
+        </div>
 
+        <div class="tree-toolbar-row-actions">
           <!-- Action Buttons -->
           <button type="button" class="toolbar-btn" id="btn-expand-all" title="Expand all levels">
             Expand All
@@ -126,11 +128,15 @@
           <button type="button" id="btn-highlights-open" class="toolbar-btn highlights-reopen-btn" hidden
             aria-label="Show Celebrations &amp; Stats">Celebrations &amp; Stats</button>
         </div>
-
-        <div class="tree-toolbar-meta">
-          <span class="tree-stats" id="tree-stats">Loading tree...</span>
-        </div>
       </div>
+
+      <div class="tree-toolbar-meta">
+        <span class="tree-stats" id="tree-stats">Loading tree...</span>
+      </div>
+    </div>
+
+    <div class="tree-workspace">
+      <div class="tree-stage" id="tree-stage">
 
       <!-- SVG Canvas -->
       <div class="tree-canvas-container" id="canvas-container">
@@ -191,6 +197,7 @@
         <div class="hl-empty">Loading celebrations &amp; stats...</div>
       </div>
     </aside>
+    </div>
 
   </main>
 
@@ -372,8 +379,8 @@
         .attr("id", "branch-header-clip")
         .append("rect")
         .attr("id", "branch-header-clip-rect")
-        .attr("rx", 10)
-        .attr("ry", 10);
+        .attr("rx", 8)
+        .attr("ry", 8);
 
       const container = document.getElementById("canvas-container");
       const g = svg.append("g").attr("class", "tree-root-group");
@@ -406,11 +413,12 @@
           const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
           let nextY = Math.max(minY, Math.min(maxY, transform.y));
           let nextX = transform.x;
-          if (bounds.width * k <= vw - 16) {
+          const usableVw = Math.max(1, vw - 16);
+          if (bounds.width * k <= usableVw - 12) {
             nextX = getIndentedLeftTx(vw, bounds, k);
           } else {
-            const minX = vw - 16 - bounds.maxX * k;
-            const maxX = 12 - bounds.minX * k;
+            const minX = usableVw - 8 - bounds.maxX * k;
+            const maxX = 8 - bounds.minX * k;
             nextX = Math.max(minX, Math.min(maxX, nextX));
           }
           return d3.zoomIdentity.translate(nextX, nextY).scale(k);
@@ -1411,12 +1419,55 @@
         };
       }
 
-      // Multi-branch Forest Builder: Starts from meta.branch_roots, prevents cycles, and marks shared bridges without cloning subtrees
-      function buildBranchHierarchy(activeBranchIds) {
-        const claimedMembers = new Set();
-        const claimedUnions = new Set();
+      function getDateSortKey(dateStr, fallbackYear = null) {
+        const parsed = parsePartialDate(dateStr);
+        if (parsed && parsed.year !== null) {
+          return parsed.year * 10000 + (parsed.month || 0) * 100 + (parsed.day || 0);
+        }
+        const yr = Number(fallbackYear);
+        return Number.isFinite(yr) && yr > 0 ? yr * 10000 : null;
+      }
 
-        function buildMemberNode(mid, branchKey, parentContextKey, ancestorPath) {
+      function sortMemberUnions(unions, memberId) {
+        return [...(unions || [])].sort((a, b) => {
+          const ka = getDateSortKey(a && a.start_date);
+          const kb = getDateSortKey(b && b.start_date);
+          if (ka !== null && kb !== null && ka !== kb) return ka - kb;
+          if (ka !== null && kb === null) return -1;
+          if (ka === null && kb !== null) return 1;
+          const getPartnerLabel = (u) => {
+            if (!u) return "";
+            const otherId = Number(u.partner1_id) === Number(memberId) ? Number(u.partner2_id) : Number(u.partner1_id);
+            const partner = otherId ? memberMap.get(otherId) : null;
+            if (partner) return `${partner.first_name || ""} ${partner.last_name || ""}`.trim();
+            return (Number(u.partner1_id) === Number(memberId) ? u.partner2_name : u.partner1_name) || "";
+          };
+          const cmp = getPartnerLabel(a).localeCompare(getPartnerLabel(b), undefined, { sensitivity: "base" });
+          if (cmp !== 0) return cmp;
+          return (Number(a && a.id) || 0) - (Number(b && b.id) || 0);
+        });
+      }
+
+      function sortChildIdsChronologically(childIds) {
+        return [...(childIds || [])].sort((aId, bId) => {
+          const ma = memberMap.get(aId);
+          const mb = memberMap.get(bId);
+          const ka = ma ? getDateSortKey(ma.birth_date, ma.birth_year) : null;
+          const kb = mb ? getDateSortKey(mb.birth_date, mb.birth_year) : null;
+          if (ka !== null && kb !== null && ka !== kb) return ka - kb;
+          if (ka !== null && kb === null) return -1;
+          if (ka === null && kb !== null) return 1;
+          const na = ma ? `${ma.first_name || ""} ${ma.last_name || ""}`.trim() : "";
+          const nb = mb ? `${mb.first_name || ""} ${mb.last_name || ""}`.trim() : "";
+          const cmp = na.localeCompare(nb, undefined, { sensitivity: "base" });
+          if (cmp !== 0) return cmp;
+          return (Number(aId) || 0) - (Number(bId) || 0);
+        });
+      }
+
+      // Multi-branch Forest Builder: Starts from meta.branch_roots, prevents cycles, and deduplicates within each branch so shared subtrees render in full per branch
+      function buildBranchHierarchy(activeBranchIds) {
+        function buildMemberNode(mid, branchKey, parentContextKey, ancestorPath, claimedMembers, claimedUnions) {
           const m = memberMap.get(mid);
           if (!m || ancestorPath.has(mid)) return null;
 
@@ -1447,9 +1498,10 @@
           const nextPath = new Set(ancestorPath);
           nextPath.add(mid);
 
-          // Find all unions where m is partner1 or partner2, ordered chronologically
-          const mUnions = sortUnionsChronologically(
-            (treeData.unions || []).filter(u => u.partner1_id === mid || u.partner2_id === mid)
+          // Find all unions where m is partner1 or partner2, ordered chronologically (or alphabetically when undated)
+          const mUnions = sortMemberUnions(
+            (treeData.unions || []).filter(u => u.partner1_id === mid || u.partner2_id === mid),
+            mid
           );
 
           const partnerNodes = [];
@@ -1461,7 +1513,9 @@
             const unionNodeId = `${branchKey}__${parentContextKey}__m_${m.id}__u_${u.id}`;
             const unionMeta = getUnionDisplayMeta(u, mUnions);
 
-            const uKids = Array.from(new Set(unionChildren.get(u.id) || [])).filter(cid => !nextPath.has(cid));
+            const uKids = sortChildIdsChronologically(
+              Array.from(new Set(unionChildren.get(u.id) || [])).filter(cid => !nextPath.has(cid))
+            );
             uKids.forEach(cid => processedKids.add(cid));
 
             const unionAlreadyClaimed = claimedUnions.has(u.id);
@@ -1469,7 +1523,7 @@
             if (!unionAlreadyClaimed) {
               claimedUnions.add(u.id);
               chNodes = uKids
-                .map(cid => buildMemberNode(cid, branchKey, `u_${u.id}`, nextPath))
+                .map(cid => buildMemberNode(cid, branchKey, `u_${u.id}`, nextPath, claimedMembers, claimedUnions))
                 .filter(Boolean);
             }
 
@@ -1501,9 +1555,9 @@
 
           // Direct children without a union link
           const rawKids = Array.from(new Set(childrenMap.get(mid) || [])).filter(cid => !nextPath.has(cid));
-          const remainingKids = rawKids.filter(cid => !processedKids.has(cid));
+          const remainingKids = sortChildIdsChronologically(rawKids.filter(cid => !processedKids.has(cid)));
           const directKids = remainingKids
-            .map(cid => buildMemberNode(cid, branchKey, `d_${m.id}`, nextPath))
+            .map(cid => buildMemberNode(cid, branchKey, `d_${m.id}`, nextPath, claimedMembers, claimedUnions))
             .filter(Boolean);
 
           return {
@@ -1524,7 +1578,9 @@
 
         const topNodes = (activeBranchIds || [])
           .map(rid => {
-            const node = buildMemberNode(rid, `b_${rid}`, "root", new Set());
+            const branchClaimedMembers = new Set();
+            const branchClaimedUnions = new Set();
+            const node = buildMemberNode(rid, `b_${rid}`, "root", new Set(), branchClaimedMembers, branchClaimedUnions);
             if (node) node.isBranchRoot = true;
             return node;
           })
@@ -1643,6 +1699,67 @@
         return units * (fontPx || 8);
       }
 
+      function wrapTextToWidths(fullText, lineWidths, fontPx, maxLines = 2) {
+        if (!fullText || !String(fullText).trim()) return ["Unknown"];
+        const measure = (s) => estimateChipTextPx(s, fontPx) * 1.07;
+        const widthForLine = (idx) => lineWidths[Math.min(idx, lineWidths.length - 1)] || 120;
+        const fitSlice = (str, maxW, withEllipsis = false) => {
+          const suffix = withEllipsis ? "…" : "";
+          if (measure(str + suffix) <= maxW) return str + suffix;
+          let lo = 1;
+          let hi = str.length;
+          let best = "";
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            const cand = str.slice(0, mid) + suffix;
+            if (measure(cand) <= maxW) {
+              best = cand;
+              lo = mid + 1;
+            } else {
+              hi = mid - 1;
+            }
+          }
+          return best || (withEllipsis ? "…" : str.slice(0, 1));
+        };
+
+        const rawWords = String(fullText).trim().split(/\s+/);
+        const lines = [];
+        let wordIdx = 0;
+        let lineIdx = 0;
+
+        while (wordIdx < rawWords.length && lineIdx < maxLines) {
+          const maxW = widthForLine(lineIdx);
+          const isLastLine = lineIdx === maxLines - 1;
+          if (isLastLine) {
+            const remaining = rawWords.slice(wordIdx).join(" ");
+            lines.push(measure(remaining) <= maxW ? remaining : fitSlice(remaining, maxW, true));
+            wordIdx = rawWords.length;
+            break;
+          }
+          let current = "";
+          while (wordIdx < rawWords.length) {
+            const w = rawWords[wordIdx];
+            const cand = current ? `${current} ${w}` : w;
+            if (measure(cand) <= maxW) {
+              current = cand;
+              wordIdx++;
+            } else if (!current) {
+              const part = fitSlice(w, maxW, false);
+              current = part;
+              const rest = w.slice(part.length);
+              if (rest) rawWords[wordIdx] = rest;
+              else wordIdx++;
+              break;
+            } else {
+              break;
+            }
+          }
+          lines.push(current);
+          lineIdx++;
+        }
+        return lines.length > 0 ? lines : ["Unknown"];
+      }
+
       function getIndentedYBounds(bounds, k, vh) {
         const topClear = getToolbarClearance();
         const scaledH = bounds.height * k;
@@ -1652,17 +1769,20 @@
       }
 
       function getIndentedLeftTx(vw, bounds, scale) {
-        const centeredLeft = Math.max(8, Math.round((vw - bounds.width * scale) / 2));
+        const usableVw = Math.max(1, vw - 16);
+        const centeredLeft = Math.max(8, Math.round((usableVw - bounds.width * scale) / 2));
         return centeredLeft - bounds.minX * scale;
       }
 
       function computeIndentedLayout(hierarchyRoot, viewportWidth) {
         const isNarrow = viewportWidth < 768;
-        const marginX = isNarrow ? 12 : 24;
-        const desktopMaxW = 780;
-        const rightEdge = isNarrow
-          ? Math.max(260, viewportWidth - 12)
-          : Math.min(desktopMaxW, Math.max(440, viewportWidth - 28));
+        const marginX = isNarrow ? 10 : 18;
+        const scrollbarReserve = 16;
+        const availW = Math.max(180, viewportWidth - marginX * 2 - scrollbarReserve);
+        const colGap = 18;
+        const minColW = 300;
+        const maxColW = 420;
+        const maxSingleColW = 480;
         const padX = 12;
         const padY = 6;
         const stripeW = 4;
@@ -1711,12 +1831,17 @@
         }
 
         const roots = (hierarchyRoot && hierarchyRoot.children) || [];
-        const maxTreeDepth = roots.reduce((acc, r) => Math.max(acc, measureMaxVisibleDepth(r, 0)), 0);
-        const rawMinCardW = isNarrow ? 196 : 300;
-        const minCardW = Math.min(rawMinCardW, Math.max(120, rightEdge - marginX));
-        const availableIndentSpace = Math.max(40, rightEdge - marginX - minCardW);
-        const rawMaxStep = maxTreeDepth > 0 ? Math.floor(availableIndentSpace / maxTreeDepth) : 28;
-        const indentStep = Math.max(14, Math.min(isNarrow ? 22 : 34, rawMaxStep));
+        let numCols = 1;
+        if (activeGenDepthFilter === null && roots.length > 1) {
+          if (roots.length >= 3 && availW >= minColW * 3 + colGap * 2) {
+            numCols = 3;
+          } else if (roots.length >= 2 && availW >= minColW * 2 + colGap) {
+            numCols = 2;
+          }
+        }
+        const colW = numCols > 1
+          ? Math.min(maxColW, Math.floor((availW - colGap * (numCols - 1)) / numCols))
+          : (isNarrow ? availW : Math.min(maxSingleColW, availW));
 
         const cards = [];
         const links = [];
@@ -1724,15 +1849,11 @@
         const dividers = [];
         let cursorY = 14;
 
-        function layoutMemberSubtree(hNode, depth, parentSpineX) {
+        function layoutMemberSubtree(hNode, depth, parentSpineX, colBounds) {
           const rawNode = (hNode && hNode.data) || {};
-          const x = Math.max(marginX, Math.min(marginX + depth * indentStep, rightEdge - minCardW));
-          const w = Math.max(minCardW, rightEdge - x);
-          const profileReserveRight = 94;
-          const profileOnOwnRow = (w - innerLeft - profileReserveRight) < 130;
-          const contentW = profileOnOwnRow
-            ? Math.max(80, w - innerLeft - padX)
-            : Math.max(80, w - innerLeft - profileReserveRight);
+          const x = Math.max(colBounds.colLeft, Math.min(colBounds.colLeft + depth * colBounds.indentStep, colBounds.colRight - colBounds.minCardW));
+          const w = Math.max(colBounds.minCardW, colBounds.colRight - x);
+          const fullInnerW = Math.max(80, w - innerLeft - padX);
           const basePalette = getMemberGenPalette(rawNode);
           const badgeText = formatGenerationLabel(
             rawNode.generation,
@@ -1756,29 +1877,30 @@
           });
           const isCollapsed = Boolean(hasExpandableDescendants && !hNode.children && hNode._children && hNode._children.length > 0);
 
-          const topRightReserve = 10;
+          const topRightReserve = rawNode.memberId ? 88 : padX;
           const line1AvailW = Math.max(80, w - innerLeft - topRightReserve);
           const dateSpan = formatDateSpan(rawNode);
           const badgeW = Math.min(Math.max(46, Math.round(estimateChipTextPx(palette.label, 7.6) + 14)), Math.max(54, line1AvailW));
           const nameFontPx = w < 250 ? 11.2 : 12;
-          const estNameW = estimateChipTextPx(rawNode.name || "Unknown", nameFontPx);
+          const estNameW = estimateChipTextPx(rawNode.name || "Unknown", nameFontPx) * 1.07;
           const estMinDateW = dateSpan ? Math.min(54, estimateChipTextPx(dateSpan, 8.6) + 8) : 0;
           const headerInline = (estNameW + 8 + badgeW + estMinDateW) <= line1AvailW;
 
-          const wrapDiv = w < 260 ? 7.3 : 7.0;
           const nameLines = headerInline
             ? [rawNode.name || "Unknown"]
-            : wrapName(rawNode.name, Math.max(14, Math.floor(contentW / wrapDiv)), 2);
+            : wrapTextToWidths(rawNode.name, [line1AvailW, fullInnerW], nameFontPx, 2);
+          const unionsLabelW = Math.ceil(estimateChipTextPx("Unions:", 8)) + 5;
 
           const unionChipsRaw = allPartners.map((pn) => {
             const pData = pn.data || {};
             const uMeta = pData.unionMeta || getUnionDisplayMeta(pData.union, []);
             const yrText = uMeta.yearText ? ` (${uMeta.yearText})` : "";
             const statusLabel = `${uMeta.label}${yrText}`;
-            const rawLabel = `${pData.name || "Partner"} · ${statusLabel}`;
+            const pName = pData.name || "Partner";
+            const rawLabel = pName;
             return {
               memberId: pData.memberId,
-              name: pData.name || "Partner",
+              name: pName,
               statusLabel,
               isActive: Boolean(uMeta.isActive),
               isBridge: Boolean(pData.isBridge),
@@ -1788,18 +1910,22 @@
 
           const unionChips = [];
           let flowRow = 0;
-          let flowX = 0;
+          let flowX = unionsLabelW;
           unionChipsRaw.forEach((uc) => {
             const estTextW = estimateChipTextPx(uc.rawLabel, 8);
-            const chipW = Math.min(contentW, Math.max(54, Math.ceil(estTextW) + 24));
-            const maxChars = Math.max(10, Math.floor((chipW - 22) / 4.9));
+            const startXForRow = flowRow === 0 ? unionsLabelW : 0;
+            let availRowW = Math.max(52, fullInnerW - startXForRow);
+            let chipW = Math.min(availRowW, Math.max(52, Math.ceil(estTextW) + 22));
+            if (flowX > startXForRow && flowX + chipW > fullInnerW) {
+              flowRow += 1;
+              flowX = 0;
+              availRowW = fullInnerW;
+              chipW = Math.min(availRowW, Math.max(52, Math.ceil(estTextW) + 22));
+            }
+            const maxChars = Math.max(10, Math.floor((chipW - 20) / 4.8));
             const textLabel = uc.rawLabel.length > maxChars
               ? `${uc.rawLabel.slice(0, Math.max(6, maxChars - 1))}…`
               : uc.rawLabel;
-            if (flowX > 0 && flowX + chipW > contentW) {
-              flowRow += 1;
-              flowX = 0;
-            }
             unionChips.push({
               ...uc,
               chipW,
@@ -1807,7 +1933,7 @@
               rowIdx: flowRow,
               textLabel,
             });
-            flowX += chipW + 6;
+            flowX += chipW + 5;
           });
           const chipRows = unionChips.length > 0
             ? unionChips.reduce((acc, u) => Math.max(acc, u.rowIdx + 1), 0)
@@ -1817,7 +1943,7 @@
           const pInfo = rawNode.parentsInfo || {};
           const pBits = [pInfo.father, pInfo.mother].filter(Boolean);
           if (pBits.length > 0) {
-            const maxChars = Math.max(18, Math.floor(contentW / 4.9));
+            const maxChars = Math.max(18, Math.floor(fullInnerW / 4.9));
             const combined = pBits.join(" · ");
             if (pBits.length === 1 || (w >= 430 && combined.length <= maxChars)) {
               parentsLines.push(combined.length > maxChars ? `${combined.slice(0, maxChars - 1)}…` : combined);
@@ -1828,19 +1954,30 @@
             }
           }
 
-          const nameLh = 14;
+          const nameLh = 15;
           const parentLh = 12;
           const chipRowH = 21;
 
-          let h = headerInline ? 26 : (16 + nameLines.length * nameLh + 22);
+          const childCount = rawNode.memberId ? (childrenMap.get(rawNode.memberId) || []).length : 0;
+          const childBadgeText = childCount > 0 ? `${childCount} ${childCount === 1 ? "child" : "children"}` : null;
+          const childBadgeW = childBadgeText ? Math.max(46, Math.ceil(estimateChipTextPx(childBadgeText, 7.6)) + 14) : 0;
+
+          let h = headerInline ? 26 : (16 + nameLines.length * nameLh + 10);
           if (rawNode.isBridge && rawNode.bridgeNote) h += 13;
           if (parentsLines.length > 0) h += parentsLines.length * parentLh + 2;
-          if (chipRows > 0) h += 4 + chipRows * chipRowH;
-          if (profileOnOwnRow && (parentsLines.length > 0 || chipRows > 0 || (rawNode.isBridge && rawNode.bridgeNote))) {
-            h += 26;
+          if (chipRows > 0) h += 2 + chipRows * chipRowH;
+          if (childCount > 0) {
+            if (chipRows > 0) {
+              const lastRowEndX = unionChips
+                .filter((uc) => uc.rowIdx === chipRows - 1)
+                .reduce((acc, uc) => Math.max(acc, (uc.chipXOffset || 0) + (uc.chipW || 0)), 0);
+              if (lastRowEndX > fullInnerW - childBadgeW - 6) h += 18;
+            } else if (parentsLines.length > 0) {
+              if (estimateChipTextPx(parentsLines[parentsLines.length - 1], 8.2) > fullInnerW - childBadgeW - 6) h += 16;
+            }
           }
-          h += 7;
-          h = Math.max(54, h);
+          h += 6;
+          h = Math.max(childCount > 0 ? 46 : 34, h);
 
           const cardY = cursorY;
           const elbowY = cardY + (headerInline ? 15 : 22);
@@ -1864,12 +2001,15 @@
             badgeW,
             headerInline,
             topRightReserve,
-            profileReserveRight,
-            profileOnOwnRow,
+            fullInnerW,
+            unionsLabelW,
             nameLines,
             dateSpan,
             parentsLines,
             unionChips,
+            childCount,
+            childBadgeText,
+            childBadgeW,
             hasToggle: hasExpandableDescendants,
             isCollapsed,
           };
@@ -1889,7 +2029,7 @@
           cursorY += h + rowGapY;
 
           if (!isCollapsed && expandedChildren.length > 0) {
-            const maxSafeOffset = Math.max(6, indentStep - 4);
+            const maxSafeOffset = Math.max(6, colBounds.indentStep - 4);
             const childSpineX = x + Math.min(spineOffsetX, maxSafeOffset);
             const spineStartY = cardY + h;
             let lastConnY = null;
@@ -1926,15 +2066,16 @@
                   id: `div_${ug.key}`,
                   x: divX,
                   y: divY,
-                  w: Math.max(120, rightEdge - divX),
+                  w: Math.max(120, colBounds.colRight - divX),
                   h: 18,
                   text: ug.label,
                   isActive: ug.isActive,
+                  palette,
                 });
                 cursorY += 22;
               }
               ug.kids.forEach((kid) => {
-                const kidElbowY = layoutMemberSubtree(kid, depth + 1, childSpineX);
+                const kidElbowY = layoutMemberSubtree(kid, depth + 1, childSpineX, colBounds);
                 lastConnY = kidElbowY;
               });
             });
@@ -1987,7 +2128,13 @@
             })
             .sort((a, b) => formatMemberDisplayName(a).localeCompare(formatMemberDisplayName(b)));
 
-          const bannerW = rightEdge - marginX;
+          const genColBounds = {
+            colLeft: marginX,
+            colRight: marginX + colW,
+            minCardW: Math.min(230, Math.max(140, colW)),
+            indentStep: 20,
+          };
+          const bannerW = colW;
           const bannerH = 38;
           const genLabel = activeGenDepthFilter >= 7
             ? "7TH+ GENERATION"
@@ -2005,7 +2152,7 @@
           cursorY += bannerH + 10;
 
           genMembers.forEach((m) => {
-            const mUnions = unionsByMember.get(Number(m.id)) || [];
+            const mUnions = sortMemberUnions(unionsByMember.get(Number(m.id)) || [], Number(m.id));
             const partnerNodes = mUnions.map((u, idx) => {
               const otherId = Number(u.partner1_id) === Number(m.id) ? Number(u.partner2_id) : Number(u.partner1_id);
               const partner = otherId ? memberMap.get(otherId) : null;
@@ -2039,34 +2186,65 @@
               children: partnerNodes,
               _children: null,
             };
-            layoutMemberSubtree(synthNode, 0, null);
+            layoutMemberSubtree(synthNode, 0, null, genColBounds);
           });
         } else {
+          const colCursors = Array.from({ length: numCols }, () => 14);
           roots.forEach((brNode, bIdx) => {
-            if (bIdx > 0) cursorY += branchGapY;
+            let colIdx = bIdx;
+            if (colIdx >= numCols) {
+              colIdx = 0;
+              for (let c = 1; c < numCols; c++) {
+                if (colCursors[c] < colCursors[colIdx]) colIdx = c;
+              }
+            }
+            if (colCursors[colIdx] > 14) colCursors[colIdx] += branchGapY;
+            cursorY = colCursors[colIdx];
+
+            const colLeft = marginX + colIdx * (colW + colGap);
+            const colRight = colLeft + colW;
+            const branchDepth = measureMaxVisibleDepth(brNode, 0);
+            const colMinCardW = Math.min(
+              colW,
+              isNarrow ? Math.min(180, colW) : Math.min(220, Math.max(150, colW - 44))
+            );
+            const colAvailIndent = Math.max(28, colW - colMinCardW);
+            const colIndentStep = Math.max(12, Math.min(isNarrow ? 20 : 24, branchDepth > 0 ? Math.floor(colAvailIndent / branchDepth) : 22));
+
             const m = (brNode.data && brNode.data.data) || {};
             const fullName = `${m.first_name || ""} ${m.last_name || ""}`.trim().toUpperCase();
-            const shortTitle = fullName.length > 26 ? fullName.slice(0, 25) + "…" : fullName;
             const bYr = getYearFromDate(m.birth_date, m.birth_year);
             const dYr = m.is_living === 0 ? (getYearFromDate(m.death_date, m.death_year) || "?") : null;
             const years = bYr ? (dYr ? `${bYr} – ${dYr}` : `b. ${bYr}`) : (dYr ? `d. ${dYr}` : "");
             const genLabel = formatGenerationLabel(m.generation, m.gender, false);
             const descCount = countBranchDescendants(brNode);
-            const bannerW = rightEdge - marginX;
+            const bannerW = colW;
             const bannerH = 38;
+            const bannerTextAvail = colW - (colW >= 260 ? 114 : 28);
+            const maxTitleChars = Math.max(14, Math.floor(bannerTextAvail / (colW < 320 ? 6.4 : 7.2)));
+            const shortTitle = fullName.length > maxTitleChars ? fullName.slice(0, maxTitleChars - 1) + "…" : fullName;
+            const rawSubtitle = years ? `${genLabel} (${years})` : genLabel;
+            const maxSubChars = Math.max(14, Math.floor(bannerTextAvail / 5.4));
+            const safeSubtitle = rawSubtitle.length > maxSubChars ? rawSubtitle.slice(0, maxSubChars - 1) + "…" : rawSubtitle;
 
             headers.push({
               id: `branch_banner_${brNode.data.memberId}`,
-              x: marginX,
+              x: colLeft,
               y: cursorY,
               w: bannerW,
               h: bannerH,
               title: shortTitle,
-              subtitle: years ? `${genLabel} (${years})` : genLabel,
+              subtitle: safeSubtitle,
               countText: `${descCount} members`,
             });
             cursorY += bannerH + 10;
-            layoutMemberSubtree(brNode, 0, null);
+            layoutMemberSubtree(brNode, 0, null, {
+              colLeft,
+              colRight,
+              minCardW: colMinCardW,
+              indentStep: colIndentStep,
+            });
+            colCursors[colIdx] = cursorY;
           });
         }
 
@@ -2107,8 +2285,8 @@
 
       function renderCardBioButton(parentG, cx, cy, memberId) {
         if (!memberId) return;
-        const pw = 78;
-        const ph = 22;
+        const pw = 74;
+        const ph = 18;
         const activateBio = (event) => {
           event.stopPropagation();
           selectMember(memberId);
@@ -2141,16 +2319,16 @@
           .attr("y", -ph / 2)
           .attr("width", pw)
           .attr("height", ph)
-          .attr("rx", 6)
+          .attr("rx", 5)
           .attr("fill", "#f8fafc")
           .attr("stroke", "#94a3b8")
           .attr("stroke-width", 1.2);
         bioG.append("text")
           .attr("class", "indented-bio-text")
           .attr("x", 0)
-          .attr("y", 3.5)
+          .attr("y", 3.1)
           .attr("text-anchor", "middle")
-          .attr("font-size", "9.5px")
+          .attr("font-size", "9px")
           .attr("font-weight", "700")
           .attr("fill", "#475569")
           .text("View Profile");
@@ -2177,21 +2355,24 @@
             .attr("class", "indented-union-divider")
             .attr("transform", `translate(${div.x}, ${div.y})`);
           const pw = Math.min(div.w, Math.max(120, div.text.length * 5.2 + 22));
+          const divBg = (div.palette && div.palette.bg) || "#f1f5f9";
+          const divColor = (div.palette && div.palette.color) || "#475569";
           dg.append("rect")
             .attr("x", 0)
             .attr("y", 0)
             .attr("width", pw)
             .attr("height", div.h)
-            .attr("rx", 9)
-            .attr("fill", div.isActive ? "#ecfdf5" : "#f1f5f9")
-            .attr("stroke", div.isActive ? "#a7f3d0" : "#cbd5e1")
+            .attr("rx", 4)
+            .attr("fill", divBg)
+            .attr("stroke", divColor)
+            .attr("stroke-opacity", 0.35)
             .attr("stroke-width", 1);
           dg.append("text")
             .attr("x", 10)
             .attr("y", 12)
             .attr("font-size", "8.4px")
             .attr("font-weight", "700")
-            .attr("fill", div.isActive ? "#047857" : "#475569")
+            .attr("fill", divColor)
             .text(div.text.slice(0, Math.floor((pw - 14) / 4.8)));
         });
 
@@ -2230,7 +2411,7 @@
               .attr("y", 10)
               .attr("width", badgeW)
               .attr("height", 18)
-              .attr("rx", 9)
+              .attr("rx", 4)
               .attr("fill", "#1e293b")
               .attr("stroke", "#334155")
               .attr("stroke-width", 1);
@@ -2385,7 +2566,7 @@
               .text(c.palette.label);
 
             const dateX = c.innerLeft + badgeW + 7;
-            const dateMaxW = c.w - (c.profileOnOwnRow ? c.padX : (c.profileReserveRight || 94)) - dateX - 4;
+            const dateMaxW = c.w - c.padX - dateX - 4;
             if (c.dateSpan && dateMaxW >= 36) {
               const maxDateChars = Math.floor(dateMaxW / 5.1);
               const dateStr = c.dateSpan.length > maxDateChars
@@ -2402,7 +2583,7 @@
             yOffset = badgeY + 24;
           }
 
-          if (cardMid) renderCardBioButton(cg, c.w - 47, c.h - 18, cardMid);
+          if (cardMid) renderCardBioButton(cg, c.w - 45, 14, cardMid);
 
           if (c.rawNode.isBridge && c.rawNode.bridgeNote) {
             cg.append("text")
@@ -2430,10 +2611,15 @@
           }
 
           if (c.unionChips && c.unionChips.length > 0) {
-            const innerMaxW = c.profileOnOwnRow
-              ? Math.max(80, c.w - c.innerLeft - c.padX)
-              : Math.max(80, c.w - c.innerLeft - (c.profileReserveRight || 94));
+            const innerMaxW = c.fullInnerW || Math.max(80, c.w - c.innerLeft - c.padX);
             const chipStartY = yOffset - 3;
+            cg.append("text")
+              .attr("x", c.innerLeft)
+              .attr("y", chipStartY + 12)
+              .attr("font-size", "8px")
+              .attr("font-weight", "700")
+              .attr("fill", c.palette.color)
+              .text("Unions:");
             const chipNodes = [];
             c.unionChips.forEach((uc) => {
               const chipX = c.innerLeft + (uc.chipXOffset || 0);
@@ -2469,23 +2655,24 @@
                 .attr("width", initW)
                 .attr("height", 18)
                 .attr("rx", 4)
-                .attr("fill", uc.isActive ? "#ecfdf5" : "#f1f5f9")
-                .attr("stroke", uc.isActive ? "#a7f3d0" : "#cbd5e1")
+                .attr("fill", c.palette.bg)
+                .attr("stroke", c.palette.color)
+                .attr("stroke-opacity", 0.35)
                 .attr("stroke-width", 1);
 
               pch.append("circle")
                 .attr("cx", 9)
                 .attr("cy", 9)
                 .attr("r", 2.5)
-                .attr("fill", uc.isActive ? "#059669" : "#64748b");
+                .attr("fill", c.palette.color);
 
               const txtEl = pch.append("text")
                 .attr("x", 15)
                 .attr("y", 12)
                 .attr("font-size", "8px")
                 .attr("font-weight", "600")
-                .attr("fill", uc.isActive ? "#047857" : "#475569")
-                .text(uc.textLabel || `${uc.name} · ${uc.statusLabel}`);
+                .attr("fill", c.palette.color)
+                .text(uc.textLabel || uc.name);
 
               chipNodes.push({ pch, rectEl, txtEl, uc, chipY, initW });
             });
@@ -2496,8 +2683,8 @@
               if (!rowsMap.has(rIdx)) rowsMap.set(rIdx, []);
               rowsMap.get(rIdx).push(cn);
             });
-            rowsMap.forEach((rowList) => {
-              let flowCursorX = c.innerLeft;
+            rowsMap.forEach((rowList, rIdx) => {
+              let flowCursorX = c.innerLeft + (rIdx === 0 ? (c.unionsLabelW || 0) : 0);
               rowList.forEach((cn) => {
                 const tNode = cn.txtEl && cn.txtEl.node ? cn.txtEl.node() : null;
                 let measuredW = cn.initW;
@@ -2505,7 +2692,7 @@
                   try {
                     const glyphLen = tNode.getComputedTextLength();
                     if (Number.isFinite(glyphLen) && glyphLen > 0) {
-                      measuredW = Math.min(innerMaxW, Math.max(52, Math.ceil(glyphLen) + 23));
+                      measuredW = Math.min(innerMaxW, Math.max(52, Math.ceil(glyphLen) + 21));
                     }
                   } catch (_e) { }
                 }
@@ -2514,9 +2701,31 @@
                 }
                 cn.rectEl.attr("width", measuredW);
                 cn.pch.attr("transform", `translate(${flowCursorX}, ${cn.chipY})`);
-                flowCursorX += measuredW + 6;
+                flowCursorX += measuredW + 5;
               });
             });
+          }
+
+          if (c.childCount > 0 && c.childBadgeText) {
+            const cbG = cg.append("g")
+              .attr("class", "indented-children-badge")
+              .attr("transform", `translate(${c.w - 8 - c.childBadgeW}, ${c.h - 21})`)
+              .attr("pointer-events", "none");
+            cbG.append("rect")
+              .attr("width", c.childBadgeW)
+              .attr("height", 16)
+              .attr("rx", 4)
+              .attr("fill", "#f1f5f9")
+              .attr("stroke", "#cbd5e1")
+              .attr("stroke-width", 1);
+            cbG.append("text")
+              .attr("x", c.childBadgeW / 2)
+              .attr("y", 11)
+              .attr("text-anchor", "middle")
+              .attr("font-size", "7.6px")
+              .attr("font-weight", "700")
+              .attr("fill", "#334155")
+              .text(c.childBadgeText);
           }
         });
 
@@ -2646,10 +2855,8 @@
             const uMeta = d.data.unionMeta || getUnionDisplayMeta(d.data.union, []);
             const rawBadge = uMeta.badgeText || uMeta.label || 'Partner';
             const cardBadge = rawBadge.length <= 21 ? rawBadge : uMeta.label;
-            if (uMeta.isActive) {
-              return { color: '#047857', label: cardBadge, bg: '#ecfdf5' };
-            }
-            return { color: '#475569', label: cardBadge, bg: '#f1f5f9' };
+            const genPal = getMemberGenPalette(d.data);
+            return { color: genPal.color, label: cardBadge, bg: genPal.bg };
           }
           const gen = d.data.generation;
           const label = formatGenerationLabel(gen, d.data.data?.gender, false);
@@ -2826,6 +3033,31 @@
 
             currY += subLh;
           });
+
+          const childCount = m.memberId ? (childrenMap.get(m.memberId) || []).length : 0;
+          if (childCount > 0) {
+            const label = `${childCount} ${childCount === 1 ? "child" : "children"}`;
+            const bw = Math.min(58, Math.max(38, Math.ceil(estimateChipTextPx(label, 7.2)) + 10));
+            const cbG = gNode.append("g")
+              .attr("class", "card-children-badge")
+              .attr("transform", `translate(${CARD_WIDTH / 2 - 5 - bw}, ${CARD_HEIGHT / 2 - 18})`)
+              .attr("pointer-events", "none");
+            cbG.append("rect")
+              .attr("width", bw)
+              .attr("height", 13)
+              .attr("rx", 4)
+              .attr("fill", "#f1f5f9")
+              .attr("stroke", "#cbd5e1")
+              .attr("stroke-width", 1);
+            cbG.append("text")
+              .attr("x", bw / 2)
+              .attr("y", 9.2)
+              .attr("text-anchor", "middle")
+              .attr("font-size", "7.2px")
+              .attr("font-weight", "700")
+              .attr("fill", "#334155")
+              .text(label);
+          }
         });
 
         // d) Expand / Collapse Pill Badge Group (at bottom edge of card)
@@ -2878,6 +3110,9 @@
           .classed("is-non-navigable", d => !d.data || !d.data.memberId)
           .classed("selected", d => Boolean(selectedMemberId && d.data && d.data.memberId === selectedMemberId));
 
+        nodeUpdate.select(".card-children-badge")
+          .style("display", d => (d._children && d._children.length > 0) ? "none" : null);
+
         // Update Expand/Collapse pill badge appearance only when state/label changes
         nodeUpdate.each(function (d) {
           const el = d3.select(this).select("g.expand-pill-g");
@@ -2912,17 +3147,17 @@
               pillW = 94;
               pillH = 38;
               pillY = -19;
-              pillRx = 10;
+              pillRx = 5;
             } else if (numLines === 2) {
               pillW = 88;
               pillH = 30;
               pillY = -15;
-              pillRx = 10;
+              pillRx = 5;
             } else {
               pillW = pillLines[0].length > 9 ? 84 : 74;
               pillH = 24;
               pillY = -12;
-              pillRx = 12;
+              pillRx = 5;
             }
 
             el.select("rect.pill-hitbox")
@@ -3009,7 +3244,7 @@
               .attr("y", -11)
               .attr("width", 28)
               .attr("height", 22)
-              .attr("rx", 11)
+              .attr("rx", 5)
               .attr("fill", "#f8fafc")
               .attr("stroke", "#94a3b8")
               .attr("stroke-width", 1.2);
@@ -3375,24 +3610,44 @@
       }
 
       let resizeRaf = null;
-      window.addEventListener("resize", () => {
+      let lastObservedContainerW = container ? container.clientWidth : 0;
+      function handleIndentedResize() {
         if (activeViewMode !== "indented" || !root) return;
         if (resizeRaf) cancelAnimationFrame(resizeRaf);
         resizeRaf = requestAnimationFrame(() => {
           resizeRaf = null;
+          lastObservedContainerW = container ? container.clientWidth : 0;
           update(root, null, true);
           const vw = container.clientWidth || window.innerWidth || 800;
           const vh = container.clientHeight || window.innerHeight || 600;
           if (indentedResult) {
             const { bounds } = indentedResult;
             const k = currentZoomTransform.k || 1;
-            const tx = bounds.width * k <= vw - 16 ? getIndentedLeftTx(vw, bounds, k) : currentZoomTransform.x;
+            const usableVw = Math.max(1, vw - 16);
+            let tx;
+            if (bounds.width * k <= usableVw - 12) {
+              tx = getIndentedLeftTx(vw, bounds, k);
+            } else {
+              const minX = usableVw - 8 - bounds.maxX * k;
+              const maxX = 8 - bounds.minX * k;
+              tx = Math.max(minX, Math.min(maxX, currentZoomTransform.x));
+            }
             const { minY, maxY } = getIndentedYBounds(bounds, k, vh);
             const ty = Math.max(minY, Math.min(maxY, currentZoomTransform.y));
             svg.call(zoom.transform, d3.zoomIdentity.translate(tx, ty).scale(k));
           }
         });
-      });
+      }
+      window.addEventListener("resize", handleIndentedResize);
+      if (typeof ResizeObserver === "function" && container) {
+        const containerRo = new ResizeObserver(() => {
+          const nextW = container.clientWidth || 0;
+          if (nextW > 0 && nextW !== lastObservedContainerW) {
+            handleIndentedResize();
+          }
+        });
+        containerRo.observe(container);
+      }
 
       svg.on("click", () => {
         closeDrawer();
