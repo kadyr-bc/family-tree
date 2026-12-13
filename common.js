@@ -630,6 +630,7 @@
         media: [],
         stories: [],
         story_mentions: [],
+        unsorted_photos: [],
       };
     }
 
@@ -653,6 +654,7 @@
       media: loaded.media || [],
       stories: loaded.stories || [],
       story_mentions: loaded.story_mentions || [],
+      unsorted_photos: Array.isArray(loaded.unsorted_photos) ? loaded.unsorted_photos : [],
     };
   }
 

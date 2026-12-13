@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photos | Brito Fernandez Family Book</title>
+  <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
+  <link rel="stylesheet" href="style.css?v=20261213">
+  <script src="common.js?v=20261213"></script>
+</head>
+
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="site-header">
+    <div class="header-container">
+      <a href="index.html" class="brand">
+        <div class="brand-icon">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Book logo" class="brand-logo">
+        </div>
+        <span>Brito Fernandez Family Book</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="5" r="3"></circle>
+            <circle cx="5" cy="19" r="3"></circle>
+            <circle cx="19" cy="19" r="3"></circle>
+            <path d="M12 8v4M5 16l5-4M19 16l-5-4"></path>
+          </svg>
+          Family Tree
+        </a>
+        <a href="directory.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <circle cx="9" cy="10" r="2"></circle>
+            <path d="M15 8h2M15 12h2M7 16h10"></path>
+          </svg>
+          Directory
+        </a>
+        <a href="birthdates.html" class="nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          Birthdays
+        </a>
+        <a href="photos.html" class="nav-link active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          Photos
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Photos Page -->
+  <main class="page-shell">
+
+    <!-- Top Docked Toolbar -->
+    <section class="page-toolbar" aria-label="Photo filters">
+      <div class="page-toolbar-row">
+        <div class="ui-search-wrap">
+          <svg class="ui-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="photo-search" class="ui-search-input" placeholder="Search photos..." autocomplete="off" aria-label="Search uncategorized photos" />
+          <button type="button" id="photo-search-clear" class="photos-search-clear" aria-label="Clear search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <select id="photo-sort" class="ui-select" aria-label="Sort photos">
+          <option value="az">Name (A–Z)</option>
+          <option value="za">Name (Z–A)</option>
+        </select>
+
+        <span class="ui-badge">Uncategorized</span>
+        <span id="photo-count" class="photos-toolbar-meta" aria-live="polite">Loading...</span>
+      </div>
+    </section>
+
+    <!-- Photo Grid & Status -->
+    <section class="page-content">
+      <div id="photos-grid" class="photos-grid" hidden></div>
+      <div id="photos-status" class="ui-card photos-empty">
+        <p class="photos-empty-title">Loading photos...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Photo Lightbox Dialog -->
+  <div id="photo-lightbox" class="photo-lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="photo-lightbox-bar">
+      <div class="photo-lightbox-info">
+        <span id="lightbox-title" class="photo-lightbox-title"></span>
+        <span id="lightbox-counter" class="photo-lightbox-counter"></span>
+      </div>
+      <div class="photo-lightbox-actions">
+        <a id="lightbox-open-raw" class="photo-lightbox-action" href="#" target="_blank" rel="noopener noreferrer">Open original</a>
+        <button type="button" id="lightbox-close" class="photo-lightbox-action" aria-label="Close photo viewer">Close</button>
+      </div>
+    </div>
+
+    <div id="lightbox-stage" class="photo-lightbox-stage">
+      <button type="button" id="lightbox-prev" class="photo-lightbox-nav photo-lightbox-nav-prev" aria-label="Previous photo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <img id="lightbox-img" class="photo-lightbox-img" src="" alt="" />
+
+      <div id="lightbox-error" class="photo-lightbox-error" hidden>
+        <span>Unable to load this image.</span>
+      </div>
+
+      <button type="button" id="lightbox-next" class="photo-lightbox-nav photo-lightbox-nav-next" aria-label="Next photo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const {
+        escapeHtml,
+        normalizeSearchText,
+        loadFamilyData,
+        initHeaderHeightObserver,
+        syncLocalAdminNavLink,
+      } = window.FamilyRegistry;
+
+      const gridEl = document.getElementById("photos-grid");
+      const statusEl = document.getElementById("photos-status");
+      const countEl = document.getElementById("photo-count");
+      const searchInput = document.getElementById("photo-search");
+      const searchClearBtn = document.getElementById("photo-search-clear");
+      const sortSelect = document.getElementById("photo-sort");
+
+      const lightboxEl = document.getElementById("photo-lightbox");
+      const lightboxTitleEl = document.getElementById("lightbox-title");
+      const lightboxCounterEl = document.getElementById("lightbox-counter");
+      const lightboxOpenRawEl = document.getElementById("lightbox-open-raw");
+      const lightboxCloseBtn = document.getElementById("lightbox-close");
+      const lightboxStageEl = document.getElementById("lightbox-stage");
+      const lightboxPrevBtn = document.getElementById("lightbox-prev");
+      const lightboxNextBtn = document.getElementById("lightbox-next");
+      const lightboxImgEl = document.getElementById("lightbox-img");
+      const lightboxErrorEl = document.getElementById("lightbox-error");
+
+      let allPhotos = [];
+      let filteredPhotos = [];
+      let activeIndex = -1;
+      let lastTriggerEl = null;
+      let touchStartX = null;
+      let touchStartY = null;
+
+      function setStatus(title, subtitleHtml) {
+        statusEl.hidden = false;
+        gridEl.hidden = true;
+        gridEl.innerHTML = "";
+        statusEl.innerHTML =
+          `<p class="photos-empty-title">${escapeHtml(title)}</p>` +
+          (subtitleHtml ? `<p class="photos-empty-sub">${subtitleHtml}</p>` : "");
+      }
+
+      function updateCountLabel() {
+        if (!allPhotos.length) {
+          countEl.textContent = "0 photos";
+          return;
+        }
+        if (filteredPhotos.length === allPhotos.length) {
+          countEl.textContent = `${allPhotos.length} ${allPhotos.length === 1 ? "photo" : "photos"}`;
+        } else {
+          countEl.textContent = `${filteredPhotos.length} of ${allPhotos.length} photos`;
+        }
+      }
+
+      function applyFilterAndSort() {
+        const query = normalizeSearchText(searchInput.value);
+        searchClearBtn.classList.toggle("visible", searchInput.value.length > 0);
+
+        filteredPhotos = allPhotos.filter((photo) => {
+          if (!query) return true;
+          const haystack = normalizeSearchText(`${photo.title || ""} ${photo.filename || ""}`);
+          return haystack.includes(query);
+        });
+
+        const sortMode = sortSelect.value;
+        filteredPhotos.sort((a, b) => {
+          const cmp = String(a.filename || a.title || "").localeCompare(
+            String(b.filename || b.title || ""),
+            undefined,
+            { sensitivity: "base", numeric: true }
+          );
+          return sortMode === "za" ? -cmp : cmp;
+        });
+
+        updateCountLabel();
+        renderGrid();
+      }
+
+      function renderGrid() {
+        if (!allPhotos.length) {
+          setStatus(
+            "No uncategorized photos yet",
+            "Add image files to <code>res/photos/unsorted/</code> and rebuild site data to view them here."
+          );
+          return;
+        }
+
+        if (!filteredPhotos.length) {
+          setStatus("No matching photos", "Try clearing or adjusting your search query.");
+          return;
+        }
+
+        statusEl.hidden = true;
+        gridEl.hidden = false;
+        gridEl.innerHTML = filteredPhotos
+          .map((photo, idx) => {
+            const title = photo.title || photo.filename || "Photo";
+            const url = photo.url || "";
+            return `
+              <button type="button" class="photo-card" data-photo-idx="${idx}" aria-label="Open ${escapeHtml(title)}">
+                <div class="photo-thumb-wrap">
+                  <img class="photo-thumb" src="${escapeHtml(url)}" alt="${escapeHtml(title)}" loading="lazy" />
+                  <div class="photo-thumb-fallback" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                      <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                      <polyline points="21 15 16 10 5 21"></polyline>
+                    </svg>
+                    <span>Preview unavailable</span>
+                  </div>
+                </div>
+                <span class="photo-card-caption">${escapeHtml(title)}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        gridEl.querySelectorAll(".photo-thumb").forEach((img) => {
+          img.addEventListener("error", () => {
+            const wrap = img.closest(".photo-thumb-wrap");
+            if (wrap) wrap.classList.add("is-broken");
+          });
+        });
+      }
+
+      function showLightboxPhoto(index) {
+        if (!filteredPhotos.length) return;
+        const count = filteredPhotos.length;
+        activeIndex = ((index % count) + count) % count;
+        const photo = filteredPhotos[activeIndex];
+        const title = photo.title || photo.filename || "Photo";
+        const url = photo.url || "";
+
+        lightboxTitleEl.textContent = title;
+        lightboxCounterEl.textContent = `${activeIndex + 1} / ${count}`;
+        lightboxOpenRawEl.href = url;
+
+        lightboxErrorEl.hidden = true;
+        lightboxImgEl.hidden = false;
+        lightboxImgEl.alt = title;
+        lightboxImgEl.src = url;
+
+        const hasMultiple = count > 1;
+        lightboxPrevBtn.hidden = !hasMultiple;
+        lightboxNextBtn.hidden = !hasMultiple;
+        lightboxPrevBtn.disabled = !hasMultiple;
+        lightboxNextBtn.disabled = !hasMultiple;
+      }
+
+      function openLightbox(index, triggerEl) {
+        if (!filteredPhotos.length) return;
+        lastTriggerEl = triggerEl || document.activeElement;
+        lightboxEl.hidden = false;
+        document.body.style.overflow = "hidden";
+        showLightboxPhoto(index);
+        lightboxCloseBtn.focus();
+      }
+
+      function closeLightbox() {
+        if (lightboxEl.hidden) return;
+        lightboxEl.hidden = true;
+        document.body.style.overflow = "";
+        lightboxImgEl.removeAttribute("src");
+        activeIndex = -1;
+        if (lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+          lastTriggerEl.focus();
+        }
+        lastTriggerEl = null;
+      }
+
+      function stepLightbox(delta) {
+        if (lightboxEl.hidden || filteredPhotos.length <= 1) return;
+        showLightboxPhoto(activeIndex + delta);
+      }
+
+      gridEl.addEventListener("click", (e) => {
+        const card = e.target.closest(".photo-card[data-photo-idx]");
+        if (!card) return;
+        const idx = Number(card.getAttribute("data-photo-idx"));
+        if (!Number.isNaN(idx)) {
+          openLightbox(idx, card);
+        }
+      });
+
+      lightboxImgEl.addEventListener("error", () => {
+        if (lightboxEl.hidden) return;
+        lightboxImgEl.hidden = true;
+        lightboxErrorEl.hidden = false;
+      });
+
+      lightboxPrevBtn.addEventListener("click", () => stepLightbox(-1));
+      lightboxNextBtn.addEventListener("click", () => stepLightbox(1));
+      lightboxCloseBtn.addEventListener("click", closeLightbox);
+
+      lightboxStageEl.addEventListener("click", (e) => {
+        if (e.target === lightboxStageEl) {
+          closeLightbox();
+        }
+      });
+
+      lightboxStageEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      lightboxStageEl.addEventListener("touchend", (e) => {
+        if (touchStartX === null || touchStartY === null || e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy)) {
+          stepLightbox(dx > 0 ? -1 : 1);
+        }
+      }, { passive: true });
+
+      document.addEventListener("keydown", (e) => {
+        if (lightboxEl.hidden) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeLightbox();
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepLightbox(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepLightbox(1);
+        }
+      });
+
+      searchInput.addEventListener("input", applyFilterAndSort);
+      searchClearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        applyFilterAndSort();
+        searchInput.focus();
+      });
+      sortSelect.addEventListener("change", applyFilterAndSort);
+
+      initHeaderHeightObserver();
+
+      loadFamilyData()
+        .then((data) => {
+          const mode = (data.meta && data.meta.mode) || "public";
+          syncLocalAdminNavLink(mode);
+          allPhotos = Array.isArray(data.unsorted_photos) ? data.unsorted_photos.slice() : [];
+          applyFilterAndSort();
+        })
+        .catch((err) => {
+          countEl.textContent = "Unavailable";
+          setStatus("Unable to load photos", escapeHtml(err && err.message ? err.message : "Failed to load site data."));
+        });
+    })();
+  </script>
+</body>
+
+</html>
