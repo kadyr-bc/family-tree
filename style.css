@@ -758,6 +758,45 @@ textarea:focus-visible,
   z-index: 10;
 }
 
+.drawer-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.22rem 0.45rem 0.22rem 0.3rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background-color: var(--slate-50);
+  color: var(--slate-700);
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.drawer-back-btn:hover {
+  background-color: var(--slate-100);
+  border-color: var(--border-strong);
+  color: var(--slate-900);
+}
+
+.drawer-back-btn svg {
+  flex-shrink: 0;
+}
+
+.drawer-back-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer-back-btn[hidden] {
+  display: none;
+}
+
 .drawer-title {
   font-size: 0.88rem;
   font-weight: 600;
@@ -769,6 +808,7 @@ textarea:focus-visible,
 }
 
 .drawer-close {
+  margin-left: auto;
   background: transparent;
   border: none;
   width: 26px;
@@ -1946,6 +1986,45 @@ textarea:focus-visible,
     font-size: 0.68rem;
     line-height: 1.2;
     min-height: 0;
+  }
+
+  .tree-page:not(.view-classic) {
+    height: auto;
+    min-height: calc(100vh - var(--actual-header-height, var(--header-height)));
+    min-height: calc(100dvh - var(--actual-header-height, var(--header-height)));
+    overflow: visible;
+  }
+
+  .tree-page:not(.view-classic) .tree-workspace {
+    flex: none;
+    display: block;
+    overflow: visible;
+  }
+
+  .tree-page:not(.view-classic) .tree-stage {
+    flex: none;
+    height: auto;
+  }
+
+  .tree-page:not(.view-classic) .tree-canvas-container {
+    flex: none;
+    min-height: calc(100vh - var(--actual-header-height, var(--header-height)) - 96px);
+    min-height: calc(100dvh - var(--actual-header-height, var(--header-height)) - 96px);
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .tree-page:not(.view-classic) .tree-canvas-container:active {
+    cursor: default;
+  }
+
+  .tree-page:not(.view-classic) .tree-canvas-container svg {
+    height: auto;
+    touch-action: auto;
+  }
+
+  .tree-page:not(.view-classic) .indented-scrollbar {
+    display: none;
   }
 
   .zoom-controls {

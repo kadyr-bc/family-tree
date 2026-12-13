@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Family Tree | Brito Fernandez Family Book</title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
-  <link rel="stylesheet" href="style.css?v=20261213">
+  <link rel="stylesheet" href="style.css?v=20261213d">
   <!-- Local D3.js v7 (loads instantly with no external network hang) -->
   <script src="d3.min.js"></script>
-  <script src="common.js?v=20261213"></script>
+  <script src="common.js?v=20261213d"></script>
 </head>
 
 <body>
@@ -164,30 +164,6 @@
             aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
             <div id="indented-scrollbar-thumb" class="indented-scrollbar-thumb"></div>
           </div>
-        </div>
-
-        <!-- Floating Zoom Controls -->
-        <div class="zoom-controls">
-          <button class="zoom-btn" id="zoom-in" title="Zoom In" aria-label="Zoom in">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              aria-hidden="true">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
-          <button class="zoom-btn" id="zoom-out" title="Zoom Out" aria-label="Zoom out">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              aria-hidden="true">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
-          <button class="zoom-btn" id="zoom-reset" title="Reset View" aria-label="Reset tree view">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              aria-hidden="true">
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-              <path d="M3 3v5h5"></path>
-            </svg>
-          </button>
         </div>
 
         <div id="tree-search-toast" class="search-toast" role="status" aria-live="polite"></div>
@@ -438,10 +414,28 @@
           syncIndentedScrollbar();
         });
 
-      svg.call(zoom);
+      const mobileIndentedMq = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
+      function isIndentedNativeScrollMode() {
+        return activeViewMode === "indented" && Boolean(mobileIndentedMq ? mobileIndentedMq.matches : window.innerWidth <= 768);
+      }
+
+      let isZoomBound = false;
+      function syncSvgZoomBinding() {
+        const shouldBindZoom = !isIndentedNativeScrollMode();
+        if (shouldBindZoom && !isZoomBound) {
+          svg.call(zoom);
+          isZoomBound = true;
+        } else if (!shouldBindZoom && isZoomBound) {
+          svg.on(".zoom", null);
+          svg.style("touch-action", null);
+          isZoomBound = false;
+        }
+      }
+
+      syncSvgZoomBinding();
 
       svg.node().addEventListener("wheel", (event) => {
-        if (activeViewMode !== "indented" || event.ctrlKey || event.metaKey || !indentedResult) return;
+        if (activeViewMode !== "indented" || isIndentedNativeScrollMode() || event.ctrlKey || event.metaKey || !indentedResult) return;
         event.preventDefault();
         const { bounds } = indentedResult;
         const vh = container.clientHeight || window.innerHeight || 600;
@@ -455,7 +449,7 @@
       }, { passive: false });
 
       function getIndentedScrollMetrics() {
-        if (!indentedScrollbarEl || activeViewMode !== "indented" || !indentedResult) return null;
+        if (!indentedScrollbarEl || activeViewMode !== "indented" || isIndentedNativeScrollMode() || !indentedResult) return null;
         const vh = container.clientHeight || window.innerHeight || 600;
         const k = currentZoomTransform.k || 1;
         const { minY, maxY, span } = getIndentedYBounds(indentedResult.bounds, k, vh);
@@ -548,27 +542,6 @@
           svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(k));
         }, { passive: false });
       }
-
-      // Floating zoom controls
-      document.getElementById("zoom-in").addEventListener("click", () => {
-        const factor = activeViewMode === "indented" ? 1.15 : 1.3;
-        if (prefersReducedMotion()) {
-          svg.call(zoom.scaleBy, factor);
-        } else {
-          svg.transition().duration(250).call(zoom.scaleBy, factor);
-        }
-      });
-      document.getElementById("zoom-out").addEventListener("click", () => {
-        const factor = activeViewMode === "indented" ? (1 / 1.15) : 0.7;
-        if (prefersReducedMotion()) {
-          svg.call(zoom.scaleBy, factor);
-        } else {
-          svg.transition().duration(250).call(zoom.scaleBy, factor);
-        }
-      });
-      document.getElementById("zoom-reset").addEventListener("click", () => {
-        centerOnRoot(true);
-      });
 
       try {
         const rawData = await loadFamilyData();
@@ -1162,6 +1135,10 @@
           if (activeViewMode === nextMode) return;
           activeViewMode = nextMode;
           syncViewSwitcherUI();
+          syncSvgZoomBinding();
+          if (nextMode === "classic" && window.scrollY > 0) {
+            window.scrollTo(0, 0);
+          }
           if (root) {
             update(root, () => centerOnRoot(true), true);
           }
@@ -1778,7 +1755,7 @@
       }
 
       function getIndentedLeftTx(vw, bounds, scale) {
-        const usableVw = Math.max(1, vw - 16);
+        const usableVw = Math.max(1, vw - (isIndentedNativeScrollMode() ? 0 : 16));
         const centeredLeft = Math.max(8, Math.round((usableVw - bounds.width * scale) / 2));
         return centeredLeft - bounds.minX * scale;
       }
@@ -1786,7 +1763,7 @@
       function computeIndentedLayout(hierarchyRoot, viewportWidth) {
         const isNarrow = viewportWidth < 768;
         const marginX = isNarrow ? 10 : 18;
-        const scrollbarReserve = 16;
+        const scrollbarReserve = isIndentedNativeScrollMode() ? 0 : 16;
         const availW = Math.max(180, viewportWidth - marginX * 2 - scrollbarReserve);
         const colGap = 18;
         const minColW = 300;
@@ -1969,7 +1946,7 @@
 
           const childCount = rawNode.memberId ? (childrenMap.get(rawNode.memberId) || []).length : 0;
           const childBadgeText = childCount > 0 ? `${childCount} ${childCount === 1 ? "child" : "children"}` : null;
-          const childBadgeW = childBadgeText ? Math.max(46, Math.ceil(estimateChipTextPx(childBadgeText, 7.6)) + 14) : 0;
+          const childBadgeW = childBadgeText ? Math.max(36, Math.ceil(estimateChipTextPx(childBadgeText, 8.2)) + 4) : 0;
 
           let h = headerInline ? 26 : (16 + nameLines.length * nameLh + 10);
           if (rawNode.isBridge && rawNode.bridgeNote) h += 13;
@@ -2344,12 +2321,26 @@
       }
 
       function renderIndentedView(onComplete = null) {
+        syncSvgZoomBinding();
         nodesGroup.selectAll("g.tree-node").remove();
         branchHeaderGroup.selectAll("g.branch-header-badge").remove();
 
         const vw = container.clientWidth || window.innerWidth || 800;
         const result = computeIndentedLayout(root, vw);
         indentedResult = result;
+
+        if (isIndentedNativeScrollMode()) {
+          const topPad = 14;
+          const bottomPad = 28;
+          const svgHeight = Math.max(240, Math.ceil(result.bounds.height + topPad + bottomPad));
+          svg.style("height", `${svgHeight}px`);
+          const tx = getIndentedLeftTx(vw, result.bounds, 1);
+          const ty = topPad - result.bounds.minY;
+          currentZoomTransform = d3.zoomIdentity.translate(tx, ty).scale(1);
+          g.attr("transform", currentZoomTransform);
+        } else {
+          svg.style("height", null);
+        }
 
         linksGroup.selectAll("path.tree-link")
           .data(result.links, (d) => d.id)
@@ -2716,24 +2707,15 @@
           }
 
           if (c.childCount > 0 && c.childBadgeText) {
-            const cbG = cg.append("g")
+            cg.append("text")
               .attr("class", "indented-children-badge")
-              .attr("transform", `translate(${c.w - 8 - c.childBadgeW}, ${c.h - 21})`)
-              .attr("pointer-events", "none");
-            cbG.append("rect")
-              .attr("width", c.childBadgeW)
-              .attr("height", 16)
-              .attr("rx", 4)
-              .attr("fill", "#f1f5f9")
-              .attr("stroke", "#cbd5e1")
-              .attr("stroke-width", 1);
-            cbG.append("text")
-              .attr("x", c.childBadgeW / 2)
-              .attr("y", 11)
-              .attr("text-anchor", "middle")
-              .attr("font-size", "7.6px")
-              .attr("font-weight", "700")
-              .attr("fill", "#334155")
+              .attr("x", c.w - 10)
+              .attr("y", c.h - 9)
+              .attr("text-anchor", "end")
+              .attr("font-size", "8.2px")
+              .attr("font-weight", "500")
+              .attr("fill", "#64748b")
+              .attr("pointer-events", "none")
               .text(c.childBadgeText);
           }
         });
@@ -2751,6 +2733,8 @@
           renderIndentedView(onComplete);
           return;
         }
+        syncSvgZoomBinding();
+        svg.style("height", null);
         dividersGroup.selectAll("*").remove();
         branchHeaderGroup.selectAll("g.indented-branch-banner").remove();
         nodesGroup.selectAll("g.indented-card-g").remove();
@@ -3046,25 +3030,15 @@
           const childCount = m.memberId ? (childrenMap.get(m.memberId) || []).length : 0;
           if (childCount > 0) {
             const label = `${childCount} ${childCount === 1 ? "child" : "children"}`;
-            const bw = Math.min(58, Math.max(38, Math.ceil(estimateChipTextPx(label, 7.2)) + 10));
-            const cbG = gNode.append("g")
+            gNode.append("text")
               .attr("class", "card-children-badge")
-              .attr("transform", `translate(${CARD_WIDTH / 2 - 5 - bw}, ${CARD_HEIGHT / 2 - 18})`)
-              .attr("pointer-events", "none");
-            cbG.append("rect")
-              .attr("width", bw)
-              .attr("height", 13)
-              .attr("rx", 4)
-              .attr("fill", "#f1f5f9")
-              .attr("stroke", "#cbd5e1")
-              .attr("stroke-width", 1);
-            cbG.append("text")
-              .attr("x", bw / 2)
-              .attr("y", 9.2)
-              .attr("text-anchor", "middle")
-              .attr("font-size", "7.2px")
-              .attr("font-weight", "700")
-              .attr("fill", "#334155")
+              .attr("x", CARD_WIDTH / 2 - 8)
+              .attr("y", CARD_HEIGHT / 2 - 8)
+              .attr("text-anchor", "end")
+              .attr("font-size", "7.8px")
+              .attr("font-weight", "500")
+              .attr("fill", "#64748b")
+              .attr("pointer-events", "none")
               .text(label);
           }
         });
@@ -3344,11 +3318,16 @@
       function toggleNode(d, anchorCardId = null) {
         let oldScreenY = null;
         const targetCardId = anchorCardId || (d && d.data && d.data.id);
-        const k = currentZoomTransform.k || 1;
+        const nativeScroll = isIndentedNativeScrollMode();
+        const k = nativeScroll ? 1 : (currentZoomTransform.k || 1);
         if (activeViewMode === "indented" && indentedResult && targetCardId) {
           const prevCard = indentedResult.cards.find((c) => c.id === targetCardId);
           if (prevCard) {
-            oldScreenY = prevCard.y * k + currentZoomTransform.y;
+            if (nativeScroll) {
+              oldScreenY = svg.node().getBoundingClientRect().top + currentZoomTransform.y + prevCard.y;
+            } else {
+              oldScreenY = prevCard.y * k + currentZoomTransform.y;
+            }
           }
         }
 
@@ -3383,8 +3362,16 @@
         if (activeViewMode === "indented" && oldScreenY !== null && indentedResult && targetCardId) {
           const rebuiltCard = indentedResult.cards.find((c) => c.id === targetCardId);
           if (rebuiltCard) {
-            const nextY = oldScreenY - rebuiltCard.y * k;
-            svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(k));
+            if (isIndentedNativeScrollMode()) {
+              const newScreenY = svg.node().getBoundingClientRect().top + currentZoomTransform.y + rebuiltCard.y;
+              const deltaY = newScreenY - oldScreenY;
+              if (Math.abs(deltaY) >= 1) {
+                window.scrollBy(0, deltaY);
+              }
+            } else {
+              const nextY = oldScreenY - rebuiltCard.y * k;
+              svg.call(zoom.transform, d3.zoomIdentity.translate(currentZoomTransform.x, nextY).scale(k));
+            }
           }
         }
       }
@@ -3400,6 +3387,13 @@
         const clearance = getToolbarClearance();
 
         if (activeViewMode === "indented" && indentedResult) {
+          if (isIndentedNativeScrollMode()) {
+            window.scrollTo({
+              top: 0,
+              behavior: animate && !prefersReducedMotion() ? "smooth" : "auto",
+            });
+            return;
+          }
           const { bounds } = indentedResult;
           const scale = 1.0;
           const x = getIndentedLeftTx(width, bounds, scale);
@@ -3526,17 +3520,30 @@
             const targetCard = cards.find(c => c.id === targetNode.data.id)
               || cards.find(c => c.memberId === targetMid)
               || cards.find(c => (c.unionChips || []).some(uc => uc.memberId === targetMid));
-            const topClear = getToolbarClearance();
             const targetWorldY = targetCard ? targetCard.y : bounds.minY;
-            const { minY, maxY } = getIndentedYBounds(bounds, scale, height);
-            const tx = getIndentedLeftTx(width, bounds, scale);
-            const ty = Math.max(minY, Math.min(maxY, Math.round(Math.max(topClear + 20, height * 0.32) - targetWorldY * scale)));
-            const targetTransform = d3.zoomIdentity.translate(tx, ty).scale(scale);
-
-            if (!prefersReducedMotion()) {
-              svg.transition().duration(420).call(zoom.transform, targetTransform);
+            if (isIndentedNativeScrollMode()) {
+              const viewportH = window.innerHeight || 600;
+              const headerEl = document.querySelector(".site-header");
+              const headerH = headerEl ? headerEl.getBoundingClientRect().height : 64;
+              const svgDocTop = svg.node().getBoundingClientRect().top + window.scrollY;
+              const cardDocY = svgDocTop + currentZoomTransform.y + targetWorldY;
+              const targetScrollY = Math.max(0, Math.round(cardDocY - Math.max(headerH + 16, viewportH * 0.28)));
+              window.scrollTo({
+                top: targetScrollY,
+                behavior: prefersReducedMotion() ? "auto" : "smooth",
+              });
             } else {
-              svg.call(zoom.transform, targetTransform);
+              const topClear = getToolbarClearance();
+              const { minY, maxY } = getIndentedYBounds(bounds, scale, height);
+              const tx = getIndentedLeftTx(width, bounds, scale);
+              const ty = Math.max(minY, Math.min(maxY, Math.round(Math.max(topClear + 20, height * 0.32) - targetWorldY * scale)));
+              const targetTransform = d3.zoomIdentity.translate(tx, ty).scale(scale);
+
+              if (!prefersReducedMotion()) {
+                svg.transition().duration(420).call(zoom.transform, targetTransform);
+              } else {
+                svg.call(zoom.transform, targetTransform);
+              }
             }
 
             nodesGroup.selectAll(".search-highlight").classed("search-highlight", false);
@@ -3627,6 +3634,9 @@
           resizeRaf = null;
           lastObservedContainerW = container ? container.clientWidth : 0;
           update(root, null, true);
+          if (isIndentedNativeScrollMode()) {
+            return;
+          }
           const vw = container.clientWidth || window.innerWidth || 800;
           const vh = container.clientHeight || window.innerHeight || 600;
           if (indentedResult) {
@@ -3648,6 +3658,9 @@
         });
       }
       window.addEventListener("resize", handleIndentedResize);
+      if (mobileIndentedMq && typeof mobileIndentedMq.addEventListener === "function") {
+        mobileIndentedMq.addEventListener("change", handleIndentedResize);
+      }
       if (typeof ResizeObserver === "function" && container) {
         const containerRo = new ResizeObserver(() => {
           const nextW = container.clientWidth || 0;

@@ -808,7 +808,12 @@
       drawer.setAttribute("aria-label", "Member Details");
       drawer.innerHTML = `
         <div class="drawer-header">
-          <h2 class="drawer-title" id="drawer-header-title">Member Profile</h2>
+          <button type="button" class="drawer-back-btn" id="drawer-back-btn" hidden>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span class="drawer-back-label" id="drawer-back-label"></span>
+          </button>
           <button type="button" class="drawer-close" id="drawer-close-btn" aria-label="Close drawer">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
@@ -916,6 +921,39 @@
     `;
   }
 
+  let drawerHistory = [];
+  let drawerHistoryDepth = 0;
+  let drawerHistoryNavMode = null;
+
+  function _syncDrawerBackButton() {
+    const backBtn = document.getElementById("drawer-back-btn");
+    const backLabel = document.getElementById("drawer-back-label");
+    if (!backBtn || !backLabel) return;
+    if (drawerHistory.length > 1) {
+      const prev = drawerHistory[drawerHistory.length - 2];
+      const prevName = (prev && prev.name) ? prev.name : "Previous Profile";
+      backLabel.textContent = `Back to ${prevName}`;
+      backBtn.setAttribute("aria-label", `Back to ${prevName}`);
+      backBtn.title = `Back to ${prevName}`;
+      backBtn.hidden = false;
+    } else {
+      backLabel.textContent = "";
+      backBtn.removeAttribute("aria-label");
+      backBtn.removeAttribute("title");
+      backBtn.hidden = true;
+    }
+  }
+
+  function _pushDrawerBrowserHistory(memberId) {
+    if (!globalScope || !globalScope.history || typeof globalScope.history.pushState !== "function") return;
+    try {
+      drawerHistoryDepth += 1;
+      globalScope.history.pushState({ _memberDrawer: true, depth: drawerHistoryDepth, memberId }, "");
+    } catch (_e) {
+      drawerHistoryDepth = Math.max(0, drawerHistoryDepth - 1);
+    }
+  }
+
   function populateMemberDrawer(member, options) {
     if (!member) return;
     const opts = options || {};
@@ -933,8 +971,21 @@
     }
 
     const fullName = formatMemberFullName(member) || "Unknown Member";
-    const headerTitleEl = document.querySelector("#member-drawer .drawer-title");
-    if (headerTitleEl) headerTitleEl.textContent = fullName;
+    if (drawerHistoryNavMode !== "pop") {
+      const entry = { memberId: member.id, name: fullName, member, options: opts };
+      if (!wasOpen) {
+        drawerHistory = [entry];
+        drawerHistoryDepth = 0;
+        _pushDrawerBrowserHistory(member.id);
+      } else {
+        const currentTop = drawerHistory[drawerHistory.length - 1];
+        if (!currentTop || currentTop.memberId !== member.id) {
+          drawerHistory.push(entry);
+          _pushDrawerBrowserHistory(member.id);
+        }
+      }
+    }
+    _syncDrawerBackButton();
 
     const nameEl = document.getElementById("drawer-name");
     if (nameEl) nameEl.textContent = fullName;
@@ -1439,10 +1490,13 @@
     activeDrawerOnClose = typeof onClose === "function" ? onClose : null;
     const { drawer, backdrop } = ensureMemberDrawer();
 
-    const close = () => {
+    const close = (closeOpts) => {
+      const fromPopstate = Boolean(closeOpts && closeOpts.fromPopstate);
       const dr = document.getElementById("member-drawer");
       const bd = document.getElementById("drawer-backdrop");
       const wasActive = Boolean(dr && dr.classList.contains("active"));
+      drawerHistory = [];
+      _syncDrawerBackButton();
       if (bd) bd.classList.remove("active");
       if (dr) {
         dr.classList.remove("active");
@@ -1456,13 +1510,76 @@
       }
       lastDrawerTrigger = null;
       if (typeof activeDrawerOnClose === "function") activeDrawerOnClose();
+
+      if (!fromPopstate && drawerHistoryDepth > 0 && globalScope && globalScope.history && typeof globalScope.history.go === "function") {
+        const rewind = drawerHistoryDepth;
+        drawerHistoryDepth = 0;
+        drawerHistoryNavMode = "closing";
+        try {
+          globalScope.history.go(-rewind);
+        } catch (_e) {
+          drawerHistoryNavMode = null;
+        }
+        setTimeout(() => {
+          if (drawerHistoryNavMode === "closing") drawerHistoryNavMode = null;
+        }, 250);
+      } else if (fromPopstate) {
+        drawerHistoryDepth = 0;
+      }
+    };
+
+    const stepBackDrawer = () => {
+      if (drawerHistory.length <= 1) {
+        close({ fromPopstate: true });
+        return;
+      }
+      drawerHistory.pop();
+      const prev = drawerHistory[drawerHistory.length - 1];
+      if (!prev || !prev.member) {
+        close({ fromPopstate: true });
+        return;
+      }
+      drawerHistoryNavMode = "pop";
+      try {
+        populateMemberDrawer(prev.member, prev.options);
+        if (prev.options && typeof prev.options.onNavigateMember === "function" && prev.memberId) {
+          prev.options.onNavigateMember(prev.memberId);
+        }
+      } finally {
+        drawerHistoryNavMode = null;
+      }
     };
 
     if (!drawerEventsInitialized) {
       drawerEventsInitialized = true;
       const closeBtn = document.getElementById("drawer-close-btn");
-      if (closeBtn) closeBtn.addEventListener("click", close);
-      if (backdrop) backdrop.addEventListener("click", close);
+      if (closeBtn) closeBtn.addEventListener("click", () => close());
+      const backBtn = document.getElementById("drawer-back-btn");
+      if (backBtn) {
+        backBtn.addEventListener("click", () => {
+          if (drawerHistory.length <= 1) return;
+          if (drawerHistoryDepth > 1 && globalScope && globalScope.history && typeof globalScope.history.back === "function") {
+            globalScope.history.back();
+          } else {
+            stepBackDrawer();
+          }
+        });
+      }
+      if (backdrop) backdrop.addEventListener("click", () => close());
+      globalScope.addEventListener("popstate", () => {
+        if (drawerHistoryNavMode === "closing") {
+          drawerHistoryNavMode = null;
+          return;
+        }
+        const dr = document.getElementById("member-drawer");
+        if (!dr || !dr.classList.contains("active")) return;
+        drawerHistoryDepth = Math.max(0, drawerHistoryDepth - 1);
+        if (drawerHistory.length > 1) {
+          stepBackDrawer();
+        } else {
+          close({ fromPopstate: true });
+        }
+      });
       globalScope.addEventListener("keydown", (e) => {
         const dr = document.getElementById("member-drawer");
         if (!dr || !dr.classList.contains("active")) return;
