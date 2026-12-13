@@ -5795,6 +5795,8 @@ textarea:focus-visible,
   align-items: center;
   justify-content: center;
   padding: 1rem 4rem;
+  overflow: hidden;
+  touch-action: none;
 }
 
 .photo-lightbox-img {
@@ -5804,6 +5806,17 @@ textarea:focus-visible,
   border-radius: var(--radius-control);
   box-shadow: var(--shadow-lg);
   user-select: none;
+  -webkit-user-drag: none;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.photo-lightbox-stage.is-zoomed .photo-lightbox-img {
+  cursor: grab;
+}
+
+.photo-lightbox-stage.is-zoomed .photo-lightbox-img:active {
+  cursor: grabbing;
 }
 
 .photo-lightbox-img[hidden] {
