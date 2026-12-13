@@ -833,12 +833,12 @@
           </div>
 
           <div class="drawer-section" id="section-vital-info">
-            <span class="drawer-section-title">Vital Information &amp; Location</span>
+            <span class="drawer-section-title">Vital Information</span>
             <div class="vital-info-grid" id="drawer-vital-info"></div>
           </div>
 
           <div class="drawer-section" id="section-unions">
-            <span class="drawer-section-title">Spouses &amp; Partners</span>
+            <span class="drawer-section-title">Unions</span>
             <div class="relations-list" id="drawer-unions"></div>
           </div>
 
@@ -849,7 +849,13 @@
 
           <div class="drawer-section" id="section-bio">
             <span class="drawer-section-title">Biography</span>
+            <div class="drawer-bio-attribution" id="drawer-bio-attribution" style="display:none;"></div>
             <p class="drawer-bio" id="drawer-bio"></p>
+          </div>
+
+          <div class="drawer-section" id="section-notes">
+            <span class="drawer-section-title">Notes</span>
+            <p class="drawer-notes" id="drawer-notes"></p>
           </div>
 
           <div class="drawer-section" id="section-grandparents">
@@ -963,7 +969,7 @@
     const childrenMap = opts.childrenMap || new Map();
     const isPrivateMode = opts.mode === "private";
     const privacySummary = opts.privacySummary || lastLoadedPrivacySummary;
-    const onNavigate = typeof opts.onNavigateMember === "function" ? opts.onNavigateMember : () => {};
+    const onNavigate = typeof opts.onNavigateMember === "function" ? opts.onNavigateMember : () => { };
 
     const wasOpen = drawer ? drawer.classList.contains("active") : false;
     if (!wasOpen && typeof document !== "undefined" && document.activeElement && document.activeElement !== document.body) {
@@ -1138,11 +1144,10 @@
         vitalHtml += `
           <div class="vital-info-row">
             <span class="vital-info-label">Email</span>
-            <span class="vital-info-value">${
-              mailtoHref
-                ? `<a href="${escapeHtml(mailtoHref)}" class="drawer-contact-link">${escapeHtml(member.email)}</a>`
-                : escapeHtml(member.email)
-            }</span>
+            <span class="vital-info-value">${mailtoHref
+            ? `<a href="${escapeHtml(mailtoHref)}" class="drawer-contact-link">${escapeHtml(member.email)}</a>`
+            : escapeHtml(member.email)
+          }</span>
           </div>
         `;
       }
@@ -1151,11 +1156,10 @@
         vitalHtml += `
           <div class="vital-info-row">
             <span class="vital-info-label">Phone</span>
-            <span class="vital-info-value">${
-              telHref
-                ? `<a href="${escapeHtml(telHref)}" class="drawer-contact-link">${escapeHtml(member.phone)}</a>`
-                : escapeHtml(member.phone)
-            }</span>
+            <span class="vital-info-value">${telHref
+            ? `<a href="${escapeHtml(telHref)}" class="drawer-contact-link">${escapeHtml(member.phone)}</a>`
+            : escapeHtml(member.phone)
+          }</span>
           </div>
         `;
       }
@@ -1165,11 +1169,45 @@
 
     // Biography via textContent (hidden cleanly when empty)
     const bioEl = document.getElementById("drawer-bio");
+    const bioAttrEl = document.getElementById("drawer-bio-attribution");
+    const bioSection = document.getElementById("section-bio");
     if (bioEl) {
       const bioText = member.bio ? String(member.bio).trim() : "";
+      const allowedBioFonts = ["default", "serif", "handwritten", "typewriter"];
+      const bioFont = allowedBioFonts.includes(member.bio_font) ? member.bio_font : "default";
+      const isOriginalAuthor = Boolean(member.bio_written_by_member);
+
+      bioEl.classList.remove("member-font-default", "member-font-serif", "member-font-handwritten", "member-font-typewriter", "is-original-author");
+      bioEl.classList.add(`member-font-${bioFont}`);
+      if (isOriginalAuthor) {
+        bioEl.classList.add("is-original-author");
+      }
       bioEl.textContent = bioText;
-      const bioSection = bioEl.closest(".drawer-section");
+
+      if (bioAttrEl) {
+        if (bioText && isOriginalAuthor) {
+          const firstName = member.first_name ? String(member.first_name).trim() : "";
+          bioAttrEl.textContent = firstName ? `In ${firstName}'s own words` : "Written by member";
+          bioAttrEl.style.display = "";
+        } else {
+          bioAttrEl.textContent = "";
+          bioAttrEl.style.display = "none";
+        }
+      }
       if (bioSection) bioSection.style.display = bioText ? "" : "none";
+    }
+
+    // Notes via textContent (hidden cleanly when empty)
+    const notesEl = document.getElementById("drawer-notes");
+    const notesSection = document.getElementById("section-notes");
+    if (notesEl) {
+      const notesText = member.notes ? String(member.notes).trim() : "";
+      const allowedNotesFonts = ["default", "serif", "handwritten", "typewriter"];
+      const notesFont = allowedNotesFonts.includes(member.notes_font) ? member.notes_font : "default";
+      notesEl.classList.remove("member-font-default", "member-font-serif", "member-font-handwritten", "member-font-typewriter");
+      notesEl.classList.add(`member-font-${notesFont}`);
+      notesEl.textContent = notesText;
+      if (notesSection) notesSection.style.display = notesText ? "" : "none";
     }
 
     // Unions (Spouses / Partners, sorted chronologically)
@@ -1749,7 +1787,7 @@
     maxResults = 25,
   }) {
     if (!inputEl || typeof document === "undefined") {
-      return { destroy() {}, close() {}, setMembers() {} };
+      return { destroy() { }, close() { }, setMembers() { } };
     }
 
     let index = createNfdMemberIndex(members);

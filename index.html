@@ -4,12 +4,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Family Tree | Brito Fernandez Family Book</title>
+  <title>Family Tree | Brito Fernandez Family Archive </title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
-  <link rel="stylesheet" href="style.css?v=20261213d">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
+  <link rel="stylesheet" href="style.css?v=20261213h">
   <!-- Local D3.js v7 (loads instantly with no external network hang) -->
   <script src="d3.min.js"></script>
-  <script src="common.js?v=20261213d"></script>
+  <script src="common.js?v=20261213e"></script>
 </head>
 
 <body>
@@ -19,9 +21,9 @@
     <div class="header-container">
       <a href="index.html" class="brand">
         <div class="brand-icon">
-          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Book logo" class="brand-logo">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Archive logo" class="brand-logo">
         </div>
-        <span>Brito Fernandez Family Book</span>
+        <span>Brito Fernandez Family Archive</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="index.html" class="nav-link active" aria-current="page">
@@ -95,7 +97,7 @@
           </select>
 
           <!-- Layout View Switcher (Indented Default vs Optional Tree) -->
-          <div class="tree-view-switcher" role="group" aria-label="Tree layout view">
+          <div class="tree-view-switcher" role="group" aria-label="Tree layout view" hidden>
             <button type="button" class="tree-view-btn active" id="btn-view-indented" aria-pressed="true"
               title="Vertical Indented Pedigree View">Indented</button>
             <button type="button" class="tree-view-btn" id="btn-view-classic" aria-pressed="false"
@@ -123,14 +125,7 @@
           </button>
 
           <button type="button" class="toolbar-btn" id="btn-reset-view" title="Reset view to tree overview">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              aria-hidden="true">
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <polyline points="9 21 3 21 3 15"></polyline>
-              <line x1="21" y1="3" x2="14" y2="10"></line>
-              <line x1="3" y1="21" x2="10" y2="14"></line>
-            </svg>
-            Reset View
+            Reset
           </button>
 
           <button type="button" id="btn-highlights-open" class="toolbar-btn highlights-reopen-btn" hidden
@@ -152,7 +147,7 @@
           <div id="tree-error-overlay" class="tree-error-overlay" hidden role="alert">
             <div class="tree-error-card">
               <div class="tree-error-icon" aria-hidden="true">!</div>
-              <h2 class="tree-error-title">Brito Fernandez Family Book Data Unavailable</h2>
+              <h2 class="tree-error-title">Brito Fernandez Family Archive Data Unavailable</h2>
               <p class="tree-error-message" id="tree-error-message"></p>
               <div class="tree-error-hint">
                 <span class="tree-error-hint-label">Start the local SQLite/JSON server in terminal:</span>
@@ -259,6 +254,33 @@
       function formatMemberDisplayName(m) {
         if (!m) return "Unknown";
         return formatMemberFullName(m) || "Unknown";
+      }
+
+      // Manual per-branch banner overrides keyed by branch root member ID (1, 820, 822).
+      // Replace `null` with a string (e.g. title: "Brito Branch") to override; leave `null` for auto text.
+      const BRANCH_BANNER_OVERRIDES = {
+        1: {
+          title: "BRITO BRANCH",
+          subtitle: "Descendants of Jose Lisandro Brito\n6 Generations · Since 1888",
+          countText: null,
+        },
+        820: {
+          title: "PEREZ BRANCH",
+          subtitle: "Descendants of Jose Ovidio Perez\n6 Generations · Since 1879",
+          countText: null,
+        },
+        822: {
+          title: "FERNANDEZ BRANCH",
+          subtitle: "Descendants of Maria Dolores Fernandez\n6 Generations · Since 1896",
+          countText: null,
+        },
+      };
+
+      function getBranchBannerOverride(memberId) {
+        const raw = BRANCH_BANNER_OVERRIDES[Number(memberId)];
+        if (!raw) return {};
+        if (typeof raw === "string") return { title: raw };
+        return raw;
       }
 
       // Card & Tree Geometry (Readable Card Layout)
@@ -415,6 +437,21 @@
         });
 
       const mobileIndentedMq = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
+      const toolbarPrimaryRowEl = document.querySelector(".tree-toolbar-row-primary");
+      const toolbarMetaEl = document.querySelector(".tree-toolbar-meta");
+      const treeViewSwitcherEl = document.querySelector(".tree-view-switcher");
+
+      function syncToolbarViewSwitcherPlacement() {
+        if (!toolbarPrimaryRowEl || !toolbarMetaEl || !treeViewSwitcherEl) return;
+        const isNarrowToolbar = Boolean(mobileIndentedMq ? mobileIndentedMq.matches : window.innerWidth <= 768);
+        const targetParent = isNarrowToolbar ? toolbarMetaEl : toolbarPrimaryRowEl;
+        if (treeViewSwitcherEl.parentElement !== targetParent) {
+          targetParent.appendChild(treeViewSwitcherEl);
+        }
+      }
+
+      syncToolbarViewSwitcherPlacement();
+
       function isIndentedNativeScrollMode() {
         return activeViewMode === "indented" && Boolean(mobileIndentedMq ? mobileIndentedMq.matches : window.innerWidth <= 768);
       }
@@ -746,8 +783,9 @@
             branchRoots.map(rid => {
               const rm = memberMap.get(rid);
               if (!rm) return "";
-              const fullName = formatMemberFullName(rm);
-              return `<option value="${escapeHtml(rid)}">${escapeHtml(fullName)}</option>`;
+              const ov = getBranchBannerOverride(rid);
+              const label = ov.title || formatMemberFullName(rm);
+              return `<option value="${escapeHtml(rid)}">${escapeHtml(label)}</option>`;
             }).join("");
         }
 
@@ -1656,12 +1694,12 @@
         const gen = nodeData && nodeData.generation;
         const label = formatGenerationLabel(gen, nodeData && nodeData.data && nodeData.data.gender, false);
         switch (Number(gen)) {
-          case 1: return { color: "#1e3a8a", label, bg: "#dbeafe" };
-          case 2: return { color: "#2563eb", label, bg: "#eff6ff" };
-          case 3: return { color: "#059669", label, bg: "#ecfdf5" };
-          case 4: return { color: "#7c3aed", label, bg: "#f5f3ff" };
-          case 5: return { color: "#e11d48", label, bg: "#fff1f2" };
-          case 6: return { color: "#0891b2", label, bg: "#ecfeff" };
+          case 1: return { color: "#234290", label, bg: "#dce7fb" };
+          case 2: return { color: "#2c64d4", label, bg: "#e5eefe" };
+          case 3: return { color: "#148a62", label, bg: "#e0f7ee" };
+          case 4: return { color: "#7240ce", label, bg: "#f0ebfe" };
+          case 5: return { color: "#cc2d52", label, bg: "#fde8ee" };
+          case 6: return { color: "#1084a1", label, bg: "#e0f6fa" };
           default: return { color: "#64748b", label, bg: "#f1f5f9" };
         }
       }
@@ -1800,6 +1838,22 @@
             count += countBranchDescendants(c);
           });
           return count;
+        }
+
+        function countBranchGenerations(hNode, d = 1) {
+          if (!hNode) return 0;
+          let deepest = (hNode.data && hNode.data.type !== "partner_node") ? d : 0;
+          const kids = hNode.children || hNode._children || [];
+          kids.forEach((c) => {
+            if (c.data && c.data.type === "partner_node") {
+              (c.children || c._children || []).forEach((pk) => {
+                deepest = Math.max(deepest, countBranchGenerations(pk, d + 1));
+              });
+            } else {
+              deepest = Math.max(deepest, countBranchGenerations(c, d + 1));
+            }
+          });
+          return deepest;
         }
 
         function formatDateSpan(nodeData) {
@@ -2198,20 +2252,29 @@
             const colIndentStep = Math.max(12, Math.min(isNarrow ? 20 : 24, branchDepth > 0 ? Math.floor(colAvailIndent / branchDepth) : 22));
 
             const m = (brNode.data && brNode.data.data) || {};
-            const fullName = formatMemberFullName(m).toUpperCase();
+            const ov = getBranchBannerOverride(brNode.data.memberId);
+            const fullName = ov.title != null ? String(ov.title) : formatMemberFullName(m).toUpperCase();
             const bYr = getYearFromDate(m.birth_date, m.birth_year);
             const dYr = m.is_living === 0 ? (getYearFromDate(m.death_date, m.death_year) || "?") : null;
             const years = bYr ? (dYr ? `${bYr} – ${dYr}` : `b. ${bYr}`) : (dYr ? `d. ${dYr}` : "");
             const genLabel = formatGenerationLabel(m.generation, m.gender, false);
             const descCount = countBranchDescendants(brNode);
+            const branchGenCount = countBranchGenerations(brNode);
+            const genCountLine = `${branchGenCount} ${branchGenCount === 1 ? "Generation" : "Generations"}`;
             const bannerW = colW;
-            const bannerH = 38;
             const bannerTextAvail = colW - (colW >= 260 ? 114 : 28);
             const maxTitleChars = Math.max(14, Math.floor(bannerTextAvail / (colW < 320 ? 6.4 : 7.2)));
             const shortTitle = fullName.length > maxTitleChars ? fullName.slice(0, maxTitleChars - 1) + "…" : fullName;
-            const rawSubtitle = years ? `${genLabel} (${years})` : genLabel;
+            let rawSubtitle = ov.subtitle != null
+              ? String(ov.subtitle).replace(/\n\d+\s+Generations?\b/i, `\n${genCountLine}`)
+              : (years ? `${genLabel} (${years})\n${genCountLine}` : `${genLabel}\n${genCountLine}`);
             const maxSubChars = Math.max(14, Math.floor(bannerTextAvail / 5.4));
-            const safeSubtitle = rawSubtitle.length > maxSubChars ? rawSubtitle.slice(0, maxSubChars - 1) + "…" : rawSubtitle;
+            const subtitleLines = rawSubtitle.split("\n").map((line) =>
+              line.length > maxSubChars ? line.slice(0, maxSubChars - 1) + "…" : line
+            );
+            const safeSubtitle = subtitleLines.join("\n");
+            const bannerH = 38 + Math.max(0, subtitleLines.length - 1) * 15;
+            const countText = ov.countText != null ? String(ov.countText) : `${descCount} members`;
 
             headers.push({
               id: `branch_banner_${brNode.data.memberId}`,
@@ -2221,7 +2284,7 @@
               h: bannerH,
               title: shortTitle,
               subtitle: safeSubtitle,
-              countText: `${descCount} members`,
+              countText,
             });
             cursorY += bannerH + 10;
             layoutMemberSubtree(brNode, 0, null, {
@@ -2382,46 +2445,39 @@
             .attr("class", "indented-branch-banner")
             .attr("transform", `translate(${h.x}, ${h.y})`);
           bg.append("rect")
+            .attr("class", "indented-banner-rect")
             .attr("x", 0)
             .attr("y", 0)
             .attr("width", h.w)
             .attr("height", h.h)
-            .attr("rx", 8)
-            .attr("fill", "#0f172a")
-            .attr("stroke", "#334155")
-            .attr("stroke-width", 1.2);
+            .attr("rx", 8);
           bg.append("text")
+            .attr("class", "indented-banner-title")
             .attr("x", 14)
             .attr("y", 16)
             .attr("font-size", h.w < 320 ? "10.5px" : "12px")
             .attr("font-weight", "700")
-            .attr("fill", "#f8fafc")
             .text(h.title);
-          bg.append("text")
+          const subText = bg.append("text")
+            .attr("class", "indented-banner-subtitle")
             .attr("x", 14)
             .attr("y", 29)
             .attr("font-size", "9.5px")
-            .attr("font-weight", "500")
-            .attr("fill", "#94a3b8")
-            .text(h.subtitle);
+            .attr("font-weight", "500");
+          String(h.subtitle || "").split("\n").forEach((line, idx) => {
+            subText.append("tspan")
+              .attr("x", 14)
+              .attr("dy", idx === 0 ? "0" : "1.3em")
+              .text(line);
+          });
           if (h.countText && h.w >= 260) {
-            const badgeW = Math.max(76, h.countText.length * 5.6 + 16);
-            bg.append("rect")
-              .attr("x", h.w - badgeW - 10)
-              .attr("y", 10)
-              .attr("width", badgeW)
-              .attr("height", 18)
-              .attr("rx", 4)
-              .attr("fill", "#1e293b")
-              .attr("stroke", "#334155")
-              .attr("stroke-width", 1);
             bg.append("text")
-              .attr("x", h.w - badgeW / 2 - 10)
-              .attr("y", 22)
-              .attr("text-anchor", "middle")
-              .attr("font-size", "8.6px")
-              .attr("font-weight", "600")
-              .attr("fill", "#e2e8f0")
+              .attr("class", "indented-banner-count")
+              .attr("x", h.w - 14)
+              .attr("y", h.h - 10)
+              .attr("text-anchor", "end")
+              .attr("font-size", "9.5px")
+              .attr("font-weight", "500")
               .text(h.countText);
           }
         });
@@ -2758,18 +2814,20 @@
           .filter(n => n.data && n.data.isBranchRoot)
           .map(n => {
             const m = n.data.data || {};
-            const fullName = formatMemberFullName(m).toUpperCase();
+            const ov = getBranchBannerOverride(n.data.memberId);
+            const fullName = ov.title != null ? String(ov.title) : formatMemberFullName(m).toUpperCase();
             const shortTitle = fullName.length > 26 ? fullName.slice(0, 25) + "…" : fullName;
             const bYr = getYearFromDate(m.birth_date, m.birth_year);
             const dYr = m.is_living === 0 ? (getYearFromDate(m.death_date, m.death_year) || "?") : null;
             const years = bYr ? (dYr ? `${bYr} – ${dYr}` : `b. ${bYr}`) : (dYr ? `d. ${dYr}` : "");
             const genLabel = formatGenerationLabel(m.generation, m.gender, false);
+            const subtitle = ov.subtitle != null ? String(ov.subtitle) : (years ? `${genLabel} (${years})` : genLabel);
             return {
               id: `branch_header_${n.data.memberId}`,
               x: n.x,
               y: n.y - CARD_HEIGHT / 2 - 26,
               title: shortTitle,
-              subtitle: years ? `${genLabel} (${years})` : genLabel
+              subtitle
             };
           });
 
@@ -3657,9 +3715,15 @@
           }
         });
       }
-      window.addEventListener("resize", handleIndentedResize);
+      window.addEventListener("resize", () => {
+        syncToolbarViewSwitcherPlacement();
+        handleIndentedResize();
+      });
       if (mobileIndentedMq && typeof mobileIndentedMq.addEventListener === "function") {
-        mobileIndentedMq.addEventListener("change", handleIndentedResize);
+        mobileIndentedMq.addEventListener("change", () => {
+          syncToolbarViewSwitcherPlacement();
+          handleIndentedResize();
+        });
       }
       if (typeof ResizeObserver === "function" && container) {
         const containerRo = new ResizeObserver(() => {
