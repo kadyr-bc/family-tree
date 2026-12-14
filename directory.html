@@ -1,14 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Member Directory | Brito Fernandez Family Book</title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
   <link rel="stylesheet" href="style.css?v=20261213e">
   <script src="common.js?v=20261213e"></script>
 </head>
+
 <body>
 
   <!-- Top Navigation Bar -->
@@ -68,20 +71,16 @@
       <div class="directory-controls">
         <div class="directory-search-bar">
           <div class="search-container">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input 
-              type="text" 
-              id="search-input" 
-              class="search-input" 
-              placeholder="Search by name or nickname..." 
-              autocomplete="off"
-              aria-label="Search family members"
-            >
+            <input type="text" id="search-input" class="search-input" placeholder="Search by name or nickname..."
+              autocomplete="off" aria-label="Search family members">
             <button type="button" id="search-clear" class="search-clear" aria-label="Clear search">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                aria-hidden="true">
                 <line x1="18" y1="6" x2="6" y2="18"></line>
                 <line x1="6" y1="6" x2="18" y2="18"></line>
               </svg>
@@ -92,14 +91,44 @@
         <div class="directory-toolbar-extras">
           <div class="directory-filters-wrap">
             <div class="filter-row">
-              <span class="filter-label">Status:</span>
-              <button type="button" class="filter-btn active" data-filter="all">All</button>
-              <button type="button" class="filter-btn" data-filter="living">Living</button>
-              <button type="button" class="filter-btn" data-filter="deceased">Deceased</button>
+              <label for="directory-status" class="filter-label">Status:</label>
+              <select id="directory-status" class="directory-sort-select" aria-label="Filter by status">
+                <option value="all">All</option>
+                <option value="living">Living</option>
+                <option value="deceased">Deceased</option>
+              </select>
             </div>
-            <div class="filter-row" id="gen-filter-row">
-              <span class="filter-label">Generation:</span>
-              <button type="button" class="filter-btn gen-btn active" data-gen="all">All</button>
+            <div class="filter-row">
+              <label for="directory-gender" class="filter-label">Gender:</label>
+              <select id="directory-gender" class="directory-sort-select" aria-label="Filter by gender">
+                <option value="all">All</option>
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+              </select>
+            </div>
+            <div class="filter-row">
+              <label for="directory-generation" class="filter-label">Generation:</label>
+              <select id="directory-generation" class="directory-sort-select" aria-label="Filter by generation">
+                <option value="all">All</option>
+              </select>
+            </div>
+            <div class="filter-row">
+              <label for="directory-decade" class="filter-label">Birth decade:</label>
+              <select id="directory-decade" class="directory-sort-select" aria-label="Filter by birth decade">
+                <option value="all">All</option>
+              </select>
+            </div>
+            <div class="filter-row">
+              <label for="directory-surname" class="filter-label">Surname:</label>
+              <select id="directory-surname" class="directory-sort-select" aria-label="Filter by surname">
+                <option value="all">All</option>
+              </select>
+            </div>
+            <div class="filter-row">
+              <label for="directory-country" class="filter-label">Country:</label>
+              <select id="directory-country" class="directory-sort-select" aria-label="Filter by country">
+                <option value="all">All</option>
+              </select>
             </div>
           </div>
 
@@ -108,6 +137,7 @@
             <select id="directory-sort" class="directory-sort-select" aria-label="Sort members">
               <option value="generation">Generation (Default)</option>
               <option value="name_asc">Name (A–Z)</option>
+              <option value="name_desc">Name (Z–A)</option>
               <option value="birth_asc">Birth Year (Oldest First)</option>
               <option value="birth_desc">Birth Year (Newest First)</option>
             </select>
@@ -164,7 +194,11 @@
       let parentsMap = new Map();
       let childrenMap = new Map();
       let currentFilter = "all";
+      let currentGender = "all";
       let currentGen = "all";
+      let currentDecade = "all";
+      let currentSurname = "all";
+      let currentCountry = "all";
       let currentSort = "generation";
       let searchQuery = "";
       let searchDebounceTimer = null;
@@ -175,9 +209,14 @@
       const searchInput = document.getElementById("search-input");
       const searchClear = document.getElementById("search-clear");
       const countEl = document.getElementById("member-count");
-      const filterButtons = document.querySelectorAll(".filter-btn:not(.gen-btn)");
-      const genFilterRow = document.getElementById("gen-filter-row");
+      const statusSelect = document.getElementById("directory-status");
+      const genderSelect = document.getElementById("directory-gender");
+      const genSelect = document.getElementById("directory-generation");
+      const decadeSelect = document.getElementById("directory-decade");
+      const surnameSelect = document.getElementById("directory-surname");
+      const countrySelect = document.getElementById("directory-country");
       const sortSelect = document.getElementById("directory-sort");
+      const selectMeasureCanvas = document.createElement("canvas");
       const loadMoreWrap = document.getElementById("directory-load-more");
       const loadMoreBtn = document.getElementById("btn-load-more");
       const sentinelEl = document.getElementById("directory-sentinel");
@@ -189,6 +228,11 @@
 
           m._birthYear = birthYear;
           m._sortName = normalizeSearchText(fullName);
+          m._countries = new Set(
+            (Array.isArray(m.locations) ? m.locations : [])
+              .map((l) => normalizeSearchText((l && l.country) || ""))
+              .filter(Boolean)
+          );
           m._searchIndex = normalizeSearchText(
             [
               m.first_name,
@@ -209,7 +253,10 @@
         const rawData = await loadFamilyData();
         dataMode = (rawData.meta && rawData.meta.mode) || "public";
         dataPrivacySummary = (rawData.meta && rawData.meta.privacy_summary) || null;
-        allMembers = rawData.members || [];
+        allMembers = (rawData.members || []).filter((m) => {
+          const fullName = formatMemberFullName(m);
+          return fullName && !fullName.toLowerCase().includes("(unrecorded)");
+        });
         allRelationships = rawData.relationships || [];
 
         precomputeMemberSearchFields(allMembers);
@@ -221,6 +268,9 @@
         childrenMap = graphIndex.childrenMap;
 
         buildDynamicGenerationFilters();
+        buildDynamicDecadeFilter();
+        buildDynamicSurnameFilter();
+        buildDynamicCountryFilter();
         renderDirectory();
       } catch (err) {
         console.error("Error loading directory data:", err);
@@ -233,7 +283,7 @@
       }
 
       function buildDynamicGenerationFilters() {
-        if (!genFilterRow) return;
+        if (!genSelect) return;
         const distinctGens = Array.from(
           new Set(
             allMembers
@@ -243,48 +293,163 @@
           )
         ).sort((a, b) => a - b);
 
-        genFilterRow.innerHTML =
-          `<span class="filter-label">Generation:</span>` +
-          `<button type="button" class="filter-btn gen-btn active" data-gen="all">All</button>` +
+        genSelect.innerHTML =
+          `<option value="all">All</option>` +
           distinctGens
             .map((g) => {
               const label = `Gen ${g}`;
-              return `<button type="button" class="filter-btn gen-btn" data-gen="${escapeHtml(g)}">${escapeHtml(label)}</button>`;
+              return `<option value="${escapeHtml(g)}">${escapeHtml(label)}</option>`;
             })
             .join("");
+        genSelect.value = currentGen;
+        fitSelectToSelection(genSelect);
+      }
 
-        const genButtons = genFilterRow.querySelectorAll(".gen-btn");
-        genButtons.forEach((btn) => {
-          btn.addEventListener("click", () => {
-            genButtons.forEach((b) => b.classList.remove("active"));
-            btn.classList.add("active");
-            currentGen = btn.dataset.gen;
-            if (searchDebounceTimer) {
-              clearTimeout(searchDebounceTimer);
-              searchDebounceTimer = null;
+      function fitSelectToSelection(selectEl) {
+        if (!selectEl || selectEl.selectedIndex < 0) return;
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const text = opt ? opt.textContent : "";
+        const cs = window.getComputedStyle(selectEl);
+        const ctx = selectMeasureCanvas.getContext("2d");
+        if (!ctx) return;
+        ctx.font = cs.font || `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const textWidth = Math.ceil(ctx.measureText(text).width);
+        const padLeft = parseFloat(cs.paddingLeft) || 10;
+        const padRight = parseFloat(cs.paddingRight) || 24;
+        const borderW = (parseFloat(cs.borderLeftWidth) || 1) + (parseFloat(cs.borderRightWidth) || 1);
+        const arrowAllowance = padRight < 18 ? 22 : 4;
+        selectEl.style.minWidth = "0";
+        selectEl.style.maxWidth = "100%";
+        selectEl.style.width = `${textWidth + padLeft + padRight + borderW + arrowAllowance}px`;
+      }
+
+      function buildDynamicDecadeFilter() {
+        if (!decadeSelect) return;
+        const decades = Array.from(
+          new Set(
+            allMembers
+              .map((m) => m._birthYear)
+              .filter((y) => Number.isFinite(y))
+              .map((y) => Math.floor(y / 10) * 10)
+          )
+        ).sort((a, b) => a - b);
+
+        decadeSelect.innerHTML =
+          `<option value="all">All</option>` +
+          decades.map((d) => `<option value="${d}">${d}s</option>`).join("");
+        decadeSelect.value = currentDecade;
+        fitSelectToSelection(decadeSelect);
+      }
+
+      function buildDynamicSurnameFilter() {
+        if (!surnameSelect) return;
+        const surnameMap = new Map();
+        allMembers.forEach((m) => {
+          [m.last_name, m.second_last_name].forEach((raw) => {
+            const label = (raw || "").trim();
+            if (!label || label.toLowerCase().includes("(unrecorded)")) return;
+            const norm = normalizeSearchText(label);
+            if (norm && !surnameMap.has(norm)) {
+              surnameMap.set(norm, label);
             }
-            renderDirectory();
           });
+        });
+
+        const sortedSurnames = Array.from(surnameMap.entries()).sort((a, b) =>
+          a[1].localeCompare(b[1], undefined, { sensitivity: "base" })
+        );
+
+        surnameSelect.innerHTML =
+          `<option value="all">All</option>` +
+          sortedSurnames
+            .map(([norm, label]) => `<option value="${escapeHtml(norm)}">${escapeHtml(label)}</option>`)
+            .join("");
+        surnameSelect.value = currentSurname;
+        fitSelectToSelection(surnameSelect);
+      }
+
+      function buildDynamicCountryFilter() {
+        if (!countrySelect) return;
+        const countryMap = new Map();
+        allMembers.forEach((m) => {
+          (Array.isArray(m.locations) ? m.locations : []).forEach((l) => {
+            const label = ((l && l.country) || "").trim();
+            if (!label || label.toLowerCase().includes("(unrecorded)")) return;
+            const norm = normalizeSearchText(label);
+            if (norm && !countryMap.has(norm)) {
+              countryMap.set(norm, label);
+            }
+          });
+        });
+
+        const sortedCountries = Array.from(countryMap.entries()).sort((a, b) =>
+          a[1].localeCompare(b[1], undefined, { sensitivity: "base" })
+        );
+
+        countrySelect.innerHTML =
+          `<option value="all">All</option>` +
+          sortedCountries
+            .map(([norm, label]) => `<option value="${escapeHtml(norm)}">${escapeHtml(label)}</option>`)
+            .join("");
+        countrySelect.value = currentCountry;
+        fitSelectToSelection(countrySelect);
+      }
+
+      if (statusSelect) {
+        fitSelectToSelection(statusSelect);
+        statusSelect.addEventListener("change", (e) => {
+          currentFilter = e.target.value || "all";
+          fitSelectToSelection(statusSelect);
+          renderDirectory();
         });
       }
 
-      // Filter button event listeners (Status)
-      filterButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          filterButtons.forEach((b) => b.classList.remove("active"));
-          btn.classList.add("active");
-          currentFilter = btn.dataset.filter;
-          if (searchDebounceTimer) {
-            clearTimeout(searchDebounceTimer);
-            searchDebounceTimer = null;
-          }
+      if (genderSelect) {
+        fitSelectToSelection(genderSelect);
+        genderSelect.addEventListener("change", (e) => {
+          currentGender = e.target.value || "all";
+          fitSelectToSelection(genderSelect);
           renderDirectory();
         });
-      });
+      }
+
+      if (genSelect) {
+        genSelect.addEventListener("change", (e) => {
+          currentGen = e.target.value || "all";
+          fitSelectToSelection(genSelect);
+          renderDirectory();
+        });
+      }
+
+      if (decadeSelect) {
+        decadeSelect.addEventListener("change", (e) => {
+          currentDecade = e.target.value || "all";
+          fitSelectToSelection(decadeSelect);
+          renderDirectory();
+        });
+      }
+
+      if (surnameSelect) {
+        surnameSelect.addEventListener("change", (e) => {
+          currentSurname = e.target.value || "all";
+          fitSelectToSelection(surnameSelect);
+          renderDirectory();
+        });
+      }
+
+      if (countrySelect) {
+        countrySelect.addEventListener("change", (e) => {
+          currentCountry = e.target.value || "all";
+          fitSelectToSelection(countrySelect);
+          renderDirectory();
+        });
+      }
 
       if (sortSelect) {
+        fitSelectToSelection(sortSelect);
         sortSelect.addEventListener("change", (e) => {
           currentSort = e.target.value || "generation";
+          fitSelectToSelection(sortSelect);
           renderDirectory();
         });
       }
@@ -315,6 +480,9 @@
       function compareMembers(a, b, sortKey) {
         if (sortKey === "name_asc") {
           return (a._sortName || "").localeCompare(b._sortName || "") || (Number(a.id) - Number(b.id));
+        }
+        if (sortKey === "name_desc") {
+          return (b._sortName || "").localeCompare(a._sortName || "") || (Number(a.id) - Number(b.id));
         }
         if (sortKey === "birth_asc") {
           const ay = a._birthYear;
@@ -381,9 +549,28 @@
           if (currentFilter === "living" && !living) return false;
           if (currentFilter === "deceased" && living) return false;
 
+          if (currentGender !== "all" && m.gender !== currentGender) return false;
+
           if (currentGen !== "all") {
             const targetGen = parseInt(currentGen, 10);
             if (Number(m.generation) !== targetGen) return false;
+          }
+
+          if (currentDecade !== "all") {
+            const targetDecade = parseInt(currentDecade, 10);
+            if (!Number.isFinite(m._birthYear) || Math.floor(m._birthYear / 10) * 10 !== targetDecade) {
+              return false;
+            }
+          }
+
+          if (currentSurname !== "all") {
+            const ln = normalizeSearchText(m.last_name || "");
+            const sln = normalizeSearchText(m.second_last_name || "");
+            if (ln !== currentSurname && sln !== currentSurname) return false;
+          }
+
+          if (currentCountry !== "all" && !(m._countries && m._countries.has(currentCountry))) {
+            return false;
           }
 
           if (normQuery && !(m._searchIndex || "").includes(normQuery)) {
@@ -543,4 +730,5 @@
     })();
   </script>
 </body>
+
 </html>

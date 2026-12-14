@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-14T22:46:23Z",
+    "generated_at": "2026-12-14T23:22:19Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -62948,9 +62948,9 @@
           "location": null,
           "ceremony_place": null,
           "partner1_name": "Yolanda Esthel Fernandez",
-          "partner2_name": "Hemenegildo -Luis Manuel -Hernandez",
+          "partner2_name": "Hemenegildo Luis Manuel Hernandez",
           "partner_id": 1456,
-          "partner_name": "Hemenegildo -Luis Manuel -Hernandez"
+          "partner_name": "Hemenegildo Luis Manuel Hernandez"
         }
       ],
       "media": [],
@@ -62958,9 +62958,9 @@
     },
     {
       "id": 1456,
-      "first_name": "Hemenegildo -Luis Manuel",
-      "second_name": null,
-      "last_name": "-Hernandez",
+      "first_name": "Hemenegildo",
+      "second_name": "Luis Manuel",
+      "last_name": "Hernandez",
       "second_last_name": null,
       "nickname": null,
       "gender": "M",
@@ -63005,7 +63005,7 @@
           "location": null,
           "ceremony_place": null,
           "partner1_name": "Yolanda Esthel Fernandez",
-          "partner2_name": "Hemenegildo -Luis Manuel -Hernandez",
+          "partner2_name": "Hemenegildo Luis Manuel Hernandez",
           "partner_id": 1455,
           "partner_name": "Yolanda Esthel Fernandez"
         }
@@ -89082,9 +89082,9 @@
       "phone": null,
       "generation": 5,
       "father_id": 1456,
-      "father_first_name": "Hemenegildo -Luis Manuel",
-      "father_last_name": "-Hernandez",
-      "father_name": "Hemenegildo -Luis Manuel -Hernandez",
+      "father_first_name": "Hemenegildo",
+      "father_last_name": "Hernandez",
+      "father_name": "Hemenegildo Luis Manuel Hernandez",
       "mother_id": 1455,
       "mother_first_name": "Yolanda",
       "mother_last_name": "Fernandez",
@@ -89122,9 +89122,9 @@
       "phone": null,
       "generation": 5,
       "father_id": 1456,
-      "father_first_name": "Hemenegildo -Luis Manuel",
-      "father_last_name": "-Hernandez",
-      "father_name": "Hemenegildo -Luis Manuel -Hernandez",
+      "father_first_name": "Hemenegildo",
+      "father_last_name": "Hernandez",
+      "father_name": "Hemenegildo Luis Manuel Hernandez",
       "mother_id": 1455,
       "mother_first_name": "Yolanda",
       "mother_last_name": "Fernandez",
@@ -114866,7 +114866,7 @@
       "child_id": 1667,
       "lineage_type": "biological",
       "birth_order": 1,
-      "parent_name": "Hemenegildo -Luis Manuel -Hernandez",
+      "parent_name": "Hemenegildo Luis Manuel Hernandez",
       "child_name": "Mariela Hernandez"
     },
     {
@@ -114876,7 +114876,7 @@
       "child_id": 1668,
       "lineage_type": "biological",
       "birth_order": 2,
-      "parent_name": "Hemenegildo -Luis Manuel -Hernandez",
+      "parent_name": "Hemenegildo Luis Manuel Hernandez",
       "child_name": "Luis Manuel Hernandez"
     },
     {
@@ -121937,7 +121937,7 @@
       "location": null,
       "ceremony_place": null,
       "partner1_name": "Yolanda Esthel Fernandez",
-      "partner2_name": "Hemenegildo -Luis Manuel -Hernandez"
+      "partner2_name": "Hemenegildo Luis Manuel Hernandez"
     },
     {
       "id": 544,
