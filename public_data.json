@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-14T23:22:19Z",
+    "generated_at": "2026-12-14T23:41:49Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -88061,7 +88061,7 @@
       "id": 1642,
       "first_name": "Juan",
       "second_name": "Fernando",
-      "last_name": "Fernandez II",
+      "last_name": "Fernandez",
       "second_last_name": null,
       "nickname": null,
       "gender": "M",
@@ -88074,7 +88074,7 @@
       "occupation": null,
       "current_residence": null,
       "bio": null,
-      "notes": null,
+      "notes": "Juan Fernando Fernandez II",
       "notes_font": "default",
       "bio_written_by_member": false,
       "bio_font": "default",
@@ -114327,7 +114327,7 @@
       "lineage_type": "biological",
       "birth_order": 3,
       "parent_name": "Juan Fernando Fernandez",
-      "child_name": "Juan Fernando Fernandez II"
+      "child_name": "Juan Fernando Fernandez"
     },
     {
       "id": 2070,
@@ -114367,7 +114367,7 @@
       "lineage_type": "biological",
       "birth_order": 3,
       "parent_name": "Arleen Rodriguez",
-      "child_name": "Juan Fernando Fernandez II"
+      "child_name": "Juan Fernando Fernandez"
     },
     {
       "id": 2071,

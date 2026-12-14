@@ -4593,8 +4593,11 @@ textarea:focus-visible,
 }
 
 .directory-sort-select {
-  padding: 0.24rem 0.5rem;
-  font-size: 0.76rem;
+  padding: 0.08rem 0.4rem;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  min-height: 0;
+  height: 22px;
   font-weight: 500;
   color: var(--slate-800);
   background-color: var(--bg-surface);
@@ -4802,7 +4805,7 @@ textarea:focus-visible,
   flex: 0 1 78px;
   min-width: 54px;
   white-space: nowrap;
-  padding: 0.2rem 0.45rem;
+  padding: 0.42rem 0.5rem;
   font-size: 0.74rem;
   font-weight: 500;
   text-align: center;
@@ -5241,22 +5244,31 @@ textarea:focus-visible,
   }
 
   .sticky-month-bar {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 0.2rem;
-    padding: 0.24rem 1rem 0.85rem;
+    padding: 0.24rem 1rem 0.65rem;
     margin-bottom: 0;
+    overflow-x: visible;
   }
 
   .month-pill {
-    flex: 0 0 auto;
-    min-width: 48px;
+    width: 100%;
+    min-width: 0;
     min-height: 0;
-    padding: 0.14rem 0.4rem;
-    font-size: 0.68rem;
-    line-height: 1.2;
+    padding: 0.28rem 0.15rem;
+    font-size: 0.62rem;
+    line-height: 1.15;
+    display: flex;
     flex-direction: row;
+    align-items: center;
     justify-content: center;
-    gap: 0.22rem;
+    gap: 0.18rem;
+  }
+
+  .month-pill .pill-badge {
+    font-size: 0.56rem;
+    padding: 0 3px;
   }
 
   .months-stream {

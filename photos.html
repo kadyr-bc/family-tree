@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Photos | Brito Fernandez Family Book</title>
+  <title>Photos | Brito Fernandez Family Archive</title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
   <link rel="stylesheet" href="style.css?v=20261213i">
   <script src="common.js?v=20261213"></script>
@@ -17,9 +17,9 @@
     <div class="header-container">
       <a href="index.html" class="brand">
         <div class="brand-icon">
-          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Book logo" class="brand-logo">
+          <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Archive logo" class="brand-logo">
         </div>
-        <span>Brito Fernandez Family Book</span>
+        <span>Brito Fernandez Family Archive</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="index.html" class="nav-link">
@@ -108,6 +108,7 @@
         <span id="lightbox-counter" class="photo-lightbox-counter"></span>
       </div>
       <div class="photo-lightbox-actions">
+        <button type="button" id="lightbox-copy-link" class="photo-lightbox-action">Copy link</button>
         <a id="lightbox-open-raw" class="photo-lightbox-action" href="#" target="_blank" rel="noopener noreferrer">Open original</a>
         <button type="button" id="lightbox-close" class="photo-lightbox-action" aria-label="Close photo viewer">Close</button>
       </div>
@@ -155,6 +156,7 @@
       const lightboxTitleEl = document.getElementById("lightbox-title");
       const lightboxCounterEl = document.getElementById("lightbox-counter");
       const lightboxOpenRawEl = document.getElementById("lightbox-open-raw");
+      const lightboxCopyLinkBtn = document.getElementById("lightbox-copy-link");
       const lightboxCloseBtn = document.getElementById("lightbox-close");
       const lightboxStageEl = document.getElementById("lightbox-stage");
       const lightboxPrevBtn = document.getElementById("lightbox-prev");
@@ -182,6 +184,30 @@
       let lastTapTime = 0;
       let lightboxHistoryPushed = false;
       let isClosingLightboxViaHistory = false;
+      let copyFeedbackTimer = null;
+
+      function getPhotoKey(photo) {
+        return String((photo && (photo.filename || photo.url)) || "").trim();
+      }
+
+      function buildPhotoShareUrl(photo) {
+        const u = new URL(window.location.href);
+        const key = getPhotoKey(photo);
+        if (key) {
+          u.searchParams.set("photo", key);
+        } else {
+          u.searchParams.delete("photo");
+        }
+        return u.toString();
+      }
+
+      function findPhotoIndexByKey(key) {
+        if (!key) return -1;
+        const exact = filteredPhotos.findIndex((p) => getPhotoKey(p) === key);
+        if (exact !== -1) return exact;
+        const lower = key.toLowerCase();
+        return filteredPhotos.findIndex((p) => getPhotoKey(p).toLowerCase() === lower);
+      }
 
       function applyLightboxTransform() {
         imgScale = Math.max(1, Math.min(4, imgScale));
@@ -301,7 +327,7 @@
         });
       }
 
-      function showLightboxPhoto(index) {
+      function showLightboxPhoto(index, syncUrlMode = "replace") {
         if (!filteredPhotos.length) return;
         const count = filteredPhotos.length;
         activeIndex = ((index % count) + count) % count;
@@ -325,19 +351,35 @@
         lightboxNextBtn.hidden = !hasMultiple;
         lightboxPrevBtn.disabled = !hasMultiple;
         lightboxNextBtn.disabled = !hasMultiple;
+
+        if (syncUrlMode === "replace" && window.history && typeof window.history.replaceState === "function") {
+          try {
+            window.history.replaceState({ _photoLightbox: true }, "", buildPhotoShareUrl(photo));
+          } catch (_e) {
+            // ignore
+          }
+        }
       }
 
-      function openLightbox(index, triggerEl) {
+      function openLightbox(index, triggerEl, opts = {}) {
         if (!filteredPhotos.length) return;
         const wasHidden = lightboxEl.hidden;
         lastTriggerEl = triggerEl || document.activeElement;
         lightboxEl.hidden = false;
         document.body.style.overflow = "hidden";
-        showLightboxPhoto(index);
+        const skipPush = Boolean(opts && opts.skipPush);
+        showLightboxPhoto(index, skipPush ? "replace" : "none");
         lightboxCloseBtn.focus();
-        if (wasHidden && !lightboxHistoryPushed && window.history && typeof window.history.pushState === "function") {
+        if (
+          !skipPush &&
+          wasHidden &&
+          !lightboxHistoryPushed &&
+          window.history &&
+          typeof window.history.pushState === "function"
+        ) {
           try {
-            window.history.pushState({ _photoLightbox: true }, "");
+            const targetUrl = buildPhotoShareUrl(filteredPhotos[activeIndex]);
+            window.history.pushState({ _photoLightbox: true }, "", targetUrl);
             lightboxHistoryPushed = true;
           } catch (_e) {
             lightboxHistoryPushed = false;
@@ -368,8 +410,19 @@
           setTimeout(() => {
             isClosingLightboxViaHistory = false;
           }, 250);
-        } else if (fromPopstate) {
-          lightboxHistoryPushed = false;
+        } else {
+          if (fromPopstate) {
+            lightboxHistoryPushed = false;
+          }
+          if (!fromPopstate && window.history && typeof window.history.replaceState === "function") {
+            try {
+              const u = new URL(window.location.href);
+              u.searchParams.delete("photo");
+              window.history.replaceState(null, "", u.toString());
+            } catch (_e) {
+              // ignore
+            }
+          }
         }
       }
 
@@ -397,13 +450,46 @@
       lightboxNextBtn.addEventListener("click", () => stepLightbox(1));
       lightboxCloseBtn.addEventListener("click", () => closeLightbox());
 
+      if (lightboxCopyLinkBtn) {
+        lightboxCopyLinkBtn.addEventListener("click", async () => {
+          if (activeIndex < 0 || !filteredPhotos[activeIndex]) return;
+          const shareUrl = buildPhotoShareUrl(filteredPhotos[activeIndex]);
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+              await navigator.clipboard.writeText(shareUrl);
+            } else {
+              const tmp = document.createElement("input");
+              tmp.value = shareUrl;
+              document.body.appendChild(tmp);
+              tmp.select();
+              document.execCommand("copy");
+              document.body.removeChild(tmp);
+            }
+            lightboxCopyLinkBtn.textContent = "Copied!";
+            if (copyFeedbackTimer) clearTimeout(copyFeedbackTimer);
+            copyFeedbackTimer = setTimeout(() => {
+              lightboxCopyLinkBtn.textContent = "Copy link";
+              copyFeedbackTimer = null;
+            }, 1800);
+          } catch (_e) {
+            window.prompt("Copy photo link:", shareUrl);
+          }
+        });
+      }
+
       window.addEventListener("popstate", () => {
         if (isClosingLightboxViaHistory) {
           isClosingLightboxViaHistory = false;
           return;
         }
-        if (!lightboxEl.hidden) {
+        const photoParam = new URLSearchParams(window.location.search).get("photo");
+        if (!lightboxEl.hidden && !photoParam) {
           closeLightbox(true);
+        } else if (photoParam) {
+          const idx = findPhotoIndexByKey(photoParam);
+          if (idx !== -1) {
+            openLightbox(idx, null, { skipPush: true });
+          }
         }
       });
 
@@ -569,6 +655,14 @@
           syncLocalAdminNavLink(mode);
           allPhotos = Array.isArray(data.unsorted_photos) ? data.unsorted_photos.slice() : [];
           applyFilterAndSort();
+
+          const initialPhotoParam = new URLSearchParams(window.location.search).get("photo");
+          if (initialPhotoParam) {
+            const initialIdx = findPhotoIndexByKey(initialPhotoParam);
+            if (initialIdx !== -1) {
+              openLightbox(initialIdx, null, { skipPush: true });
+            }
+          }
         })
         .catch((err) => {
           countEl.textContent = "Unavailable";
