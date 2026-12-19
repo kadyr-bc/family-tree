@@ -112,7 +112,6 @@ class FamilyHeaderElement extends HTMLElement {
             </div>
             <span>Brito Fernandez Family Archive</span>
           </a>
-          <span class="mode-badge" id="header-mode-badge" hidden></span>
           <nav class="nav-links" aria-label="Primary">
             ${linksHtml}
             ${adminLinkHtml}
@@ -125,17 +124,6 @@ class FamilyHeaderElement extends HTMLElement {
   _applyMode() {
     const active = (this.getAttribute("active") || "").trim().toLowerCase();
     const mode = (this.getAttribute("mode") || "").trim().toLowerCase();
-    const badge = this.querySelector("#header-mode-badge");
-    if (badge) {
-      if (mode === "private" || mode === "public") {
-        badge.textContent = mode === "private" ? "Private" : "Public";
-        badge.className = `mode-badge mode-badge-${mode}`;
-        badge.hidden = false;
-      } else {
-        badge.textContent = "";
-        badge.hidden = true;
-      }
-    }
     if (active !== "admin" && mode) {
       syncLocalAdminNavLink(mode, this._getSelectedMemberId);
     }
