@@ -1,0 +1,169 @@
+// URL safety, media resolution, and avatar fallback helpers
+import { getInitials } from "./format.js";
+
+  function isSafeUrl(url) {
+    if (!url || typeof url !== "string") return false;
+    if (/[\u0000-\u001F\u007F]/.test(url)) return false;
+    const trimmed = url.trim();
+    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("\\\\")) return false;
+    try {
+      const dummyOrigin = "https://local.invalid";
+      const parsed = new URL(trimmed, dummyOrigin);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+      if (!/^https?:\/\//i.test(trimmed) && parsed.origin !== dummyOrigin) {
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+
+  function _hostnameMatches(hostname, domain) {
+    const h = String(hostname || "").toLowerCase();
+    const d = String(domain || "").toLowerCase();
+    return h === d || h.endsWith("." + d);
+  }
+
+  function resolveMediaUrl(rawUrl, storageProvider) {
+    if (!isSafeUrl(rawUrl)) return null;
+    const url = rawUrl.trim();
+    const provider = storageProvider ? String(storageProvider).trim().toLowerCase() : "";
+
+    let parsedUrl = null;
+    try {
+      parsedUrl = new URL(url, "https://local.invalid");
+    } catch (_) {
+      parsedUrl = null;
+    }
+    const host = parsedUrl ? parsedUrl.hostname : "";
+    const isAbsolute = /^https?:\/\//i.test(url);
+
+    // Google Drive
+    if (provider === "google_drive" || (isAbsolute && _hostnameMatches(host, "drive.google.com"))) {
+      const pathPart = parsedUrl ? parsedUrl.pathname : url;
+      const dMatch = pathPart.match(/\/file\/d\/([A-Za-z0-9_-]+)/i);
+      const qId = parsedUrl ? parsedUrl.searchParams.get("id") : null;
+      const fileId = (dMatch && dMatch[1]) || (qId && /^[A-Za-z0-9_-]+$/.test(qId) ? qId : null);
+      if (fileId) {
+        return {
+          provider: "google_drive",
+          viewUrl: url,
+          directUrl: `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w800`,
+          thumbnailUrl: `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w400`,
+          embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`,
+        };
+      }
+    }
+
+    // YouTube
+    if (
+      provider === "youtube" ||
+      (isAbsolute && (_hostnameMatches(host, "youtube.com") || _hostnameMatches(host, "youtu.be")))
+    ) {
+      let videoId = null;
+      if (parsedUrl) {
+        if (_hostnameMatches(host, "youtu.be")) {
+          const seg = parsedUrl.pathname.replace(/^\/+/, "").split("/")[0];
+          if (/^[A-Za-z0-9_-]{6,}$/.test(seg)) videoId = seg;
+        } else if (parsedUrl.searchParams.get("v")) {
+          const v = parsedUrl.searchParams.get("v");
+          if (/^[A-Za-z0-9_-]{6,}$/.test(v)) videoId = v;
+        } else {
+          const pMatch = parsedUrl.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{6,})/i);
+          if (pMatch) videoId = pMatch[1];
+        }
+      }
+      if (videoId) {
+        const thumb = `https://img.youtube.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
+        return {
+          provider: "youtube",
+          viewUrl: url,
+          directUrl: thumb,
+          thumbnailUrl: thumb,
+          embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`,
+        };
+      }
+    }
+
+    // OneDrive / SharePoint
+    if (
+      provider === "onedrive" ||
+      (isAbsolute &&
+        (_hostnameMatches(host, "1drv.ms") ||
+          _hostnameMatches(host, "onedrive.live.com") ||
+          _hostnameMatches(host, "sharepoint.com")))
+    ) {
+      let directUrl = url;
+      let thumbnailUrl = null;
+      if (isAbsolute && _hostnameMatches(host, "onedrive.live.com") && /^\/redir/i.test(parsedUrl.pathname)) {
+        const redirUrl = new URL(parsedUrl.href);
+        redirUrl.pathname = redirUrl.pathname.replace(/^\/redir/i, "/download");
+        directUrl = redirUrl.href;
+        thumbnailUrl = directUrl;
+      }
+      return {
+        provider: "onedrive",
+        viewUrl: url,
+        directUrl,
+        thumbnailUrl,
+        embedUrl: parsedUrl && /\/embed/i.test(parsedUrl.pathname) ? url : null,
+      };
+    }
+
+    // Local / Direct image or document URL
+    return {
+      provider: provider || "local",
+      viewUrl: url,
+      directUrl: url,
+      thumbnailUrl: url,
+      embedUrl: null,
+    };
+  }
+
+  function getMemberPortraitUrl(member) {
+    if (!member) return null;
+    if (member.photo_url) {
+      const resolved = resolveMediaUrl(member.photo_url, null);
+      if (resolved) return resolved.thumbnailUrl || resolved.directUrl;
+    }
+    const mediaList = Array.isArray(member.media) ? member.media : [];
+    const preferred =
+      mediaList.find((item) => item && item.is_primary_portrait === 1 && (item.url || item.file_path)) ||
+      mediaList.find((item) => item && item.media_type === "photo" && (item.url || item.file_path));
+    if (preferred) {
+      const resolved = resolveMediaUrl(preferred.url || preferred.file_path, preferred.storage_provider);
+      if (resolved) return resolved.thumbnailUrl || resolved.directUrl;
+    }
+    return null;
+  }
+
+  function bindAvatarFallback(imgEl, initialsEl, initials) {
+    if (!imgEl || !initialsEl) return;
+    imgEl.onerror = () => {
+      imgEl.style.display = "none";
+      initialsEl.style.display = "flex";
+      initialsEl.textContent = initials;
+    };
+  }
+
+  function attachRelationAvatarFallbacks(containerEl) {
+    if (!containerEl) return;
+    containerEl.querySelectorAll("img[data-fallback-initials]").forEach((img) => {
+      img.addEventListener("error", () => {
+        const span = document.createElement("div");
+        span.className = img.dataset.fallbackClass || "relation-avatar avatar-initials";
+        span.textContent = img.dataset.fallbackInitials || "?";
+        if (img.parentNode) img.parentNode.replaceChild(span, img);
+      });
+    });
+  }
+
+export {
+  isSafeUrl,
+  resolveMediaUrl,
+  getMemberPortraitUrl,
+  bindAvatarFallback,
+  attachRelationAvatarFallbacks,
+};

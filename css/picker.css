@@ -1,0 +1,80 @@
+/* ==========================================================================
+   SHARED NFD MEMBER SEARCH PICKER & DIRECTORY SORT / LOAD MORE
+   ========================================================================== */
+.nfd-picker-listbox {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 320px;
+  overflow-y: auto;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+  padding: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nfd-picker-listbox[hidden] {
+  display: none;
+}
+
+.nfd-picker-option {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.65rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  color: var(--slate-900);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.nfd-picker-option:hover,
+.nfd-picker-option[aria-selected="true"] {
+  background-color: var(--primary-50);
+  border-color: var(--primary-100);
+}
+
+.nfd-picker-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--slate-900);
+}
+
+.nfd-picker-option[aria-selected="true"] .nfd-picker-name {
+  color: var(--primary-700);
+}
+
+.nfd-picker-nick {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--slate-600);
+}
+
+.nfd-picker-meta {
+  font-size: 0.75rem;
+  color: var(--slate-600);
+}
+
+.nfd-picker-empty {
+  padding: 0.65rem 0.75rem;
+  font-size: 0.84rem;
+  color: var(--slate-600);
+}
+
+
+@media (pointer: coarse),
+(max-width: 768px) {
+  .nfd-picker-option {
+    min-height: 44px;
+  }
+}
