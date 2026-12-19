@@ -5,6 +5,13 @@ family-header {
   display: contents;
 }
 
+family-header:not(:defined) {
+  display: block;
+  height: var(--header-height);
+  background-color: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
 .site-header {
   height: var(--header-height);
   background-color: rgba(255, 255, 255, 0.92);

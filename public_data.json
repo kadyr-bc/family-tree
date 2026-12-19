@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-19T13:28:18Z",
+    "generated_at": "2026-12-19T15:55:23Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -1053,7 +1053,26 @@
           "partner_name": "Jose Agustin Brito"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 44,
+          "title": "Mamá María",
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/photos/p_0044.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "file_path": "res/photos/p_0044.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -127834,399 +127853,1181 @@
       "is_current": 0
     }
   ],
-  "media": [],
+  "media": [
+    {
+      "id": 1,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0001.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0001.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 2,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0002.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0002.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 3,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0003.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0003.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 4,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0004.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0004.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 5,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0005.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0005.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 6,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0006.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0006.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 7,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0007.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0007.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 8,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0008.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0008.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 9,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0009.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0009.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 10,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0010.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0010.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 11,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0011.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0011.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 12,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0012.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0012.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 13,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0013.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0013.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 14,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0014.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0014.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 15,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0015.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0015.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 16,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0016.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0016.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 17,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0017.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0017.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 18,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0018.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0018.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 19,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0019.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0019.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 20,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0020.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0020.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 21,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0021.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0021.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 22,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0022.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0022.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 23,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0023.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0023.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 24,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0024.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0024.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 25,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0025.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0025.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 26,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0026.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0026.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 27,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0027.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0027.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 28,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0028.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0028.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 29,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0029.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0029.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 30,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0030.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0030.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 31,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0031.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0031.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 32,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0032.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0032.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 33,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0033.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0033.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 34,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0034.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0034.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 35,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0035.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0035.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 36,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0036.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0036.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 37,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0037.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0037.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 38,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0038.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0038.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 39,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0039.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0039.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 40,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0040.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0040.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 41,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0041.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0041.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 42,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0042.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0042.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 43,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0043.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0043.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 44,
+      "title": "Mamá María",
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0044.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0044.jpeg",
+      "member_ids": [
+        5
+      ]
+    },
+    {
+      "id": 45,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0045.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0045.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 46,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0046.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0046.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 47,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0047.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0047.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 48,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0048.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0048.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 49,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0049.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0049.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 50,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0050.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0050.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 51,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0051.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0051.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 52,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0052.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0052.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 53,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0053.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0053.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 54,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0054.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0054.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 55,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0055.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0055.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 56,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0056.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0056.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 57,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0057.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0057.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 58,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0058.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0058.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 59,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0059.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0059.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 60,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0060.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0060.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 61,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0061.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0061.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 62,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0062.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0062.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 63,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0063.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0063.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 64,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0064.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0064.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 65,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0065.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0065.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 66,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0066.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0066.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 67,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0067.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0067.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 68,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0068.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0068.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 69,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0069.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0069.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 70,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0070.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0070.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 71,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0071.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0071.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 72,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0072.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0072.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 73,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0073.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0073.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 74,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0074.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0074.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 75,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0075.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0075.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 76,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0076.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0076.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 77,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0077.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0077.jpeg",
+      "member_ids": []
+    },
+    {
+      "id": 78,
+      "title": null,
+      "description": null,
+      "category": "Archive",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/photos/p_0078.jpeg",
+      "date_recorded": null,
+      "location": null,
+      "is_public": 1,
+      "created_at": "2026-12-19 15:28:56",
+      "file_path": "res/photos/p_0078.jpeg",
+      "member_ids": []
+    }
+  ],
   "stories": [],
   "story_mentions": [],
-  "unsorted_photos": [
-    {
-      "filename": "brito_fernandez (1).jpeg",
-      "title": "brito fernandez (1)",
-      "url": "res/photos/unsorted/brito_fernandez%20%281%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (10).jpeg",
-      "title": "brito fernandez (10)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2810%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (11).jpeg",
-      "title": "brito fernandez (11)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2811%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (12).jpeg",
-      "title": "brito fernandez (12)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2812%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (13).jpeg",
-      "title": "brito fernandez (13)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2813%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (14).jpeg",
-      "title": "brito fernandez (14)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2814%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (15).jpeg",
-      "title": "brito fernandez (15)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2815%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (16).jpeg",
-      "title": "brito fernandez (16)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2816%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (17).jpeg",
-      "title": "brito fernandez (17)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2817%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (18).jpeg",
-      "title": "brito fernandez (18)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2818%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (19).jpeg",
-      "title": "brito fernandez (19)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2819%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (2).jpeg",
-      "title": "brito fernandez (2)",
-      "url": "res/photos/unsorted/brito_fernandez%20%282%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (20).jpeg",
-      "title": "brito fernandez (20)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2820%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (21).jpeg",
-      "title": "brito fernandez (21)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2821%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (22).jpeg",
-      "title": "brito fernandez (22)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2822%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (23).jpeg",
-      "title": "brito fernandez (23)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2823%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (24).jpeg",
-      "title": "brito fernandez (24)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2824%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (25).jpeg",
-      "title": "brito fernandez (25)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2825%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (26).jpeg",
-      "title": "brito fernandez (26)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2826%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (27).jpeg",
-      "title": "brito fernandez (27)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2827%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (28).jpeg",
-      "title": "brito fernandez (28)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2828%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (29).jpeg",
-      "title": "brito fernandez (29)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2829%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (3).jpeg",
-      "title": "brito fernandez (3)",
-      "url": "res/photos/unsorted/brito_fernandez%20%283%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (30).jpeg",
-      "title": "brito fernandez (30)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2830%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (31).jpeg",
-      "title": "brito fernandez (31)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2831%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (32).jpeg",
-      "title": "brito fernandez (32)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2832%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (33).jpeg",
-      "title": "brito fernandez (33)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2833%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (34).jpeg",
-      "title": "brito fernandez (34)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2834%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (35).jpeg",
-      "title": "brito fernandez (35)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2835%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (36).jpeg",
-      "title": "brito fernandez (36)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2836%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (37).jpeg",
-      "title": "brito fernandez (37)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2837%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (38).jpeg",
-      "title": "brito fernandez (38)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2838%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (39).jpeg",
-      "title": "brito fernandez (39)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2839%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (4).jpeg",
-      "title": "brito fernandez (4)",
-      "url": "res/photos/unsorted/brito_fernandez%20%284%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (40).jpeg",
-      "title": "brito fernandez (40)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2840%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (41).jpeg",
-      "title": "brito fernandez (41)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2841%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (42).jpeg",
-      "title": "brito fernandez (42)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2842%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (43).jpeg",
-      "title": "brito fernandez (43)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2843%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (44).jpeg",
-      "title": "brito fernandez (44)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2844%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (45).jpeg",
-      "title": "brito fernandez (45)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2845%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (46).jpeg",
-      "title": "brito fernandez (46)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2846%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (47).jpeg",
-      "title": "brito fernandez (47)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2847%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (48).jpeg",
-      "title": "brito fernandez (48)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2848%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (49).jpeg",
-      "title": "brito fernandez (49)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2849%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (5).jpeg",
-      "title": "brito fernandez (5)",
-      "url": "res/photos/unsorted/brito_fernandez%20%285%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (50).jpeg",
-      "title": "brito fernandez (50)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2850%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (51).jpeg",
-      "title": "brito fernandez (51)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2851%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (52).jpeg",
-      "title": "brito fernandez (52)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2852%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (53).jpeg",
-      "title": "brito fernandez (53)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2853%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (54).jpeg",
-      "title": "brito fernandez (54)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2854%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (55).jpeg",
-      "title": "brito fernandez (55)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2855%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (56).jpeg",
-      "title": "brito fernandez (56)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2856%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (57).jpeg",
-      "title": "brito fernandez (57)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2857%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (58).jpeg",
-      "title": "brito fernandez (58)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2858%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (59).jpeg",
-      "title": "brito fernandez (59)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2859%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (6).jpeg",
-      "title": "brito fernandez (6)",
-      "url": "res/photos/unsorted/brito_fernandez%20%286%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (60).jpeg",
-      "title": "brito fernandez (60)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2860%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (61).jpeg",
-      "title": "brito fernandez (61)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2861%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (62).jpeg",
-      "title": "brito fernandez (62)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2862%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (63).jpeg",
-      "title": "brito fernandez (63)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2863%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (64).jpeg",
-      "title": "brito fernandez (64)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2864%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (65).jpeg",
-      "title": "brito fernandez (65)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2865%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (66).jpeg",
-      "title": "brito fernandez (66)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2866%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (67).jpeg",
-      "title": "brito fernandez (67)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2867%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (68).jpeg",
-      "title": "brito fernandez (68)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2868%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (69).jpeg",
-      "title": "brito fernandez (69)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2869%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (7).jpeg",
-      "title": "brito fernandez (7)",
-      "url": "res/photos/unsorted/brito_fernandez%20%287%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (70).jpeg",
-      "title": "brito fernandez (70)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2870%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (71).jpeg",
-      "title": "brito fernandez (71)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2871%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (72).jpeg",
-      "title": "brito fernandez (72)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2872%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (73).jpeg",
-      "title": "brito fernandez (73)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2873%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (74).jpeg",
-      "title": "brito fernandez (74)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2874%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (75).jpeg",
-      "title": "brito fernandez (75)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2875%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (76).jpeg",
-      "title": "brito fernandez (76)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2876%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (77).jpeg",
-      "title": "brito fernandez (77)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2877%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (78).jpeg",
-      "title": "brito fernandez (78)",
-      "url": "res/photos/unsorted/brito_fernandez%20%2878%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (8).jpeg",
-      "title": "brito fernandez (8)",
-      "url": "res/photos/unsorted/brito_fernandez%20%288%29.jpeg"
-    },
-    {
-      "filename": "brito_fernandez (9).jpeg",
-      "title": "brito fernandez (9)",
-      "url": "res/photos/unsorted/brito_fernandez%20%289%29.jpeg"
-    }
-  ]
+  "unsorted_photos": []
 }

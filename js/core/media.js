@@ -47,12 +47,16 @@ import { getInitials } from "./format.js";
       const qId = parsedUrl ? parsedUrl.searchParams.get("id") : null;
       const fileId = (dMatch && dMatch[1]) || (qId && /^[A-Za-z0-9_-]+$/.test(qId) ? qId : null);
       if (fileId) {
+        const encodedId = encodeURIComponent(fileId);
+        const thumbnailUrl = `https://drive.google.com/thumbnail?id=${encodedId}&sz=w600`;
+        const fullUrl = `https://drive.google.com/thumbnail?id=${encodedId}&sz=w2000`;
         return {
           provider: "google_drive",
           viewUrl: url,
-          directUrl: `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w800`,
-          thumbnailUrl: `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w400`,
-          embedUrl: `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`,
+          directUrl: fullUrl,
+          thumbnailUrl,
+          fullUrl,
+          embedUrl: `https://drive.google.com/file/d/${encodedId}/preview`,
         };
       }
     }
@@ -82,6 +86,7 @@ import { getInitials } from "./format.js";
           viewUrl: url,
           directUrl: thumb,
           thumbnailUrl: thumb,
+          fullUrl: thumb,
           embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`,
         };
       }
@@ -108,6 +113,7 @@ import { getInitials } from "./format.js";
         viewUrl: url,
         directUrl,
         thumbnailUrl,
+        fullUrl: directUrl,
         embedUrl: parsedUrl && /\/embed/i.test(parsedUrl.pathname) ? url : null,
       };
     }
@@ -118,6 +124,7 @@ import { getInitials } from "./format.js";
       viewUrl: url,
       directUrl: url,
       thumbnailUrl: url,
+      fullUrl: url,
       embedUrl: null,
     };
   }

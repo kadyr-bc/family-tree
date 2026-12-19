@@ -27,6 +27,73 @@ import { getLastLoadedPrivacySummary } from "../core/data.js";
 let lastDrawerTrigger = null;
 let activeDrawerClose = null;
 
+const MEDIA_EXT_RE = /\.(?:jpe?g|png|webp|gif|bmp|avif|tiff?|svg|heic|pdf|mp4|mov|webm|mp3|wav)$/i;
+const URL_OR_PATH_RE = /(?:^https?:\/\/|drive\.google\.com|onedrive\.live\.com|\\|(?:^|\s)(?:\/|res\/|[A-Za-z]:\\))/i;
+const FILENAME_STEM_RE = /^(?:IMG|DSC|DSCF|PXL|DCIM|Screenshot|Photo|Scan|WA|VID)[-_ ]?\d+/i;
+
+function sanitizeCuratedMediaText(value) {
+  const s = typeof value === "string" ? value.trim() : "";
+  if (!s) return "";
+  if (MEDIA_EXT_RE.test(s)) return "";
+  if (URL_OR_PATH_RE.test(s)) return "";
+  if (FILENAME_STEM_RE.test(s)) return "";
+  return s;
+}
+
+function isPhotoMediaRecord(med) {
+  if (!med || typeof med !== "object") return false;
+  const t = typeof med.media_type === "string" ? med.media_type.trim().toLowerCase() : "";
+  return t === "photo" || t === "image";
+}
+
+function resolveOtherTaggedMembers(med, currentMemberId, memberMap, mediaLookup) {
+  const idSet = new Set();
+  if (Array.isArray(med.member_ids)) {
+    med.member_ids.forEach((id) => {
+      const n = Number(id);
+      if (Number.isFinite(n)) idSet.add(n);
+    });
+  }
+  const medIdKey = med.id !== null && med.id !== undefined ? String(med.id) : "";
+  if (medIdKey && mediaLookup && mediaLookup.has(medIdKey)) {
+    const topMed = mediaLookup.get(medIdKey);
+    if (topMed && Array.isArray(topMed.member_ids)) {
+      topMed.member_ids.forEach((id) => {
+        const n = Number(id);
+        if (Number.isFinite(n)) idSet.add(n);
+      });
+    }
+  }
+  if (medIdKey && idSet.size <= 1 && memberMap && typeof memberMap.forEach === "function") {
+    memberMap.forEach((candidate) => {
+      if (!candidate || Number(candidate.id) === Number(currentMemberId)) return;
+      const list = Array.isArray(candidate.media) ? candidate.media : [];
+      if (list.some((item) => item && item.id !== null && item.id !== undefined && String(item.id) === medIdKey)) {
+        const n = Number(candidate.id);
+        if (Number.isFinite(n)) idSet.add(n);
+      }
+    });
+  }
+
+  idSet.delete(Number(currentMemberId));
+  const others = [];
+  idSet.forEach((relId) => {
+    const rel = memberMap.get(relId);
+    if (!rel) return;
+    const name = formatMemberFullName(rel);
+    if (!name) return;
+    others.push({ id: rel.id, name });
+  });
+  return others;
+}
+
+function createDrawerMediaFallback(text) {
+  const fallback = document.createElement("div");
+  fallback.className = "drawer-media-fallback";
+  fallback.textContent = text || "Photo unavailable";
+  return fallback;
+}
+
   function ensureMemberDrawer() {
     if (typeof document === "undefined" || !document.body) {
       return { drawer: null, backdrop: null };
@@ -209,9 +276,20 @@ let activeDrawerClose = null;
     const memberMap = opts.memberMap || new Map();
     const parentsMap = opts.parentsMap || new Map();
     const childrenMap = opts.childrenMap || new Map();
+    let mediaLookup = null;
+    if (opts.mediaMap instanceof Map) {
+      mediaLookup = opts.mediaMap;
+    } else if (Array.isArray(opts.mediaList)) {
+      mediaLookup = new Map(
+        opts.mediaList
+          .filter((item) => item && item.id !== null && item.id !== undefined)
+          .map((item) => [String(item.id), item])
+      );
+    }
     const isPrivateMode = opts.mode === "private";
     const privacySummary = opts.privacySummary || getLastLoadedPrivacySummary();
     const onNavigate = typeof opts.onNavigateMember === "function" ? opts.onNavigateMember : () => { };
+    const onOpenPhoto = typeof opts.onOpenPhoto === "function" ? opts.onOpenPhoto : null;
 
     const wasOpen = drawer ? drawer.classList.contains("active") : false;
     if (!wasOpen && typeof document !== "undefined" && document.activeElement && document.activeElement !== document.body) {
@@ -658,37 +736,130 @@ let activeDrawerClose = null;
     if (mediaContainer) {
       const mediaList = Array.isArray(member.media) ? member.media : [];
       if (mediaList.length > 0) {
-        mediaContainer.innerHTML = mediaList.map((med) => {
+        mediaContainer.innerHTML = mediaList.map((med, idx) => {
+          const isPhoto = isPhotoMediaRecord(med);
           const rawLink = med.url || med.file_path || "";
           const resolved = resolveMediaUrl(rawLink, med.storage_provider);
+          const thumbSrc = resolved ? (resolved.thumbnailUrl || resolved.directUrl) : null;
+
+          const safeTitle = sanitizeCuratedMediaText(med.title);
+          const rawSafeDesc = sanitizeCuratedMediaText(med.description);
+          const safeDesc = (safeTitle && rawSafeDesc && safeTitle.toLowerCase() === rawSafeDesc.toLowerCase())
+            ? ""
+            : rawSafeDesc;
+          const category = typeof med.category === "string" ? med.category.trim() : "";
           const dateFmt = formatPartialDate(med.date_recorded);
-          const providerLabel = formatStorageProvider(med.storage_provider);
-          const metaStr = [dateFmt, med.location, providerLabel].filter(Boolean).join(" · ");
-          const thumbSrc = resolved && resolved.thumbnailUrl;
-          const previewHtml = (thumbSrc && (med.media_type === "photo" || resolved.provider === "youtube"))
-            ? `<img src="${escapeHtml(thumbSrc)}" class="drawer-media-thumb" alt="${escapeHtml(med.title || "Media preview")}" loading="lazy">`
+          const locationStr = typeof med.location === "string" ? med.location.trim() : "";
+          const mediaTypeRaw = typeof med.media_type === "string" ? med.media_type.trim().toLowerCase() : "";
+          const fallbackTypeLabel = mediaTypeRaw === "video"
+            ? "Video"
+            : (mediaTypeRaw === "audio" ? "Audio" : "Document");
+          const displayTitle = isPhoto ? safeTitle : (safeTitle || fallbackTypeLabel);
+
+          const metaBits = [dateFmt, locationStr];
+          if (!isPhoto) {
+            const providerLabel = formatStorageProvider(med.storage_provider);
+            if (providerLabel) metaBits.push(providerLabel);
+          }
+          const metaStr = metaBits.filter(Boolean).join(" · ");
+
+          const medIdStr = med.id !== null && med.id !== undefined && String(med.id).trim() !== ""
+            ? String(med.id).trim()
             : "";
-          const linkHtml = resolved
-            ? `<a href="${escapeHtml(resolved.viewUrl)}" target="_blank" rel="noopener noreferrer" class="drawer-media-link">Open ${escapeHtml(med.media_type || "media")}</a>`
+          const galleryHref = isPhoto && medIdStr
+            ? `photos.html?photo=${encodeURIComponent(medIdStr)}`
             : "";
+
+          let previewHtml = "";
+          if (isPhoto) {
+            const imgAlt = safeTitle || safeDesc || `Family photograph ${idx + 1}`;
+            const thumbInner = thumbSrc
+              ? `<img src="${escapeHtml(thumbSrc)}" class="drawer-media-thumb" alt="${escapeHtml(imgAlt)}" loading="lazy" decoding="async">`
+              : `<div class="drawer-media-fallback">Photo unavailable</div>`;
+            if (galleryHref) {
+              const linkAria = safeTitle
+                ? `View ${safeTitle} in photo gallery`
+                : `View family photograph ${idx + 1} in photo gallery`;
+              previewHtml = `<a href="${escapeHtml(galleryHref)}" class="drawer-media-thumb-link" data-photo-id="${escapeHtml(medIdStr)}" aria-label="${escapeHtml(linkAria)}">${thumbInner}</a>`;
+            } else {
+              previewHtml = `<div class="drawer-media-thumb-frame">${thumbInner}</div>`;
+            }
+          } else if (thumbSrc && resolved && resolved.provider === "youtube") {
+            previewHtml = `<img src="${escapeHtml(thumbSrc)}" class="drawer-media-thumb" alt="${escapeHtml(safeTitle || "Video preview")}" loading="lazy" decoding="async">`;
+          }
+
+          const topBadgesHtml = [
+            category ? `<span class="badge badge-media-category">${escapeHtml(category)}</span>` : "",
+            !isPhoto && mediaTypeRaw ? `<span class="badge badge-gender drawer-media-type-badge">${escapeHtml(mediaTypeRaw)}</span>` : "",
+          ].filter(Boolean).join("");
+
+          const topRowHtml = (displayTitle || topBadgesHtml)
+            ? `
+              <div class="media-top">
+                ${displayTitle ? `<span class="media-title">${escapeHtml(displayTitle)}</span>` : ""}
+                ${topBadgesHtml ? `<div class="media-top-badges">${topBadgesHtml}</div>` : ""}
+              </div>
+            `
+            : "";
+
+          const nonPhotoLinkHtml = (!isPhoto && resolved && resolved.viewUrl)
+            ? `<a href="${escapeHtml(resolved.viewUrl)}" target="_blank" rel="noopener noreferrer" class="drawer-media-link">Open ${escapeHtml(mediaTypeRaw || "media")}</a>`
+            : "";
+
+          const otherMembers = resolveOtherTaggedMembers(med, member.id, memberMap, mediaLookup);
+          const taggedHtml = otherMembers.length > 0
+            ? `
+              <div class="drawer-media-tagged">
+                <span class="drawer-media-tagged-label">${isPhoto ? "Also in this photo:" : "Also tagged:"}</span>
+                <div class="drawer-media-tagged-chips">
+                  ${otherMembers.map((rel) => `<button type="button" class="drawer-media-member-chip" data-member-id="${escapeHtml(rel.id)}" aria-label="Open profile for ${escapeHtml(rel.name)}">${escapeHtml(rel.name)}</button>`).join("")}
+                </div>
+              </div>
+            `
+            : "";
+
           return `
             <div class="media-item">
-              <div class="media-top">
-                <span class="media-title">${escapeHtml(med.title || "Untitled Document")}</span>
-                <span class="badge badge-gender" style="font-size:0.72rem; text-transform:uppercase;">${escapeHtml(med.media_type || "file")}</span>
-              </div>
+              ${topRowHtml}
               ${previewHtml}
-              ${med.description ? `<p class="media-desc">${escapeHtml(med.description)}</p>` : ""}
-              ${linkHtml}
+              ${safeDesc ? `<p class="media-desc">${escapeHtml(safeDesc)}</p>` : ""}
               ${metaStr ? `<span class="media-meta">${escapeHtml(metaStr)}</span>` : ""}
+              ${taggedHtml}
+              ${nonPhotoLinkHtml}
             </div>
           `;
         }).join("");
+
         mediaContainer.querySelectorAll(".drawer-media-thumb").forEach((img) => {
           img.addEventListener("error", () => {
-            if (img.parentNode) img.parentNode.removeChild(img);
+            if (!img.parentNode) return;
+            const isVideoPreview = img.alt === "Video preview";
+            img.parentNode.replaceChild(
+              createDrawerMediaFallback(isVideoPreview ? "Preview unavailable" : "Photo unavailable"),
+              img
+            );
+          }, { once: true });
+        });
+
+        mediaContainer.querySelectorAll(".drawer-media-member-chip[data-member-id]").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const relId = parseInt(chip.dataset.memberId, 10);
+            if (relId && memberMap.has(relId)) onNavigate(relId);
           });
         });
+
+        if (onOpenPhoto) {
+          mediaContainer.querySelectorAll(".drawer-media-thumb-link[data-photo-id]").forEach((link) => {
+            link.addEventListener("click", (e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+              const pid = link.dataset.photoId;
+              if (pid && onOpenPhoto(pid)) {
+                e.preventDefault();
+              }
+            });
+          });
+        }
+
         _setSectionVisible("section-media", true);
       } else {
         mediaContainer.innerHTML = "";

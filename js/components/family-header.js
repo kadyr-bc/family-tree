@@ -50,6 +50,35 @@ const NAV_ITEMS = [
 ];
 
 const ADMIN_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"></path></svg>`;
+const MODE_STORAGE_KEY = "family_registry_mode";
+
+function _isLocalHost() {
+  const host = globalThis.location ? String(globalThis.location.hostname || "").toLowerCase() : "";
+  return host === "127.0.0.1" || host === "localhost";
+}
+
+function _readCachedMode() {
+  if (!_isLocalHost() || typeof sessionStorage === "undefined") return "";
+  try {
+    const val = (sessionStorage.getItem(MODE_STORAGE_KEY) || "").trim().toLowerCase();
+    return val === "private" || val === "public" ? val : "";
+  } catch {
+    return "";
+  }
+}
+
+function _writeCachedMode(mode) {
+  if (!_isLocalHost() || typeof sessionStorage === "undefined") return;
+  try {
+    if (mode === "private" || mode === "public") {
+      sessionStorage.setItem(MODE_STORAGE_KEY, mode);
+    } else {
+      sessionStorage.removeItem(MODE_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 class FamilyHeaderElement extends HTMLElement {
   static get observedAttributes() {
@@ -62,6 +91,10 @@ class FamilyHeaderElement extends HTMLElement {
   }
 
   connectedCallback() {
+    if (!this.getAttribute("mode")) {
+      const cached = _readCachedMode();
+      if (cached) this.setAttribute("mode", cached);
+    }
     this._render();
     this._applyMode();
     initHeaderHeightObserver();
@@ -79,8 +112,10 @@ class FamilyHeaderElement extends HTMLElement {
 
   setMode(mode, getSelectedMemberId) {
     this._getSelectedMemberId = typeof getSelectedMemberId === "function" ? getSelectedMemberId : null;
-    if (mode) {
-      this.setAttribute("mode", mode);
+    const normalized = String(mode || "").trim().toLowerCase();
+    _writeCachedMode(normalized);
+    if (normalized) {
+      this.setAttribute("mode", normalized);
     } else {
       this.removeAttribute("mode");
     }
