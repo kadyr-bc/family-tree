@@ -3,13 +3,11 @@ import {
   MONTH_SHORT,
   escapeHtml,
   isMemberLiving,
-  getInitials,
   formatMemberFullName,
   parsePartialDate,
   formatPartialDate,
   formatBirthAgeBadge,
 } from "../core/format.js";
-import { getMemberPortraitUrl } from "../core/media.js";
 import { loadFamilyData, syncLocalAdminNavLink } from "../core/data.js";
 import { buildFamilyGraphIndex } from "../core/graph.js";
 import { initHeaderHeightObserver } from "../components/family-header.js";
@@ -478,22 +476,17 @@ async function initAnniversariesPage() {
               role="button"
               aria-label="Wedding anniversary: ${escapeHtml(fullLabel)}${metaStr ? `, ${escapeHtml(metaStr)}` : ""}"
             >
+              <span class="chip-type-icon" aria-hidden="true">${EVENT_ICONS.marriage}</span>
               <div class="chip-info">
                 <span class="chip-name chip-couple-name">${coupleHtml}</span>
                 ${metaStr ? `<span class="chip-age">${escapeHtml(metaStr)}</span>` : ""}
               </div>
-              <span class="chip-type-icon" aria-hidden="true">${EVENT_ICONS.marriage}</span>
             </div>
           `;
         }
 
         const m = item.member;
         const fullName = formatMemberFullName(m);
-        const initials = getInitials(m.first_name || m.second_name, m.last_name || m.second_last_name);
-        const portrait = getMemberPortraitUrl(m);
-        const avatarHtml = portrait
-          ? `<img src="${escapeHtml(portrait)}" class="chip-avatar" alt="" data-fallback-initials="${escapeHtml(initials)}" data-fallback-class="chip-avatar">`
-          : `<span class="chip-avatar">${escapeHtml(initials)}</span>`;
 
         if (item.type === "passing") {
           const baseMeta = formatPassingBadge(item.year);
@@ -513,12 +506,11 @@ async function initAnniversariesPage() {
               role="button"
               aria-label="Passing anniversary: ${escapeHtml(fullName)}${metaStr ? `, ${escapeHtml(metaStr)}` : ""}"
             >
-              ${avatarHtml}
+              <span class="chip-type-icon" aria-hidden="true">${EVENT_ICONS.passing}</span>
               <div class="chip-info">
                 <span class="chip-name">${escapeHtml(fullName)}</span>
                 ${metaStr ? `<span class="chip-age">${escapeHtml(metaStr)}</span>` : ""}
               </div>
-              <span class="chip-type-icon" aria-hidden="true">${EVENT_ICONS.passing}</span>
             </div>
           `;
         }
@@ -543,12 +535,11 @@ async function initAnniversariesPage() {
             role="button"
             aria-label="Birthday: ${escapeHtml(fullName)}${ageStr ? `, ${escapeHtml(ageStr)}` : ""}"
           >
-            ${avatarHtml}
+            <span class="chip-type-icon" aria-hidden="true">${EVENT_ICONS.birthday}</span>
             <div class="chip-info">
               <span class="chip-name">${escapeHtml(fullName)}</span>
               ${ageStr ? `<span class="chip-age">${escapeHtml(ageStr)}</span>` : ""}
             </div>
-            <span class="chip-type-icon" aria-hidden="true">${EVENT_ICONS.birthday}</span>
           </div>
         `;
       }
@@ -697,23 +688,6 @@ async function initAnniversariesPage() {
         const id = parseInt(chip.dataset.id, 10);
         if (id) openDrawer(id);
       });
-
-      monthsStream.addEventListener(
-        "error",
-        (e) => {
-          const img = e.target;
-          if (!img || img.tagName !== "IMG" || !img.dataset || img.dataset.fallbackInitials === undefined) {
-            return;
-          }
-          const span = document.createElement("span");
-          span.className = img.dataset.fallbackClass || "chip-avatar";
-          span.textContent = img.dataset.fallbackInitials || "?";
-          if (img.parentNode) {
-            img.parentNode.replaceChild(span, img);
-          }
-        },
-        true
-      );
 
       function setupScrollSpy() {
         const rootStyles = getComputedStyle(document.documentElement);

@@ -457,23 +457,6 @@
   }
 }
 
-.chip-avatar {
-  width: 18px;
-  height: 18px;
-  min-width: 18px;
-  border-radius: 50%;
-  background-color: #1e3a8a;
-  color: var(--text-inverted);
-  font-size: 0.6rem;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  object-fit: cover;
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
 .chip-info {
   display: flex;
   flex-direction: column;
@@ -508,10 +491,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
-  margin-left: auto;
   margin-top: 1px;
   color: var(--primary-600);
 }
@@ -522,55 +504,27 @@
   display: block;
 }
 
-.birthday-chip.deceased {
-  background-color: var(--slate-100);
-  border-color: var(--slate-300);
-}
-
-.birthday-chip.deceased:hover {
-  background-color: var(--slate-200);
-  border-color: var(--slate-500);
-}
-
-.birthday-chip.deceased .chip-name {
-  color: var(--slate-700);
-}
-
-.birthday-chip.deceased .chip-avatar {
-  background-color: var(--slate-600);
-}
-
-.birthday-chip.deceased .chip-type-icon {
-  color: var(--slate-500);
-}
-
 /* Monochrome Passing Anniversary Chip */
 .birthday-chip.type-passing {
-  background-color: #f4f4f5;
-  border-color: #d4d4d8;
+  background-color: #e4e4e7;
+  border-color: #52525b;
 }
 
 .birthday-chip.type-passing:hover {
-  background-color: #e4e4e7;
-  border-color: #a1a1aa;
+  background-color: #d4d4d8;
+  border-color: #27272a;
 }
 
 .birthday-chip.type-passing .chip-name {
-  color: #27272a;
+  color: #3f3f46;
 }
 
 .birthday-chip.type-passing .chip-age {
   color: #52525b;
 }
 
-.birthday-chip.type-passing .chip-avatar {
-  background-color: #52525b;
-  color: #ffffff;
-  filter: grayscale(100%);
-}
-
 .birthday-chip.type-passing .chip-type-icon {
-  color: #52525b;
+  color: #18181b;
 }
 
 /* Marriage Anniversary Chip */
@@ -594,8 +548,8 @@
 }
 
 .birthday-chip.type-marriage .chip-type-icon {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   color: var(--amber-600);
 }
 
@@ -822,14 +776,6 @@
     gap: 0.35rem;
   }
 
-  .chip-avatar {
-    width: 20px;
-    height: 20px;
-    min-width: 20px;
-    font-size: 0.62rem;
-    margin-top: 0;
-  }
-
   .chip-info {
     flex-direction: row;
     align-items: baseline;
@@ -861,6 +807,8 @@
   }
 
   .chip-type-icon {
+    width: 16px;
+    height: 16px;
     margin-top: 0;
   }
 
