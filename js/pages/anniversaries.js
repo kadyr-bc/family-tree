@@ -15,15 +15,7 @@ import { populateMemberDrawer, initDrawerEvents } from "../components/member-dra
 import { attachNfdMemberPicker } from "../components/nfd-picker.js";
 
 const EVENT_TYPE_ORDER = { birthday: 0, marriage: 1, passing: 2 };
-const MARRIAGE_UNION_TYPES = new Set(["married", "marriage", "civil_union", "widowed"]);
-const NON_ANNIVERSARY_END_REASONS = new Set([
-  "divorced",
-  "divorce",
-  "separated",
-  "separation",
-  "annulled",
-  "annulment",
-]);
+const MARRIAGE_UNION_TYPES = new Set(["married", "marriage", "civil_union"]);
 
 const WEDDING_ANNIVERSARY_TERMS = {
   1: "Paper",
@@ -340,7 +332,7 @@ async function initAnniversariesPage() {
           if (!u) return;
           const normType = String(u.union_type || "").trim().toLowerCase();
           const normEnd = String(u.end_reason || "").trim().toLowerCase();
-          if (!MARRIAGE_UNION_TYPES.has(normType) || NON_ANNIVERSARY_END_REASONS.has(normEnd)) {
+          if (!MARRIAGE_UNION_TYPES.has(normType) || normEnd) {
             return;
           }
           const parsedStart = parsePartialDate(u.start_date);
