@@ -438,6 +438,7 @@ function initPhotosPage() {
   let isMousePanning = false;
   let lastTapTime = 0;
   let lastTriggerEl = null;
+  let lastOpenedViaKeyboard = false;
   let lightboxHistoryPushed = false;
   let lightboxHistoryNavMode = null;
   let pendingAfterHistoryUnwind = null;
@@ -1521,10 +1522,10 @@ function initPhotosPage() {
     }, 120);
   }
 
-  function openLightbox(index, triggerEl) {
+  function openLightbox(index, triggerEl, viaKeyboard = false) {
     if (!filteredPhotos.length) return;
     if (lightboxHistoryNavMode === "closing") {
-      runAfterHistoryUnwind(() => openLightbox(index, triggerEl));
+      runAfterHistoryUnwind(() => openLightbox(index, triggerEl, viaKeyboard));
       return;
     }
     const wasHidden = lightboxEl.hidden;
@@ -1537,10 +1538,18 @@ function initPhotosPage() {
       }
     }
     lastTriggerEl = triggerEl || document.activeElement;
+    lastOpenedViaKeyboard = Boolean(viaKeyboard);
+    if (!lastOpenedViaKeyboard && triggerEl && typeof triggerEl.blur === "function") {
+      triggerEl.blur();
+    }
     lightboxEl.hidden = false;
     document.body.classList.add("drawer-open");
     showLightboxItem(index);
-    lightboxCloseBtn.focus();
+    if (lastOpenedViaKeyboard) {
+      lightboxCloseBtn.focus();
+    } else {
+      lightboxEl.focus({ preventScroll: true });
+    }
   }
 
   function openPhotoById(photoId) {
@@ -1586,8 +1595,10 @@ function initPhotosPage() {
     activeIndex = -1;
     syncUrlParams();
     const trigger = lastTriggerEl;
+    const shouldReturnFocus = lastOpenedViaKeyboard;
     lastTriggerEl = null;
-    if (!opts.skipFocusReturn && trigger && typeof trigger.focus === "function") {
+    lastOpenedViaKeyboard = false;
+    if (!opts.skipFocusReturn && shouldReturnFocus && trigger && typeof trigger.focus === "function") {
       trigger.focus();
     }
     if (!fromPopstate && lightboxHistoryPushed && typeof window !== "undefined" && window.history && typeof window.history.back === "function") {
@@ -1792,7 +1803,7 @@ function initPhotosPage() {
     if (!card) return;
     const idx = Number(card.dataset.photoIdx);
     if (Number.isInteger(idx)) {
-      openLightbox(idx, card);
+      openLightbox(idx, card, e.detail === 0);
     }
   });
 

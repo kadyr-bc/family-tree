@@ -195,6 +195,9 @@
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-xs);
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
@@ -536,6 +539,8 @@
   color: var(--text-inverted);
   overscroll-behavior: contain;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
 }
 
 .photo-lightbox[hidden] {
@@ -665,6 +670,8 @@
   padding: 0.85rem 1rem;
   overflow: hidden;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .photo-lightbox-viewport {
@@ -675,6 +682,8 @@
   justify-content: center;
   overflow: hidden;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .photo-lightbox-img {
