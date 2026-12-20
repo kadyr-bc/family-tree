@@ -491,21 +491,37 @@ function initPhotosPage() {
       (subtitle ? `<p class="photos-empty-sub">${escapeHtml(subtitle)}</p>` : "");
   }
 
-  function updateCountLabel() {
+  function getSearchPlaceholderNoun(count) {
+    if (activeType === "video") return count === 1 ? "video" : "videos";
+    if (activeType === "document") return count === 1 ? "document" : "documents";
+    if (activeType === "audio") return count === 1 ? "audio item" : "audio items";
+    if (availableTypes.length > 1 && activeType === "all") return count === 1 ? "item" : "items";
+    return count === 1 ? "photograph" : "photographs";
+  }
+
+  function updateCountLabel(searchableCount = allPhotos.length) {
     const shown = filteredPhotos.length;
     const total = allPhotos.length;
     const hasMixedTypes = availableTypes.length > 1;
     const pluralNoun = hasMixedTypes ? "items" : "photographs";
-    const singularNoun = hasMixedTypes ? "item" : "photograph";
+    if (personInputEl) {
+      const searchNoun = getSearchPlaceholderNoun(searchableCount);
+      personInputEl.placeholder = searchableCount > 0
+        ? `Search ${searchableCount} ${searchNoun}...`
+        : `Search ${searchNoun}...`;
+    }
     if (total === 0) {
+      countEl.hidden = false;
       countEl.textContent = `0 ${pluralNoun}`;
       return;
     }
-    if (hasActiveFilters() && shown !== total) {
+    if (hasActiveFilters() && (shown !== total || Boolean(activeQuery))) {
+      countEl.hidden = false;
       countEl.textContent = `${shown} of ${total} ${pluralNoun}`;
       return;
     }
-    countEl.textContent = shown === 1 ? `1 ${singularNoun}` : `${shown} ${pluralNoun}`;
+    countEl.hidden = true;
+    countEl.textContent = "";
   }
 
   function syncUrlParams() {
@@ -934,50 +950,52 @@ function initPhotosPage() {
     applyFilters(opts);
   }
 
+  function matchesNonQueryFilters(item) {
+    if (activeMemberId !== null && !item.memberIds.includes(activeMemberId)) {
+      return false;
+    }
+    if (activePlaceId !== null && item.placeId !== activePlaceId) {
+      return false;
+    }
+    if (activeType !== "all" && item.mediaType !== activeType) {
+      return false;
+    }
+    if (activeCategory !== "all" && (item.category || "").toLowerCase() !== activeCategory) {
+      return false;
+    }
+    if (activeDecade !== "all" && item.decade !== activeDecade) {
+      return false;
+    }
+    return true;
+  }
+
   function applyFilters(opts = {}) {
     const normQuery = normalizeSearchText(activeQuery);
-    const matched = allPhotos.filter((item) => {
-      if (normQuery) {
-        const parts = [
-          item.title,
-          item.caption,
-          item.description,
-          item.category,
-          item.placeDisplayName,
-          item.locationDetail,
-          item.location,
-          item.dateRecorded,
-        ];
-        for (const mid of item.memberIds) {
-          const m = memberMap.get(mid);
-          if (m) parts.push(formatMemberFullName(m));
-        }
-        const haystack = normalizeSearchText(parts.filter(Boolean).join(" "));
-        if (!haystack.includes(normQuery)) {
-          return false;
-        }
-      }
-      if (activeMemberId !== null && !item.memberIds.includes(activeMemberId)) {
-        return false;
-      }
-      if (activePlaceId !== null && item.placeId !== activePlaceId) {
-        return false;
-      }
-      if (activeType !== "all" && item.mediaType !== activeType) {
-        return false;
-      }
-      if (activeCategory !== "all" && (item.category || "").toLowerCase() !== activeCategory) {
-        return false;
-      }
-      if (activeDecade !== "all" && item.decade !== activeDecade) {
-        return false;
-      }
-      return true;
-    });
+    const searchableItems = allPhotos.filter(matchesNonQueryFilters);
+    const matched = normQuery
+      ? searchableItems.filter((item) => {
+          const parts = [
+            item.title,
+            item.caption,
+            item.description,
+            item.category,
+            item.placeDisplayName,
+            item.locationDetail,
+            item.location,
+            item.dateRecorded,
+          ];
+          for (const mid of item.memberIds) {
+            const m = memberMap.get(mid);
+            if (m) parts.push(formatMemberFullName(m));
+          }
+          const haystack = normalizeSearchText(parts.filter(Boolean).join(" "));
+          return haystack.includes(normQuery);
+        })
+      : searchableItems;
 
     filteredPhotos = sortMediaItems(matched, activeSort);
     renderedCount = 0;
-    updateCountLabel();
+    updateCountLabel(searchableItems.length);
     renderActiveFilterChips();
     buildFilmstrip();
     if (!opts.skipUrlSync) {
@@ -2213,7 +2231,9 @@ function initPhotosPage() {
       }
     })
     .catch(() => {
+      countEl.hidden = false;
       countEl.textContent = "Unavailable";
+      if (personInputEl) personInputEl.placeholder = "Search photographs...";
       setStatus("Unable to load media", "Please try again in a moment.");
     });
 }
