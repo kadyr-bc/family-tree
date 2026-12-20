@@ -438,6 +438,9 @@ function initPhotosPage() {
   let isMousePanning = false;
   let lastTapTime = 0;
   let lastTriggerEl = null;
+  let lightboxHistoryPushed = false;
+  let lightboxHistoryNavMode = null;
+  let pendingAfterHistoryUnwind = null;
   let copyFeedbackTimer = null;
   let zoomAnimTimer = null;
   let touchStartX = null;
@@ -578,7 +581,7 @@ function initPhotosPage() {
         url.searchParams.delete("photo");
       }
 
-      window.history.replaceState(null, "", url.toString());
+      window.history.replaceState(window.history.state, "", url.toString());
     } catch {
       // ignore history errors
     }
@@ -1506,8 +1509,33 @@ function initPhotosPage() {
     syncUrlParams();
   }
 
+  function runAfterHistoryUnwind(fn) {
+    if (typeof fn !== "function") return;
+    pendingAfterHistoryUnwind = fn;
+    setTimeout(() => {
+      if (pendingAfterHistoryUnwind === fn) {
+        pendingAfterHistoryUnwind = null;
+        if (lightboxHistoryNavMode === "closing") lightboxHistoryNavMode = null;
+        fn();
+      }
+    }, 120);
+  }
+
   function openLightbox(index, triggerEl) {
     if (!filteredPhotos.length) return;
+    if (lightboxHistoryNavMode === "closing") {
+      runAfterHistoryUnwind(() => openLightbox(index, triggerEl));
+      return;
+    }
+    const wasHidden = lightboxEl.hidden;
+    if (wasHidden && !lightboxHistoryPushed && typeof window !== "undefined" && window.history && typeof window.history.pushState === "function") {
+      try {
+        window.history.pushState({ _photoLightbox: true }, "", window.location.href);
+        lightboxHistoryPushed = true;
+      } catch {
+        lightboxHistoryPushed = false;
+      }
+    }
     lastTriggerEl = triggerEl || document.activeElement;
     lightboxEl.hidden = false;
     document.body.classList.add("drawer-open");
@@ -1527,13 +1555,27 @@ function initPhotosPage() {
       }
     }
     if (idx === -1) return false;
+    const dr = document.getElementById("member-drawer");
+    const shouldWaitForDrawerPop = Boolean(
+      dr &&
+      dr.classList.contains("active") &&
+      typeof window !== "undefined" &&
+      window.history &&
+      window.history.state &&
+      window.history.state._memberDrawer
+    );
     closeMemberDrawer();
-    openLightbox(idx, null);
+    if (shouldWaitForDrawerPop) {
+      runAfterHistoryUnwind(() => openLightbox(idx, null));
+    } else {
+      openLightbox(idx, null);
+    }
     return true;
   }
 
   function closeLightbox(opts = {}) {
     if (lightboxEl.hidden) return;
+    const fromPopstate = Boolean(opts && opts.fromPopstate);
     clearLightboxEmbed();
     lightboxEl.hidden = true;
     if (!opts.keepScrollLock) {
@@ -1547,6 +1589,20 @@ function initPhotosPage() {
     lastTriggerEl = null;
     if (!opts.skipFocusReturn && trigger && typeof trigger.focus === "function") {
       trigger.focus();
+    }
+    if (!fromPopstate && lightboxHistoryPushed && typeof window !== "undefined" && window.history && typeof window.history.back === "function") {
+      lightboxHistoryPushed = false;
+      lightboxHistoryNavMode = "closing";
+      try {
+        window.history.back();
+      } catch {
+        lightboxHistoryNavMode = null;
+      }
+      setTimeout(() => {
+        if (lightboxHistoryNavMode === "closing") lightboxHistoryNavMode = null;
+      }, 250);
+    } else if (fromPopstate) {
+      lightboxHistoryPushed = false;
     }
   }
 
@@ -1566,21 +1622,52 @@ function initPhotosPage() {
   function openMemberDrawer(memberId) {
     const m = memberMap.get(Number(memberId));
     if (!m) return;
+    const shouldWaitForLightboxPop = !lightboxEl.hidden && lightboxHistoryPushed;
     closeLightbox({ skipFocusReturn: true, keepScrollLock: true });
-    currentDrawerMemberId = m.id;
-    syncLocalAdminNavLink(dataMode, () => currentDrawerMemberId);
-    populateMemberDrawer(m, {
-      memberMap,
-      parentsMap,
-      childrenMap,
-      mediaMap,
-      placesMap,
-      mode: dataMode,
-      privacySummary: dataPrivacySummary,
-      onNavigateMember: openMemberDrawer,
-      onOpenPhoto: openPhotoById,
-    });
+    const openDrawerNow = () => {
+      currentDrawerMemberId = m.id;
+      syncLocalAdminNavLink(dataMode, () => currentDrawerMemberId);
+      populateMemberDrawer(m, {
+        memberMap,
+        parentsMap,
+        childrenMap,
+        mediaMap,
+        placesMap,
+        mode: dataMode,
+        privacySummary: dataPrivacySummary,
+        onNavigateMember: openMemberDrawer,
+        onOpenPhoto: openPhotoById,
+      });
+    };
+    if (shouldWaitForLightboxPop) {
+      runAfterHistoryUnwind(openDrawerNow);
+    } else {
+      openDrawerNow();
+    }
   }
+
+  window.addEventListener("popstate", () => {
+    if (lightboxHistoryNavMode === "closing") {
+      lightboxHistoryNavMode = null;
+      syncUrlParams();
+      if (pendingAfterHistoryUnwind) {
+        const nextFn = pendingAfterHistoryUnwind;
+        pendingAfterHistoryUnwind = null;
+        nextFn();
+      }
+      return;
+    }
+    if (pendingAfterHistoryUnwind) {
+      const nextFn = pendingAfterHistoryUnwind;
+      pendingAfterHistoryUnwind = null;
+      nextFn();
+      return;
+    }
+    if (!lightboxEl.hidden) {
+      lightboxHistoryPushed = false;
+      closeLightbox({ fromPopstate: true });
+    }
+  });
 
   // Event wiring
   densityBtns.forEach((btn) => {
