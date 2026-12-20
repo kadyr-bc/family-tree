@@ -398,10 +398,11 @@
   }
 
   .filter-btn {
-    padding: 0 0.4rem;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
     font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1;
-    min-height: 0;
+    line-height: 1.2;
   }
 
   .directory-sort-wrap {
@@ -410,10 +411,10 @@
 
   .directory-sort-select {
     max-width: 116px;
-    padding: 0 0.35rem;
+    padding: 0 0.45rem;
     font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1;
-    min-height: 0;
+    line-height: 1.2;
+    min-height: 30px;
   }
 
   .directory-count {

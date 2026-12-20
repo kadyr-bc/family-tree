@@ -93,7 +93,8 @@
   --ui-pad-x-mobile: 1rem;
   --ui-ctrl-h: 28px;
   --ui-ctrl-h-mobile: 24px;
-  --ui-ctrl-h-touch: 44px;
+  --ui-ctrl-h-touch: 34px;
+  --ui-icon-touch: 44px;
   --ui-ctrl-pad: 0.26rem 0.55rem;
   --ui-ctrl-pad-mobile: 0.14rem 0.4rem;
   --ui-ctrl-font: 0.74rem;

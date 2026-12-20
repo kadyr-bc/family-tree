@@ -336,10 +336,11 @@
   .tree-toolbar .toolbar-btn {
     flex: 0 0 auto;
     justify-content: center;
-    padding: 0 0.4rem;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
     font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1;
-    min-height: 0;
+    line-height: 1.2;
     white-space: nowrap;
   }
 
@@ -351,6 +352,8 @@
 
   .tree-view-switcher {
     flex: 0 0 auto;
+    height: auto;
+    min-height: 30px;
   }
 
   .tree-branch-control {
@@ -373,10 +376,11 @@
   .tree-view-btn {
     flex: 0 0 auto;
     justify-content: center;
-    padding: 0 0.4rem;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
     font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1;
-    min-height: 0;
+    line-height: 1.2;
     white-space: nowrap;
   }
 
@@ -429,8 +433,8 @@
 @media (pointer: coarse),
 (max-width: 768px) {
   .zoom-btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--ui-icon-touch);
+    min-height: var(--ui-icon-touch);
   }
 }
 

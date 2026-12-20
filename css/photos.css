@@ -1100,10 +1100,21 @@
     font-size: 0.68rem;
   }
 
-  .photos-density-btn {
-    padding: 0 0.4rem;
+  .photos-density-group {
+    height: auto;
+    min-height: 30px;
+  }
+
+  .photos-type-btn,
+  .photos-category-btn,
+  .photos-density-btn,
+  .photos-filter-chip,
+  .photos-reset-btn {
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
     font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1;
+    line-height: 1.2;
   }
 
   .photo-lightbox-bar {
@@ -1133,8 +1144,11 @@
   .photo-lightbox-action,
   .photo-place-chip,
   .photo-member-chip {
-    padding: 0 0.4rem;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
     font-size: var(--ui-ctrl-font-mobile);
+    line-height: 1.2;
   }
 
   .photo-lightbox-members-label {
@@ -1170,8 +1184,11 @@
 }
 
 @media (pointer: coarse) {
-  .photos-person-input,
-  .photos-select,
+  .photos-density-group {
+    height: auto;
+    min-height: 30px;
+  }
+
   .photos-type-btn,
   .photos-category-btn,
   .photos-density-btn,
@@ -1180,23 +1197,23 @@
   .photo-lightbox-action,
   .photo-place-chip,
   .photo-member-chip {
-    min-height: 44px;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
+    line-height: 1.2;
   }
 
   .photo-lightbox-nav {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: var(--ui-icon-touch);
+    height: var(--ui-icon-touch);
+    min-width: var(--ui-icon-touch);
+    min-height: var(--ui-icon-touch);
   }
 
   .photos-person-clear {
-    min-width: 44px;
-    min-height: 44px;
-  }
-
-  .photos-person-input {
-    padding-right: 2.75rem;
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0.15rem;
   }
 }
 

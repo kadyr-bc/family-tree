@@ -263,8 +263,8 @@ textarea:focus-visible,
 @media (pointer: coarse) {
   .search-clear,
   .search-clear-btn {
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--ui-icon-touch);
+    min-height: var(--ui-icon-touch);
   }
 }
 
@@ -452,12 +452,19 @@ textarea:focus-visible,
     font-size: var(--ui-search-font-mobile);
   }
 
-  .ui-btn,
+  .ui-btn {
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: var(--ui-ctrl-font-mobile);
+    line-height: 1.2;
+  }
+
   .ui-select {
     padding: 0 0.4rem;
     font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1;
-    min-height: 0;
+    line-height: 1.2;
+    min-height: 30px;
   }
 
   .ui-btn svg {
