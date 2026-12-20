@@ -2367,14 +2367,13 @@ function renderIndentedView(onComplete = null) {
   nodesGroup.selectAll("g.indented-card-g").remove();
   result.cards.forEach((c) => {
     const cardMid = c.memberId;
+    const isCardActionable = Boolean((c.rawNode.isBridge && cardMid) || c.hasToggle);
     const activateCard = (event) => {
       event.stopPropagation();
       if (c.rawNode.isBridge && cardMid) {
         focusMemberInTree(cardMid);
       } else if (c.hasToggle) {
         toggleNode(c.hierarchyNode, c.id);
-      } else if (cardMid) {
-        selectMember(cardMid);
       }
     };
 
@@ -2382,23 +2381,29 @@ function renderIndentedView(onComplete = null) {
       .attr("class", () => {
         const cls = ["indented-card-g"];
         if (c.rawNode.isBridge) cls.push("bridge-node");
-        if (!cardMid) cls.push("is-non-navigable");
+        if (!cardMid || !isCardActionable) cls.push("is-non-navigable");
         if (selectedMemberId && cardMid === selectedMemberId) cls.push("selected");
         return cls.join(" ");
       })
       .attr("data-card-id", c.id)
       .attr("data-member-id", cardMid || "")
-      .attr("tabindex", cardMid ? "0" : null)
-      .attr("role", cardMid ? "button" : null)
-      .attr("aria-label", cardMid ? getNodeAriaLabel(c.hierarchyNode) : null)
+      .attr("tabindex", isCardActionable ? "0" : null)
+      .attr("role", isCardActionable ? "button" : null)
+      .attr("aria-label", isCardActionable ? getNodeAriaLabel(c.hierarchyNode) : null)
       .attr("transform", `translate(${c.x}, ${c.y})`)
-      .on("click", activateCard)
-      .on("keydown", (event) => {
+      .on("click", (event) => {
+        if (isCardActionable) {
+          activateCard(event);
+        } else {
+          event.stopPropagation();
+        }
+      })
+      .on("keydown", isCardActionable ? (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           activateCard(event);
         }
-      });
+      } : null);
 
     cg.append("rect")
       .attr("class", "indented-card-rect")

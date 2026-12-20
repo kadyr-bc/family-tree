@@ -1801,7 +1801,7 @@ function initPhotosPage() {
         if (lightboxLiveStatusEl) lightboxLiveStatusEl.textContent = "Link copied";
         if (copyFeedbackTimer) clearTimeout(copyFeedbackTimer);
         copyFeedbackTimer = setTimeout(() => {
-          lightboxCopyLinkBtn.textContent = "Copy Link";
+          lightboxCopyLinkBtn.textContent = "Share";
           if (lightboxLiveStatusEl) lightboxLiveStatusEl.textContent = "";
           copyFeedbackTimer = null;
         }, 1800);
@@ -1844,7 +1844,69 @@ function initPhotosPage() {
     openMemberDrawer(chip.dataset.memberId);
   });
 
+  let filmDragPointerId = null;
+  let filmDragStartX = 0;
+  let filmDragStartScroll = 0;
+  let filmDidDrag = false;
+
+  lightboxFilmstripEl.addEventListener("dragstart", (e) => {
+    e.preventDefault();
+  });
+
+  lightboxFilmstripEl.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    filmDragPointerId = e.pointerId;
+    filmDragStartX = e.clientX;
+    filmDragStartScroll = lightboxFilmstripEl.scrollLeft;
+    filmDidDrag = false;
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (filmDragPointerId === null || e.pointerId !== filmDragPointerId) return;
+    const dx = e.clientX - filmDragStartX;
+    if (!filmDidDrag && Math.abs(dx) >= 5) {
+      filmDidDrag = true;
+      lightboxFilmstripEl.classList.add("is-dragging");
+    }
+    if (filmDidDrag) {
+      lightboxFilmstripEl.scrollLeft = filmDragStartScroll - dx;
+    }
+  });
+
+  function endFilmstripDrag(e) {
+    if (filmDragPointerId === null || e.pointerId !== filmDragPointerId) return;
+    filmDragPointerId = null;
+    lightboxFilmstripEl.classList.remove("is-dragging");
+    if (filmDidDrag) {
+      setTimeout(() => {
+        filmDidDrag = false;
+      }, 0);
+    }
+  }
+
+  window.addEventListener("pointerup", endFilmstripDrag);
+  window.addEventListener("pointercancel", endFilmstripDrag);
+
+  lightboxFilmstripEl.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (
+        Math.abs(e.deltaY) > Math.abs(e.deltaX) &&
+        lightboxFilmstripEl.scrollWidth > lightboxFilmstripEl.clientWidth
+      ) {
+        e.preventDefault();
+        lightboxFilmstripEl.scrollLeft += e.deltaY;
+      }
+    },
+    { passive: false }
+  );
+
   lightboxFilmstripEl.addEventListener("click", (e) => {
+    if (filmDidDrag) {
+      filmDidDrag = false;
+      return;
+    }
     const item = e.target.closest(".photo-filmstrip-item[data-film-idx]");
     if (!item) return;
     const idx = Number(item.dataset.filmIdx);

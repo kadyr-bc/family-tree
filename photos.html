@@ -22,58 +22,53 @@
 
     <section class="page-toolbar photos-toolbar" aria-label="Gallery controls">
       <div class="page-toolbar-row photos-toolbar-row">
-        <div class="photos-toolbar-filters">
-          <div class="ui-search-wrap photos-person-wrap">
-            <svg class="ui-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        <div class="ui-search-wrap photos-person-wrap">
+          <svg class="ui-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="photo-person-input"
+            class="ui-search-input photos-person-input"
+            placeholder="Search..."
+            autocomplete="off"
+            aria-label="Search photos and media"
+          />
+          <span id="photo-count" class="photos-search-count" aria-live="polite">Loading...</span>
+          <button type="button" id="photo-person-clear" class="search-clear-btn photos-person-clear" aria-label="Clear search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
-            <input
-              type="text"
-              id="photo-person-input"
-              class="ui-search-input photos-person-input"
-              placeholder="Search photos..."
-              autocomplete="off"
-              aria-label="Search photos and media"
-            />
-            <button type="button" id="photo-person-clear" class="search-clear-btn photos-person-clear" aria-label="Clear search">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <line x1="18" y1="6" x2="6" y2="18"></line>
-                <line x1="6" y1="6" x2="18" y2="18"></line>
-              </svg>
-            </button>
-          </div>
-
-          <select id="photo-person-select" class="ui-select photos-select" aria-label="Filter by person" hidden>
-            <option value="all">All People</option>
-          </select>
-
-          <select id="photo-place-select" class="ui-select photos-select" aria-label="Filter by place" hidden>
-            <option value="all">All Places</option>
-          </select>
-
-          <select id="photo-decade-select" class="ui-select photos-select" aria-label="Filter by decade" hidden>
-            <option value="all">All Decades</option>
-          </select>
-
-          <select id="photo-sort-select" class="ui-select photos-select" aria-label="Sort media">
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-            <option value="recent">Recently Added</option>
-          </select>
-
-          <div id="photo-types" class="photos-type-pills" role="group" aria-label="Filter by media type" hidden></div>
-
-          <div id="photo-categories" class="photos-category-pills" role="group" aria-label="Filter media by category" hidden></div>
+          </button>
         </div>
 
-        <div class="photos-toolbar-right">
-          <span id="photo-count" class="photos-toolbar-meta" aria-live="polite">Loading photographs...</span>
+        <select id="photo-person-select" class="ui-select photos-select" aria-label="Filter by person" hidden>
+          <option value="all">All People</option>
+        </select>
 
-          <div class="photos-density-group" role="group" aria-label="Thumbnail size">
-            <button type="button" class="ui-btn photos-density-btn active" data-density="comfortable" aria-pressed="true">Large</button>
-            <button type="button" class="ui-btn photos-density-btn" data-density="compact" aria-pressed="false">Small</button>
-          </div>
+        <select id="photo-place-select" class="ui-select photos-select" aria-label="Filter by place" hidden>
+          <option value="all">All Places</option>
+        </select>
+
+        <select id="photo-decade-select" class="ui-select photos-select" aria-label="Filter by decade" hidden>
+          <option value="all">All Decades</option>
+        </select>
+
+        <select id="photo-sort-select" class="ui-select photos-select" aria-label="Sort media">
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="recent">Recently Added</option>
+        </select>
+
+        <div id="photo-types" class="photos-type-pills" role="group" aria-label="Filter by media type" hidden></div>
+
+        <div id="photo-categories" class="photos-category-pills" role="group" aria-label="Filter media by category" hidden></div>
+
+        <div class="photos-density-group" role="group" aria-label="Thumbnail size">
+          <button type="button" class="ui-btn photos-density-btn active" data-density="comfortable" aria-pressed="true">Large</button>
+          <button type="button" class="ui-btn photos-density-btn" data-density="compact" aria-pressed="false">Small</button>
         </div>
       </div>
 
@@ -105,19 +100,13 @@
         <span id="lightbox-caption" class="photo-lightbox-caption" hidden></span>
       </div>
       <div class="photo-lightbox-actions">
-        <button type="button" id="lightbox-copy-link" class="photo-lightbox-action" aria-label="Copy link to this item">Copy Link</button>
+        <button type="button" id="lightbox-copy-link" class="photo-lightbox-action" aria-label="Share this item">Share</button>
         <button type="button" id="lightbox-close" class="photo-lightbox-action" aria-label="Close media viewer">Close</button>
         <span id="lightbox-live-status" class="sr-only" role="status" aria-live="polite"></span>
       </div>
     </div>
 
     <div id="lightbox-stage" class="photo-lightbox-stage">
-      <button type="button" id="lightbox-prev" class="photo-lightbox-nav photo-lightbox-nav-prev" aria-label="Previous item">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-
       <div id="lightbox-viewport" class="photo-lightbox-viewport">
         <img id="lightbox-img" class="photo-lightbox-img" src="" alt="" decoding="async" />
         <div id="lightbox-media-embed" class="photo-lightbox-embed" hidden></div>
@@ -126,12 +115,6 @@
       <div id="lightbox-error" class="photo-lightbox-error" hidden>
         <span id="lightbox-error-text">Media unavailable</span>
       </div>
-
-      <button type="button" id="lightbox-next" class="photo-lightbox-nav photo-lightbox-nav-next" aria-label="Next item">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
     </div>
 
     <div id="lightbox-meta" class="photo-lightbox-meta" hidden>
@@ -140,7 +123,21 @@
       <div id="lightbox-members" class="photo-lightbox-members" aria-label="Tagged family members" hidden></div>
     </div>
 
-    <div id="lightbox-filmstrip" class="photo-lightbox-filmstrip" role="region" aria-label="Media thumbnails" hidden></div>
+    <div class="photo-lightbox-footer">
+      <button type="button" id="lightbox-prev" class="photo-lightbox-nav photo-lightbox-nav-prev" aria-label="Previous item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <div id="lightbox-filmstrip" class="photo-lightbox-filmstrip" role="region" aria-label="Media thumbnails" hidden></div>
+
+      <button type="button" id="lightbox-next" class="photo-lightbox-nav photo-lightbox-nav-next" aria-label="Next item">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <script type="module" src="js/pages/photos.js?v=20261220a"></script>

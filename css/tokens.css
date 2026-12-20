@@ -90,18 +90,18 @@
   --radius-control: var(--radius-sm);
   --radius-card: 8px;
   --ui-pad-x: 1.5rem;
-  --ui-pad-x-mobile: 1rem;
+  --ui-pad-x-mobile: 0.65rem;
   --ui-ctrl-h: 28px;
   --ui-ctrl-h-mobile: 24px;
-  --ui-ctrl-h-touch: 34px;
+  --ui-ctrl-h-touch: 30px;
   --ui-icon-touch: 44px;
   --ui-ctrl-pad: 0.26rem 0.55rem;
   --ui-ctrl-pad-mobile: 0.14rem 0.4rem;
   --ui-ctrl-font: 0.74rem;
-  --ui-ctrl-font-mobile: 0.68rem;
+  --ui-ctrl-font-mobile: 0.66rem;
   --ui-ctrl-weight: 500;
   --ui-search-font: 0.8rem;
-  --ui-search-font-mobile: 0.74rem;
+  --ui-search-font-mobile: 0.72rem;
   --ui-active-bg: var(--slate-900);
   --ui-active-fg: var(--text-inverted);
   --drawer-width: 380px;
@@ -109,15 +109,15 @@
   --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@media (max-width: 768px) {
-  :root {
-    --ui-ctrl-h: var(--ui-ctrl-h-mobile);
-  }
-}
-
 @media (pointer: coarse) {
   :root {
     --ui-ctrl-h: var(--ui-ctrl-h-touch);
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --ui-ctrl-h: var(--ui-ctrl-h-mobile);
   }
 }
 
