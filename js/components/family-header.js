@@ -1,4 +1,4 @@
-// Light DOM Web Component: <family-header active="tree|directory|birthdays|photos|admin">
+// Light DOM Web Component: <family-header active="tree|directory|anniversaries|photos|admin">
 import { syncLocalAdminNavLink } from "../core/data.js";
 
   let headerObserverInitialized = false;
@@ -36,9 +36,9 @@ const NAV_ITEMS = [
     svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M15 8h2M15 12h2M7 16h10"></path></svg>`,
   },
   {
-    key: "birthdays",
-    href: "birthdates.html",
-    label: "Birthdays",
+    key: "anniversaries",
+    href: "anniversaries.html",
+    label: "Anniversaries",
     svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`,
   },
   {

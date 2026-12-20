@@ -10,13 +10,13 @@
     href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
   <link rel="stylesheet" href="css/tokens.css?v=20261219a">
   <link rel="stylesheet" href="css/base.css?v=20261219a">
-  <link rel="stylesheet" href="css/header.css?v=20261219a">
+  <link rel="stylesheet" href="css/header.css?v=20261220a">
   <link rel="stylesheet" href="css/drawer.css?v=20261219a">
   <link rel="stylesheet" href="css/picker.css?v=20261219a">
-  <link rel="stylesheet" href="css/tree.css?v=20261219a">
+  <link rel="stylesheet" href="css/tree.css?v=20261220i">
   <!-- Local D3.js v7 (loads instantly with no external network hang) -->
   <script src="d3.min.js"></script>
-  <script type="module" src="js/pages/tree.js"></script>
+  <script type="module" src="js/pages/tree.js?v=20261220h"></script>
 </head>
 
 <body>
@@ -50,11 +50,9 @@
             </button>
           </div>
 
-          <!-- Switch Family Branch Dropdown -->
-          <select id="branch-filter" class="toolbar-select" title="Switch Family Branch"
-            aria-label="Switch family branch">
-            <option value="all">All Branches</option>
-          </select>
+          <!-- Switch Family Branch Control -->
+          <div id="branch-switcher" class="tree-branch-control" role="group"
+            aria-label="Switch family branch"></div>
 
           <!-- Layout View Switcher (Indented Default vs Optional Tree) -->
           <div class="tree-view-switcher" role="group" aria-label="Tree layout view" hidden>

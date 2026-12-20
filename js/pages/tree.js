@@ -74,6 +74,7 @@ let searchToastTimer = null;
 // Tree & SVG State
 let root = null;
 let branchRoots = [];
+let activeBranchId = "all";
 let expandThroughGen = 2;
 let treeLayout = null;
 let activeViewMode = (new URLSearchParams(window.location.search).get("view") === "classic") ? "classic" : "indented";
@@ -176,7 +177,7 @@ function wrapName(fullName, maxChars = 17, maxLines = 3) {
 
 const memberSearchInput = document.getElementById("member-search");
 const memberSearchClear = document.getElementById("member-search-clear");
-const branchFilter = document.getElementById("branch-filter");
+const branchSwitcher = document.getElementById("branch-switcher");
 const btnExpandAll = document.getElementById("btn-expand-all");
 const btnCollapseAll = document.getElementById("btn-collapse-all");
 const btnExpandGen = document.getElementById("btn-expand-gen");
@@ -275,7 +276,7 @@ const zoom = d3.zoom()
 const mobileIndentedMq = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
 const toolbarPrimaryRowEl = document.querySelector(".tree-toolbar-row-primary");
 const toolbarMetaEl = document.querySelector(".tree-toolbar-meta");
-const treeViewSwitcherEl = document.querySelector(".tree-view-switcher");
+const treeViewSwitcherEl = document.querySelector(".tree-view-switcher:not(.tree-branch-switcher)");
 
 function syncToolbarViewSwitcherPlacement() {
   if (!toolbarPrimaryRowEl || !toolbarMetaEl || !treeViewSwitcherEl) return;
@@ -619,17 +620,43 @@ function initTree() {
     branchRoots = [members[0].id];
   }
 
-  // Dynamically populate Branch Switcher dropdown from meta.branch_roots
-  if (branchFilter) {
-    branchFilter.innerHTML =
-      `<option value="all">All Branches (${branchRoots.length})</option>` +
-      branchRoots.map(rid => {
+  // Dynamically populate Branch Switcher segmented control from meta.branch_roots
+  function formatBranchButtonLabel(rm, ov) {
+    if (ov && ov.title) {
+      const short = String(ov.title).replace(/\s+branch$/i, "").trim();
+      if (short && short === short.toUpperCase()) {
+        return short.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+      if (short) return short;
+    }
+    return formatMemberFullName(rm);
+  }
+
+  function syncBranchSwitcherUI() {
+    if (!branchSwitcher) return;
+    branchSwitcher.querySelectorAll("[data-branch]").forEach((btn) => {
+      const isAct = btn.dataset.branch === String(activeBranchId);
+      btn.classList.toggle("active", isAct);
+      btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+    });
+  }
+
+  if (branchSwitcher) {
+    const allTitle = `All Branches (${branchRoots.length})`;
+    const branchButtonsHtml =
+      `<button type="button" class="tree-view-btn active" data-branch="all" aria-pressed="true" title="${escapeHtml(allTitle)}">All</button>` +
+      branchRoots.map((rid) => {
         const rm = memberMap.get(rid);
         if (!rm) return "";
         const ov = getBranchBannerOverride(rid);
-        const label = ov.title || formatMemberFullName(rm);
-        return `<option value="${escapeHtml(rid)}">${escapeHtml(label)}</option>`;
+        const fullLabel = ov.title || formatMemberFullName(rm);
+        const shortLabel = formatBranchButtonLabel(rm, ov);
+        return `<button type="button" class="tree-view-btn" data-branch="${escapeHtml(rid)}" aria-pressed="false" title="${escapeHtml(fullLabel)}">${escapeHtml(shortLabel)}</button>`;
       }).join("");
+    branchSwitcher.innerHTML =
+      `<span class="tree-branch-label" aria-hidden="true">Branch</span>` +
+      (branchButtonsHtml ? `<div class="tree-view-switcher tree-branch-switcher">${branchButtonsHtml}</div>` : "");
+    syncBranchSwitcherUI();
   }
 
   // Configure D3 tree layout with fixed node separation
@@ -955,10 +982,10 @@ function initTree() {
       </section>
       <section class="hl-card">
         <div class="hl-card-header">
-          <h3 class="hl-card-title">Generations Mini-Chart</h3>
+          <h3 class="hl-card-title">Generations</h3>
           ${activeGenDepthFilter !== null
         ? `<button type="button" class="hl-mini-btn" id="btn-clear-gen-filter">Clear filter</button>`
-        : `<span class="hl-hint-label">Click bar to filter</span>`}
+        : ``}
         </div>
         ${gensHtml}
       </section>
@@ -1048,17 +1075,24 @@ function initTree() {
     });
   }
 
-  // 2. Branch Switcher Dropdown
-  if (branchFilter) {
-    branchFilter.addEventListener("change", (e) => {
-      const val = e.target.value;
+  // 2. Branch Switcher Segmented Control
+  if (branchSwitcher) {
+    branchSwitcher.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-branch]");
+      if (!btn) return;
+      const val = btn.dataset.branch;
+      if (val === String(activeBranchId)) return;
       activeGenDepthFilter = null;
       renderHighlightsPanel();
       if (val === "all") {
+        activeBranchId = "all";
+        syncBranchSwitcherUI();
         renderActiveBranches(branchRoots, true, true);
       } else {
         const rid = parseInt(val, 10);
         if (memberMap.has(rid)) {
+          activeBranchId = String(rid);
+          syncBranchSwitcherUI();
           renderActiveBranches([rid], true, true);
         }
       }
@@ -1537,19 +1571,28 @@ function getMemberGenPalette(nodeData) {
   const gen = nodeData && nodeData.generation;
   const label = formatGenerationLabel(gen, nodeData && nodeData.data && nodeData.data.gender, false);
   switch (Number(gen)) {
-    case 1: return { color: "#234290", label, bg: "#dce7fb" };
-    case 2: return { color: "#2c64d4", label, bg: "#e5eefe" };
-    case 3: return { color: "#148a62", label, bg: "#e0f7ee" };
-    case 4: return { color: "#7240ce", label, bg: "#f0ebfe" };
-    case 5: return { color: "#cc2d52", label, bg: "#fde8ee" };
-    case 6: return { color: "#1084a1", label, bg: "#e0f6fa" };
+    case 1: return { color: "#1e3a8a", label, bg: "#dbeafe" };
+    case 2: return { color: "#2563eb", label, bg: "#eff6ff" };
+    case 3: return { color: "#059669", label, bg: "#ecfdf5" };
+    case 4: return { color: "#7c3aed", label, bg: "#f5f3ff" };
+    case 5: return { color: "#e11d48", label, bg: "#fff1f2" };
+    case 6: return { color: "#0891b2", label, bg: "#ecfeff" };
     default: return { color: "#64748b", label, bg: "#f1f5f9" };
   }
 }
 
 function leftStripePath(stripeW, h, r = 8) {
-  if (r <= 0) return `M 0 0 L ${stripeW} 0 L ${stripeW} ${h} L 0 ${h} Z`;
-  return `M ${r} 0 L ${stripeW} 0 L ${stripeW} ${h} L ${r} ${h} Q 0 ${h} 0 ${h - r} L 0 ${r} Q 0 0 ${r} 0 Z`;
+  const w = Math.max(0, stripeW);
+  const rad = Math.max(0, Math.min(r, h / 2));
+  if (rad <= 0) return `M 0 0 L ${w} 0 L ${w} ${h} L 0 ${h} Z`;
+  if (w >= rad) {
+    return `M ${w} 0 L ${rad} 0 A ${rad} ${rad} 0 0 0 0 ${rad} L 0 ${h - rad} A ${rad} ${rad} 0 0 0 ${rad} ${h} L ${w} ${h} Z`;
+  }
+  const dx = rad - w;
+  const dy = Math.sqrt(Math.max(0, rad * rad - dx * dx));
+  const yTop = (rad - dy).toFixed(2);
+  const yBottom = (h - rad + dy).toFixed(2);
+  return `M ${w} ${yTop} A ${rad} ${rad} 0 0 0 0 ${rad} L 0 ${h - rad} A ${rad} ${rad} 0 0 0 ${w} ${yBottom} Z`;
 }
 
 function estimateChipTextPx(text, fontPx) {
@@ -1977,7 +2020,7 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
 
   if (activeGenDepthFilter !== null) {
     let scopedIds = null;
-    if (branchFilter && branchFilter.value !== "all" && hierarchyRoot) {
+    if (activeBranchId !== "all" && hierarchyRoot) {
       scopedIds = new Set();
       const walkScope = (n) => {
         if (!n) return;
@@ -2029,8 +2072,8 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
       w: bannerW,
       h: bannerH,
       title: genLabel,
-      subtitle: "Filtered view — showing only members in this generation",
-      countText: `${genMembers.length} members`,
+      subtitle: `${genMembers.length} ${genMembers.length === 1 ? "member" : "members"}`,
+      countText: null,
     });
     cursorY += bannerH + 10;
 
@@ -2211,18 +2254,14 @@ function renderCardBioButton(parentG, cx, cy, memberId) {
     .attr("y", -ph / 2)
     .attr("width", pw)
     .attr("height", ph)
-    .attr("rx", 5)
-    .attr("fill", "#f8fafc")
-    .attr("stroke", "#94a3b8")
-    .attr("stroke-width", 1.2);
+    .attr("rx", 4);
   bioG.append("text")
     .attr("class", "indented-bio-text")
     .attr("x", 0)
     .attr("y", 3.1)
     .attr("text-anchor", "middle")
     .attr("font-size", "9px")
-    .attr("font-weight", "700")
-    .attr("fill", "#475569")
+    .attr("font-weight", "600")
     .text("View Profile");
 }
 
@@ -2271,7 +2310,7 @@ function renderIndentedView(onComplete = null) {
       .attr("rx", 4)
       .attr("fill", divBg)
       .attr("stroke", divColor)
-      .attr("stroke-opacity", 0.35)
+      .attr("stroke-opacity", 0.25)
       .attr("stroke-width", 1);
     dg.append("text")
       .attr("x", 10)
@@ -2368,10 +2407,7 @@ function renderIndentedView(onComplete = null) {
       .attr("width", c.w)
       .attr("height", c.h)
       .attr("rx", 8)
-      .attr("ry", 8)
-      .attr("fill", "#ffffff")
-      .attr("stroke", "#94a3b8")
-      .attr("stroke-width", 1.4);
+      .attr("ry", 8);
 
     cg.append("path")
       .attr("d", leftStripePath(c.stripeW, c.h, Math.min(8, Math.floor(c.h / 2))))
@@ -2389,7 +2425,7 @@ function renderIndentedView(onComplete = null) {
         .attr("y", 18)
         .attr("font-size", nameFontSize)
         .attr("font-weight", "700")
-        .attr("fill", "#0f172a")
+        .attr("fill", "var(--slate-900)")
         .text(c.nameLines[0] || "Unknown");
 
       let measuredNameW = estimateChipTextPx(c.nameLines[0] || "Unknown", nameFontPxNum);
@@ -2430,7 +2466,7 @@ function renderIndentedView(onComplete = null) {
           .attr("y", 17.8)
           .attr("font-size", "8.6px")
           .attr("font-weight", "500")
-          .attr("fill", "#64748b")
+          .attr("fill", "var(--slate-500)")
           .text(dateStr);
       }
       yOffset = 31;
@@ -2442,7 +2478,7 @@ function renderIndentedView(onComplete = null) {
           .attr("y", nameY)
           .attr("font-size", nameFontSize)
           .attr("font-weight", "700")
-          .attr("fill", "#0f172a")
+          .attr("fill", "var(--slate-900)")
           .text(nl);
         nameY += c.nameLh;
       });
@@ -2476,7 +2512,7 @@ function renderIndentedView(onComplete = null) {
           .attr("y", badgeY + 11.2)
           .attr("font-size", "8.6px")
           .attr("font-weight", "500")
-          .attr("fill", "#64748b")
+          .attr("fill", "var(--slate-500)")
           .text(dateStr);
       }
       yOffset = badgeY + 24;
@@ -2490,7 +2526,7 @@ function renderIndentedView(onComplete = null) {
         .attr("y", yOffset + 1)
         .attr("font-size", "8.4px")
         .attr("font-weight", "600")
-        .attr("fill", "#1e3a8a")
+        .attr("fill", "var(--primary-700)")
         .text(`↪ ${c.rawNode.bridgeNote}`);
       yOffset += 13;
     }
@@ -2556,7 +2592,7 @@ function renderIndentedView(onComplete = null) {
           .attr("rx", 4)
           .attr("fill", c.palette.bg)
           .attr("stroke", c.palette.color)
-          .attr("stroke-opacity", 0.35)
+          .attr("stroke-opacity", 0.25)
           .attr("stroke-width", 1);
 
         pch.append("circle")
@@ -2613,7 +2649,7 @@ function renderIndentedView(onComplete = null) {
         .attr("text-anchor", "end")
         .attr("font-size", "8.2px")
         .attr("font-weight", "500")
-        .attr("fill", "#64748b")
+        .attr("fill", "var(--slate-500)")
         .attr("pointer-events", "none")
         .text(c.childBadgeText);
     }
@@ -3386,8 +3422,15 @@ function focusMemberInTree(mid) {
   }
 
   let targetNode = findBestNode(root);
-  if (!targetNode && branchFilter && branchFilter.value !== "all") {
-    branchFilter.value = "all";
+  if (!targetNode && activeBranchId !== "all") {
+    activeBranchId = "all";
+    if (branchSwitcher) {
+      branchSwitcher.querySelectorAll("[data-branch]").forEach((btn) => {
+        const isAct = btn.dataset.branch === "all";
+        btn.classList.toggle("active", isAct);
+        btn.setAttribute("aria-pressed", isAct ? "true" : "false");
+      });
+    }
     root = d3.hierarchy(buildBranchHierarchy(branchRoots));
     root.x0 = 0;
     root.y0 = 0;

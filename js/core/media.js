@@ -1,6 +1,9 @@
 // URL safety, media resolution, and avatar fallback helpers
 import { getInitials } from "./format.js";
 
+  const LOCAL_VIDEO_PATH_RE = /^(?:res\/media\/video|local_media\/video)\//i;
+  const VIDEO_EXT_RE = /\.(?:mp4|mov|webm|m4v|ogv)$/i;
+
   function isSafeUrl(url) {
     if (!url || typeof url !== "string") return false;
     if (/[\u0000-\u001F\u007F]/.test(url)) return false;
@@ -57,6 +60,7 @@ import { getInitials } from "./format.js";
           thumbnailUrl,
           fullUrl,
           embedUrl: `https://drive.google.com/file/d/${encodedId}/preview`,
+          isLocalVideo: false,
         };
       }
     }
@@ -64,7 +68,10 @@ import { getInitials } from "./format.js";
     // YouTube
     if (
       provider === "youtube" ||
-      (isAbsolute && (_hostnameMatches(host, "youtube.com") || _hostnameMatches(host, "youtu.be")))
+      (isAbsolute &&
+        (_hostnameMatches(host, "youtube.com") ||
+          _hostnameMatches(host, "youtube-nocookie.com") ||
+          _hostnameMatches(host, "youtu.be")))
     ) {
       let videoId = null;
       if (parsedUrl) {
@@ -80,14 +87,16 @@ import { getInitials } from "./format.js";
         }
       }
       if (videoId) {
-        const thumb = `https://img.youtube.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
+        const encodedVideoId = encodeURIComponent(videoId);
+        const thumb = `https://img.youtube.com/vi/${encodedVideoId}/hqdefault.jpg`;
         return {
           provider: "youtube",
           viewUrl: url,
           directUrl: thumb,
           thumbnailUrl: thumb,
           fullUrl: thumb,
-          embedUrl: `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`,
+          embedUrl: `https://www.youtube-nocookie.com/embed/${encodedVideoId}`,
+          isLocalVideo: false,
         };
       }
     }
@@ -115,6 +124,24 @@ import { getInitials } from "./format.js";
         thumbnailUrl,
         fullUrl: directUrl,
         embedUrl: parsedUrl && /\/embed/i.test(parsedUrl.pathname) ? url : null,
+        isLocalVideo: false,
+      };
+    }
+
+    // Local video files (res/media/video/... or local_media/video/...)
+    const normPath = (parsedUrl ? parsedUrl.pathname : url).replace(/^\/+/, "");
+    const isLocalVideo =
+      !isAbsolute &&
+      (LOCAL_VIDEO_PATH_RE.test(normPath) || VIDEO_EXT_RE.test(normPath));
+    if (isLocalVideo) {
+      return {
+        provider: provider || "local",
+        viewUrl: url,
+        directUrl: url,
+        thumbnailUrl: null,
+        fullUrl: url,
+        embedUrl: null,
+        isLocalVideo: true,
       };
     }
 
@@ -126,6 +153,7 @@ import { getInitials } from "./format.js";
       thumbnailUrl: url,
       fullUrl: url,
       embedUrl: null,
+      isLocalVideo: false,
     };
   }
 

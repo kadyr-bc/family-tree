@@ -26,7 +26,7 @@
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
   gap: 0.35rem 0.6rem;
   background: transparent;
@@ -54,17 +54,22 @@
 }
 
 .directory-controls .search-input {
-  padding: 0.32rem 1.85rem 0.32rem 2rem;
-  font-size: 0.8rem;
-  border-radius: var(--radius-sm);
+  height: var(--ui-ctrl-h);
+  padding: 0 1.85rem 0 2rem;
+  font-size: var(--ui-search-font);
+  line-height: 1;
+  border-radius: var(--radius-control);
 }
 
 .filter-btn {
-  padding: 0.2rem 0.55rem;
-  font-size: 0.74rem;
-  line-height: 1.25;
+  height: var(--ui-ctrl-h);
+  padding: 0 0.55rem;
+  font-size: var(--ui-ctrl-font);
+  line-height: 1;
   font-weight: 500;
-  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border-input);
   background-color: var(--slate-50);
   color: var(--slate-600);
@@ -88,6 +93,7 @@
   font-size: 0.76rem;
   color: var(--slate-600);
   font-weight: 500;
+  line-height: var(--ui-ctrl-h);
   white-space: nowrap;
 }
 
@@ -352,9 +358,9 @@
   }
 
   .directory-controls .search-container {
-    max-width: 100%;
-    min-width: 0;
-    flex: 1 1 100%;
+    flex: 1 1 135px;
+    min-width: 120px;
+    max-width: 240px;
   }
 
   .directory-controls .search-icon {
@@ -364,8 +370,8 @@
   }
 
   .directory-controls .search-input {
-    padding: 0.24rem 1.7rem 0.24rem 1.75rem;
-    font-size: 0.74rem;
+    padding: 0 1.7rem 0 1.75rem;
+    font-size: var(--ui-search-font-mobile);
   }
 
   .directory-controls .search-clear {
@@ -377,7 +383,8 @@
   .directory-filters-wrap {
     justify-content: flex-start;
     gap: 0.2rem 0.4rem;
-    width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
   }
 
   .filter-row {
@@ -391,9 +398,9 @@
   }
 
   .filter-btn {
-    padding: 0.14rem 0.4rem;
-    font-size: 0.68rem;
-    line-height: 1.2;
+    padding: 0 0.4rem;
+    font-size: var(--ui-ctrl-font-mobile);
+    line-height: 1;
     min-height: 0;
   }
 
@@ -402,14 +409,15 @@
   }
 
   .directory-sort-select {
-    padding: 0.14rem 0.35rem;
-    font-size: 0.68rem;
-    line-height: 1.2;
+    max-width: 116px;
+    padding: 0 0.35rem;
+    font-size: var(--ui-ctrl-font-mobile);
+    line-height: 1;
     min-height: 0;
   }
 
   .directory-count {
-    font-size: 0.68rem;
+    font-size: var(--ui-ctrl-font-mobile);
   }
 
   .directory-grid {
@@ -514,16 +522,21 @@
 }
 
 .directory-sort-select {
-  padding: 0.08rem 0.4rem;
-  font-size: 0.72rem;
-  line-height: 1.15;
+  height: var(--ui-ctrl-h);
+  padding: 0 0.48rem;
+  font-size: var(--ui-ctrl-font);
+  line-height: 1;
   min-height: 0;
-  height: 22px;
+  width: auto;
+  max-width: 132px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 500;
   color: var(--slate-800);
   background-color: var(--bg-surface);
   border: 1px solid var(--border-input);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 

@@ -260,8 +260,7 @@ textarea:focus-visible,
 }
 
 
-@media (pointer: coarse),
-(max-width: 768px) {
+@media (pointer: coarse) {
   .search-clear,
   .search-clear-btn {
     min-width: 44px;
@@ -317,6 +316,7 @@ textarea:focus-visible,
   flex: 1 1 200px;
   min-width: 160px;
   max-width: 240px;
+  height: var(--ui-ctrl-h);
 }
 
 .ui-search-icon {
@@ -330,8 +330,10 @@ textarea:focus-visible,
 
 .ui-search-input {
   width: 100%;
-  padding: 0.28rem 1.8rem 0.28rem 1.85rem;
+  height: var(--ui-ctrl-h);
+  padding: 0 1.8rem 0 1.85rem;
   font-size: var(--ui-search-font);
+  line-height: 1;
   border-radius: var(--radius-control);
   border: 1px solid var(--border-input);
   background-color: var(--bg-surface);
@@ -347,10 +349,11 @@ textarea:focus-visible,
 
 .ui-btn,
 .ui-select {
-  padding: var(--ui-ctrl-pad);
+  height: var(--ui-ctrl-h);
+  padding: 0 0.55rem;
   font-size: var(--ui-ctrl-font);
   font-weight: var(--ui-ctrl-weight);
-  line-height: 1.25;
+  line-height: 1;
   white-space: nowrap;
   border-radius: var(--radius-control);
   border: 1px solid var(--border-input);
@@ -359,6 +362,10 @@ textarea:focus-visible,
   cursor: pointer;
   box-shadow: var(--shadow-xs);
   transition: all var(--transition-fast);
+}
+
+.ui-select {
+  padding: 0 0.48rem;
 }
 
 .ui-btn {
@@ -441,15 +448,15 @@ textarea:focus-visible,
   }
 
   .ui-search-input {
-    padding: 0.24rem 1.7rem 0.24rem 1.75rem;
+    padding: 0 1.7rem 0 1.75rem;
     font-size: var(--ui-search-font-mobile);
   }
 
   .ui-btn,
   .ui-select {
-    padding: var(--ui-ctrl-pad-mobile);
+    padding: 0 0.4rem;
     font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1.2;
+    line-height: 1;
     min-height: 0;
   }
 

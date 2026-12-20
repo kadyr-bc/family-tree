@@ -226,6 +226,85 @@
   }
 
 
+  const LOCATION_TYPE_ORDER = [
+    "birth",
+    "death",
+    "burial",
+    "residence",
+    "work",
+    "education",
+    "travel",
+    "migration",
+    "historical",
+    "other",
+  ];
+  const LOCATION_TYPE_LABELS = {
+    birth: "Birth",
+    death: "Death",
+    burial: "Burial",
+    residence: "Residence",
+    work: "Work",
+    education: "Education",
+    travel: "Travel",
+    migration: "Migration",
+    historical: "Historical",
+    other: "Other",
+  };
+  const LOCATION_TYPE_RANK = new Map(LOCATION_TYPE_ORDER.map((t, i) => [t, i]));
+
+  function _expandLocationTag(rawTag) {
+    const trimmed = String(rawTag ?? "").trim();
+    if (!trimmed) return [];
+    const low = trimmed.toLowerCase();
+    if (low === "birthplace_and_residence") return ["birth", "residence"];
+    if (low === "birthplace") return ["birth"];
+    if (LOCATION_TYPE_RANK.has(low)) return [low];
+    return [trimmed];
+  }
+
+  function getLocationTypes(loc, fallback = "residence") {
+    const rawList =
+      loc && Array.isArray(loc.location_types) && loc.location_types.length > 0
+        ? loc.location_types
+        : (loc && loc.location_type ? [loc.location_type] : (fallback ? [fallback] : []));
+    const seen = new Set();
+    const tags = [];
+    rawList.forEach((item) => {
+      _expandLocationTag(item).forEach((tag) => {
+        const key = tag.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        tags.push(tag);
+      });
+    });
+    if (tags.length === 0 && fallback) {
+      tags.push(fallback);
+    }
+    const canonical = [];
+    const custom = [];
+    tags.forEach((t) => {
+      if (LOCATION_TYPE_RANK.has(t.toLowerCase())) {
+        canonical.push(t.toLowerCase());
+      } else {
+        custom.push(t);
+      }
+    });
+    canonical.sort((a, b) => LOCATION_TYPE_RANK.get(a) - LOCATION_TYPE_RANK.get(b));
+    return [...canonical, ...custom];
+  }
+
+  function formatLocationTypeLabel(rawType) {
+    const trimmed = String(rawType ?? "").trim();
+    if (!trimmed) return "Residence";
+    const norm = trimmed.toLowerCase();
+    if (LOCATION_TYPE_LABELS[norm]) return LOCATION_TYPE_LABELS[norm];
+    return trimmed
+      .split(/[_\s-]+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+  }
+
   function formatSafeLocationPlace(loc) {
     if (!loc) return "";
     const parts = [];
@@ -304,6 +383,10 @@ export {
   computeAge,
   formatBirthAgeBadge,
   formatUnionType,
+  LOCATION_TYPE_ORDER,
+  LOCATION_TYPE_LABELS,
+  getLocationTypes,
+  formatLocationTypeLabel,
   formatSafeLocationPlace,
   formatStorageProvider,
   sortLocationsChronologically,

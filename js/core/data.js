@@ -1,9 +1,14 @@
 // Data loader (localhost /api/data + static ./public_data.json) and local admin nav helper
 
 let lastLoadedPrivacySummary = null;
+let lastLoadedPlaces = [];
 
 export function getLastLoadedPrivacySummary() {
   return lastLoadedPrivacySummary;
+}
+
+export function getLastLoadedPlaces() {
+  return lastLoadedPlaces;
 }
 
   async function _fetchWithTimeout(url, timeoutMs) {
@@ -67,6 +72,7 @@ export function getLastLoadedPrivacySummary() {
 
     if (Array.isArray(loaded)) {
       lastLoadedPrivacySummary = null;
+      lastLoadedPlaces = [];
       return {
         meta: {
           mode: "public",
@@ -78,6 +84,7 @@ export function getLastLoadedPrivacySummary() {
         relationships: [],
         unions: [],
         locations: [],
+        places: [],
         media: [],
         stories: [],
         story_mentions: [],
@@ -95,6 +102,8 @@ export function getLastLoadedPrivacySummary() {
       loaded.meta || {}
     );
     lastLoadedPrivacySummary = meta.privacy_summary || null;
+    const places = Array.isArray(loaded.places) ? loaded.places : [];
+    lastLoadedPlaces = places;
 
     return {
       meta,
@@ -102,6 +111,7 @@ export function getLastLoadedPrivacySummary() {
       relationships: loaded.relationships || [],
       unions: loaded.unions || [],
       locations: loaded.locations || [],
+      places,
       media: loaded.media || [],
       stories: loaded.stories || [],
       story_mentions: loaded.story_mentions || [],
