@@ -11,7 +11,6 @@ import {
   isMemberLiving,
   getInitials,
   formatMemberFullName,
-  formatSafeLocationPlace,
 } from "../core/format.js";
 import {
   sortUnionsChronologically,
@@ -708,7 +707,7 @@ function initTree() {
     });
   }
 
-  // --- Celebrations & Stats Panel (Right 1/3 Desktop Rail — 4 Stacked Sections) ---
+  // --- Celebrations & Stats Panel (Right 1/3 Desktop Rail) ---
   function daysUntilAnnualDate(month, day, nowDate) {
     if (!month || !day) return 9999;
     const curYear = nowDate.getFullYear();
@@ -821,38 +820,11 @@ function initTree() {
         color: getMemberGenPalette({ generation: genNum }).color,
       }));
 
-    // 4. Geographic Roots (Top 5 deduplicated per member)
-    const placeCounts = new Map();
-    members.forEach((m) => {
-      const seenForMember = new Set();
-      const addPlace = (raw) => {
-        const cleaned = String(raw || "").trim();
-        if (!cleaned) return;
-        const key = cleaned.toLowerCase();
-        if (seenForMember.has(key)) return;
-        seenForMember.add(key);
-        const existing = placeCounts.get(key);
-        if (existing) {
-          existing.count += 1;
-        } else {
-          placeCounts.set(key, { label: cleaned, count: 1 });
-        }
-      };
-      if (m.birth_place) addPlace(m.birth_place);
-      if (Array.isArray(m.locations)) {
-        m.locations.forEach((loc) => addPlace(formatSafeLocationPlace(loc)));
-      }
-    });
-    const topPlaces = Array.from(placeCounts.values())
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
-      .slice(0, 5);
-
     return {
       upcomingBirthdays,
       birthdaysShowingNextFallback,
       upcomingAnniversaries,
       generationsChart,
-      topPlaces,
     };
   }
 
@@ -947,26 +919,6 @@ function initTree() {
           `;
       }).join("")}</div>`;
 
-    // 4. Geographic Roots
-    const places = highlightsData.topPlaces;
-    const maxPlaceCount = places.reduce((mx, p) => Math.max(mx, p.count), 1);
-    const placesHtml = places.length === 0
-      ? `<div class="hl-empty">No birthplace or location records available in this view.</div>`
-      : `<div class="hl-chart-list">${places.map((p) => {
-        const pct = Math.max(8, Math.round((p.count / maxPlaceCount) * 100));
-        return `
-            <div class="hl-place-row">
-              <div class="hl-place-head">
-                <span class="hl-place-name">${escapeHtml(p.label)}</span>
-                <span class="hl-gen-count">${escapeHtml(p.count)}</span>
-              </div>
-              <div class="hl-gen-bar-track">
-                <span class="hl-gen-bar-fill hl-place-fill" style="width:${pct}%;"></span>
-              </div>
-            </div>
-          `;
-      }).join("")}</div>`;
-
     highlightsBodyEl.innerHTML = `
       <section class="hl-card">
         <div class="hl-card-header">
@@ -988,12 +940,6 @@ function initTree() {
         : ``}
         </div>
         ${gensHtml}
-      </section>
-      <section class="hl-card">
-        <div class="hl-card-header">
-          <h3 class="hl-card-title">Geographic Roots</h3>
-        </div>
-        ${placesHtml}
       </section>
     `;
 

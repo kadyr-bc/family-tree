@@ -30,8 +30,7 @@
 }
 
 .tree-toolbar {
-  position: sticky;
-  top: var(--actual-header-height, var(--header-height));
+  position: relative;
   width: 100%;
   z-index: 30;
   display: flex;
@@ -392,6 +391,11 @@
     min-height: calc(100vh - var(--actual-header-height, var(--header-height)));
     min-height: calc(100dvh - var(--actual-header-height, var(--header-height)));
     overflow: visible;
+  }
+
+  .tree-page:not(.view-classic) .tree-toolbar {
+    position: sticky;
+    top: var(--actual-header-height, var(--header-height));
   }
 
   .tree-page:not(.view-classic) .tree-workspace {
