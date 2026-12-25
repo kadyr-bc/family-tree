@@ -145,7 +145,10 @@ class FamilyHeaderElement extends HTMLElement {
             <div class="brand-icon">
               <img src="res/logo/logo.jpg" alt="Brito Fernandez Family Archive logo" class="brand-logo">
             </div>
-            <span>Brito Fernandez Family Archive</span>
+            <span class="brand-text">
+              <span class="brand-title">Brito Fernandez Family Archive</span>
+              <span class="brand-badge">Preview</span>
+            </span>
           </a>
           <nav class="nav-links" aria-label="Primary">
             ${linksHtml}
