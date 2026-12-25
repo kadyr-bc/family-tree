@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-25T20:05:40Z",
+    "generated_at": "2026-12-25T20:31:02Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -41992,7 +41992,7 @@
       "mother_name": "Hortensia Alejandrina Castillo",
       "birth_year": 1995,
       "death_year": null,
-      "photo_url": null,
+      "photo_url": "res/media/photo/profile-photos/p_0088.jpg",
       "locations": [
         {
           "id": 59,
@@ -42031,6 +42031,29 @@
       ],
       "unions": [],
       "media": [
+        {
+          "id": 88,
+          "title": null,
+          "description": null,
+          "category": "Profile Photos",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/profile-photos/p_0088.jpg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-25 20:24:28",
+          "categories": [
+            "Profile Photos"
+          ],
+          "file_path": "res/media/photo/profile-photos/p_0088.jpg",
+          "is_primary_portrait": 1,
+          "member_ids": [
+            243
+          ]
+        },
         {
           "id": 87,
           "title": null,
@@ -185287,6 +185310,28 @@
         243,
         295,
         622
+      ]
+    },
+    {
+      "id": 88,
+      "title": null,
+      "description": null,
+      "category": "Profile Photos",
+      "media_type": "photo",
+      "storage_provider": "local",
+      "url": "res/media/photo/profile-photos/p_0088.jpg",
+      "date_recorded": null,
+      "location": null,
+      "place_id": null,
+      "location_detail": null,
+      "is_public": 1,
+      "created_at": "2026-12-25 20:24:28",
+      "categories": [
+        "Profile Photos"
+      ],
+      "file_path": "res/media/photo/profile-photos/p_0088.jpg",
+      "member_ids": [
+        243
       ]
     }
   ],

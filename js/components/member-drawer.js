@@ -17,6 +17,7 @@ import {
 } from "../core/format.js";
 import { sortUnionsChronologically, getUnionDisplayMeta } from "../core/graph.js";
 import {
+  isProfilePhotoMedia,
   resolveMediaUrl,
   getMemberPortraitSources,
   getMemberPortraitUrl,
@@ -1179,6 +1180,56 @@ function createDrawerMediaFallback(text) {
           adminActions.appendChild(treeLink);
         }
         if (isPrivateMode) {
+          const editPhotoBtn = document.createElement("button");
+          editPhotoBtn.type = "button";
+          editPhotoBtn.className = "btn btn-secondary drawer-edit-admin-btn";
+          editPhotoBtn.id = "drawer-edit-photo-btn";
+          editPhotoBtn.textContent = "Edit Photo";
+          editPhotoBtn.addEventListener("click", async () => {
+            try {
+              const mod = await import("../../local_admin/profile-photo-picker.js");
+              await mod.openProfilePhotoPicker({
+                member,
+                onUpdated: ({ memberId, photoUrl, media }) => {
+                  const applyUpdate = (target) => {
+                    if (!target || Number(target.id) !== Number(memberId)) return;
+                    target.photo_url = photoUrl || null;
+                    const existing = Array.isArray(target.media)
+                      ? target.media.map((item) => ({ ...item, is_primary_portrait: 0 }))
+                      : [];
+                    if (media && media.id !== undefined && media.id !== null) {
+                      const idx = existing.findIndex((item) => Number(item.id) === Number(media.id));
+                      const nextEntry = { ...media, is_primary_portrait: photoUrl ? 1 : 0 };
+                      if (idx >= 0) existing[idx] = nextEntry;
+                      else existing.unshift(nextEntry);
+                    }
+                    target.media = existing;
+                  };
+                  applyUpdate(member);
+                  const mapped = memberMap.get(Number(memberId));
+                  if (mapped && mapped !== member) applyUpdate(mapped);
+                  drawerHistory.forEach((h) => {
+                    if (h && h.member) applyUpdate(h.member);
+                  });
+                  drawerHistoryNavMode = "pop";
+                  try {
+                    populateMemberDrawer(member, opts);
+                  } finally {
+                    drawerHistoryNavMode = null;
+                  }
+                  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+                    window.dispatchEvent(new CustomEvent("family:member-photo-updated", {
+                      detail: { memberId, photoUrl: photoUrl || null, media: media || null },
+                    }));
+                  }
+                },
+              });
+            } catch (err) {
+              console.error("Failed to open profile photo picker:", err);
+            }
+          });
+          adminActions.appendChild(editPhotoBtn);
+
           const editLink = document.createElement("a");
           editLink.className = "btn btn-secondary drawer-edit-admin-btn";
           editLink.href = `admin.html?id=${encodeURIComponent(String(member.id))}`;
@@ -1539,7 +1590,8 @@ function createDrawerMediaFallback(text) {
         );
       }
 
-      const mediaList = Array.isArray(member.media) ? member.media : [];
+      const rawMediaList = Array.isArray(member.media) ? member.media : [];
+      const mediaList = rawMediaList.filter((med) => !isProfilePhotoMedia(med));
       if (mediaGalleryLink) {
         if (mediaList.length > 0 && member.id !== null && member.id !== undefined) {
           mediaGalleryLink.href = `photos.html?member=${encodeURIComponent(String(member.id))}`;
@@ -1879,6 +1931,9 @@ function createDrawerMediaFallback(text) {
         close({ fromPopstate: true });
       }, true);
       globalThis.addEventListener("keydown", (e) => {
+        if (typeof document !== "undefined" && document.querySelector(".pp-modal-backdrop.open")) {
+          return;
+        }
         if (isPortraitViewerOpen()) {
           if (e.key === "Escape") {
             e.preventDefault();

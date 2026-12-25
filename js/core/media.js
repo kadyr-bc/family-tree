@@ -4,6 +4,20 @@ import { getInitials } from "./format.js";
   const LOCAL_VIDEO_PATH_RE = /^(?:res\/media\/video|local_media\/video)\//i;
   const VIDEO_EXT_RE = /\.(?:mp4|mov|webm|m4v|ogv)$/i;
 
+const PROFILE_PHOTO_CATEGORY = "Profile Photos";
+
+  function isProfilePhotoCategory(category) {
+    return String(category || "").trim().toLowerCase() === "profile photos";
+  }
+
+  function isProfilePhotoMedia(media) {
+    if (!media || typeof media !== "object") return false;
+    if (Array.isArray(media.categories) && media.categories.length > 0) {
+      return media.categories.some(isProfilePhotoCategory);
+    }
+    return isProfilePhotoCategory(media.category);
+  }
+
   function isSafeUrl(url) {
     if (!url || typeof url !== "string") return false;
     if (/[\u0000-\u001F\u007F]/.test(url)) return false;
@@ -213,6 +227,9 @@ import { getInitials } from "./format.js";
   }
 
 export {
+  PROFILE_PHOTO_CATEGORY,
+  isProfilePhotoCategory,
+  isProfilePhotoMedia,
   isSafeUrl,
   resolveMediaUrl,
   getMemberPortraitSources,

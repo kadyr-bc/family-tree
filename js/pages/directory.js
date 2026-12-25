@@ -589,6 +589,10 @@ async function initDirectoryPage() {
         currentDrawerMemberId = null;
         syncLocalAdminNavLink(dataMode, () => currentDrawerMemberId);
       });
+
+      window.addEventListener("family:member-photo-updated", () => {
+        renderDirectory();
+      });
 }
 
 if (document.readyState === "loading") {

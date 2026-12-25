@@ -6,7 +6,7 @@ import {
 } from "../core/format.js";
 import { loadFamilyData, syncLocalAdminNavLink } from "../core/data.js";
 import { buildFamilyGraphIndex } from "../core/graph.js";
-import { isSafeUrl, resolveMediaUrl } from "../core/media.js";
+import { isSafeUrl, resolveMediaUrl, isProfilePhotoMedia } from "../core/media.js";
 import { initHeaderHeightObserver } from "../components/family-header.js";
 import {
   populateMemberDrawer,
@@ -149,6 +149,7 @@ function buildMediaCatalog(data, placesMap) {
   const mediaList = Array.isArray(data.media) ? data.media : [];
   for (const med of mediaList) {
     if (!med || typeof med !== "object") continue;
+    if (isProfilePhotoMedia(med)) continue;
     const rawUrl =
       typeof med.url === "string" && med.url.trim()
         ? med.url.trim()
