@@ -11,7 +11,12 @@ import {
 import { loadFamilyData, syncLocalAdminNavLink } from "../core/data.js";
 import { buildFamilyGraphIndex } from "../core/graph.js";
 import { initHeaderHeightObserver } from "../components/family-header.js";
-import { populateMemberDrawer, initDrawerEvents } from "../components/member-drawer.js";
+import {
+  populateMemberDrawer,
+  initDrawerEvents,
+  getPersistedDrawerMemberId,
+  clearPersistedDrawerState,
+} from "../components/member-drawer.js";
 import { attachNfdMemberPicker } from "../components/nfd-picker.js";
 
 const EVENT_TYPE_ORDER = { birthday: 0, marriage: 1, passing: 2 };
@@ -192,6 +197,16 @@ async function initAnniversariesPage() {
         } else {
           window.scrollTo(0, 0);
           setActivePill(currentMonthIdx);
+        }
+
+        const persistedDrawerId = getPersistedDrawerMemberId();
+        if (persistedDrawerId !== null) {
+          const persistedNum = Number(persistedDrawerId);
+          if (Number.isFinite(persistedNum) && memberMap.has(persistedNum)) {
+            openDrawer(persistedNum);
+          } else {
+            clearPersistedDrawerState();
+          }
         }
       } catch (err) {
         console.error("Error loading anniversary data:", err);

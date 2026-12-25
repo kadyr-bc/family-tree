@@ -157,21 +157,38 @@ import { getInitials } from "./format.js";
     };
   }
 
-  function getMemberPortraitUrl(member) {
+  function getMemberPortraitSources(member) {
     if (!member) return null;
     if (member.photo_url) {
       const resolved = resolveMediaUrl(member.photo_url, null);
-      if (resolved) return resolved.thumbnailUrl || resolved.directUrl;
+      if (resolved) {
+        const thumbnailUrl = resolved.thumbnailUrl || resolved.directUrl || resolved.fullUrl || null;
+        const fullUrl = resolved.fullUrl || resolved.directUrl || resolved.thumbnailUrl || null;
+        if (thumbnailUrl || fullUrl) {
+          return { thumbnailUrl, fullUrl };
+        }
+      }
     }
     const mediaList = Array.isArray(member.media) ? member.media : [];
-    const preferred =
-      mediaList.find((item) => item && item.is_primary_portrait === 1 && (item.url || item.file_path)) ||
-      mediaList.find((item) => item && item.media_type === "photo" && (item.url || item.file_path));
+    const preferred = mediaList.find(
+      (item) => item && Number(item.is_primary_portrait) === 1 && (item.url || item.file_path)
+    );
     if (preferred) {
       const resolved = resolveMediaUrl(preferred.url || preferred.file_path, preferred.storage_provider);
-      if (resolved) return resolved.thumbnailUrl || resolved.directUrl;
+      if (resolved) {
+        const thumbnailUrl = resolved.thumbnailUrl || resolved.directUrl || resolved.fullUrl || null;
+        const fullUrl = resolved.fullUrl || resolved.directUrl || resolved.thumbnailUrl || null;
+        if (thumbnailUrl || fullUrl) {
+          return { thumbnailUrl, fullUrl };
+        }
+      }
     }
     return null;
+  }
+
+  function getMemberPortraitUrl(member) {
+    const sources = getMemberPortraitSources(member);
+    return sources ? (sources.thumbnailUrl || sources.fullUrl) : null;
   }
 
   function bindAvatarFallback(imgEl, initialsEl, initials) {
@@ -198,6 +215,7 @@ import { getInitials } from "./format.js";
 export {
   isSafeUrl,
   resolveMediaUrl,
+  getMemberPortraitSources,
   getMemberPortraitUrl,
   bindAvatarFallback,
   attachRelationAvatarFallbacks,

@@ -12,7 +12,12 @@ import { getMemberPortraitUrl } from "../core/media.js";
 import { loadFamilyData, syncLocalAdminNavLink } from "../core/data.js";
 import { buildFamilyGraphIndex } from "../core/graph.js";
 import { initHeaderHeightObserver } from "../components/family-header.js";
-import { populateMemberDrawer, initDrawerEvents } from "../components/member-drawer.js";
+import {
+  populateMemberDrawer,
+  initDrawerEvents,
+  getPersistedDrawerMemberId,
+  clearPersistedDrawerState,
+} from "../components/member-drawer.js";
 
 async function initDirectoryPage() {
       initHeaderHeightObserver();
@@ -110,6 +115,16 @@ async function initDirectoryPage() {
         buildDynamicSurnameFilter();
         buildDynamicCountryFilter();
         renderDirectory();
+
+        const persistedDrawerId = getPersistedDrawerMemberId();
+        if (persistedDrawerId !== null) {
+          const persistedNum = Number(persistedDrawerId);
+          if (Number.isFinite(persistedNum) && memberMap.has(persistedNum)) {
+            openDrawer(persistedNum);
+          } else {
+            clearPersistedDrawerState();
+          }
+        }
       } catch (err) {
         console.error("Error loading directory data:", err);
         countEl.textContent = "Unable to load members.";

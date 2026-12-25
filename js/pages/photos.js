@@ -12,6 +12,8 @@ import {
   populateMemberDrawer,
   initDrawerEvents,
   closeMemberDrawer,
+  getPersistedDrawerMemberId,
+  clearPersistedDrawerState,
 } from "../components/member-drawer.js";
 
 const BATCH_SIZE = 24;
@@ -121,6 +123,25 @@ function prefersReducedMotion() {
   );
 }
 
+function extractMediaCategories(med) {
+  const rawList =
+    med && Array.isArray(med.categories) && med.categories.length > 0
+      ? med.categories
+      : (med && typeof med.category === "string" && med.category.trim() ? [med.category] : []);
+  const seen = new Set();
+  const cats = [];
+  for (const raw of rawList) {
+    const clean = typeof raw === "string" ? raw.trim() : "";
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      cats.push(clean);
+    }
+  }
+  return cats;
+}
+
 function buildMediaCatalog(data, placesMap) {
   const items = [];
   const seenKeys = new Set();
@@ -156,7 +177,8 @@ function buildMediaCatalog(data, placesMap) {
     const title = sanitizeCuratedText(med.title);
     const description = sanitizeCuratedText(med.description);
     const caption = title || description;
-    const category = typeof med.category === "string" ? med.category.trim() : "";
+    const categories = extractMediaCategories(med);
+    const category = categories[0] || "";
     const rawDateRecorded = typeof med.date_recorded === "string" ? med.date_recorded.trim() : "";
     const parsedDate = parsePartialDate(rawDateRecorded);
     const dateRecorded = formatPartialDate(rawDateRecorded);
@@ -202,6 +224,7 @@ function buildMediaCatalog(data, placesMap) {
       description,
       caption,
       category,
+      categories,
       rawDateRecorded,
       parsedDate,
       dateRecorded,
@@ -221,11 +244,17 @@ function buildMediaCatalog(data, placesMap) {
 function getAvailableCategories(items) {
   const unique = new Map();
   for (const item of items) {
-    const cat = item && typeof item.category === "string" ? item.category.trim() : "";
-    if (!cat) continue;
-    const norm = cat.toLowerCase();
-    if (!unique.has(norm)) {
-      unique.set(norm, cat);
+    const cats =
+      item && Array.isArray(item.categories) && item.categories.length > 0
+        ? item.categories
+        : (item && typeof item.category === "string" && item.category.trim() ? [item.category.trim()] : []);
+    for (const raw of cats) {
+      const cat = typeof raw === "string" ? raw.trim() : "";
+      if (!cat) continue;
+      const norm = cat.toLowerCase();
+      if (!unique.has(norm)) {
+        unique.set(norm, cat);
+      }
     }
   }
   return Array.from(unique.values()).sort((a, b) =>
@@ -375,9 +404,16 @@ function initPhotosPage() {
   const personSelectEl = document.getElementById("photo-person-select");
   const placeSelectEl = document.getElementById("photo-place-select");
   const decadeSelectEl = document.getElementById("photo-decade-select");
+  const categorySelectEl = document.getElementById("photo-category-select");
   const sortSelectEl = document.getElementById("photo-sort-select");
   const typesEl = document.getElementById("photo-types");
-  const categoriesEl = document.getElementById("photo-categories");
+  const toolbarSelects = [
+    personSelectEl,
+    placeSelectEl,
+    decadeSelectEl,
+    categorySelectEl,
+    sortSelectEl,
+  ].filter(Boolean);
   const activeFiltersEl = document.getElementById("photos-active-filters");
   const densityBtns = Array.from(document.querySelectorAll(".photos-density-btn"));
   const loadMoreWrap = document.getElementById("photos-load-more");
@@ -666,14 +702,30 @@ function initPhotosPage() {
       wrap.appendChild(poster);
     }
 
-    const showCategoryPill = Boolean(
-      item.category && (item.category !== "General" || availableCategories.length > 1)
-    );
+    const itemCats =
+      Array.isArray(item.categories) && item.categories.length > 0
+        ? item.categories
+        : (item.category ? [item.category] : []);
+    const showCategoryPill =
+      itemCats.length > 1 ||
+      (itemCats.length === 1 && (itemCats[0] !== "General" || availableCategories.length > 1));
     if (showCategoryPill) {
-      const catBadge = document.createElement("span");
-      catBadge.className = "photo-card-category";
-      catBadge.textContent = item.category;
-      wrap.appendChild(catBadge);
+      if (itemCats.length === 1) {
+        const catBadge = document.createElement("span");
+        catBadge.className = "photo-card-category";
+        catBadge.textContent = itemCats[0];
+        wrap.appendChild(catBadge);
+      } else {
+        const catGroup = document.createElement("div");
+        catGroup.className = "photo-card-categories";
+        for (const cat of itemCats) {
+          const catBadge = document.createElement("span");
+          catBadge.className = "photo-card-category";
+          catBadge.textContent = cat;
+          catGroup.appendChild(catBadge);
+        }
+        wrap.appendChild(catGroup);
+      }
     }
 
     if (item.mediaType === "video") {
@@ -753,34 +805,69 @@ function initPhotosPage() {
     }
   }
 
-  function renderCategoryPills() {
+  function sizeSelectToDefaultOption(selectEl) {
+    if (!selectEl || !selectEl.options || selectEl.options.length === 0) return;
+    const defaultText = (selectEl.options[0].textContent || "").trim();
+    if (!defaultText) return;
+
+    const probe = document.createElement("select");
+    probe.className = selectEl.className;
+    probe.setAttribute("aria-hidden", "true");
+    probe.tabIndex = -1;
+    probe.style.position = "absolute";
+    probe.style.left = "0";
+    probe.style.top = "0";
+    probe.style.visibility = "hidden";
+    probe.style.pointerEvents = "none";
+    probe.style.width = "auto";
+    probe.style.maxWidth = "none";
+    probe.style.minWidth = "0";
+
+    const opt = document.createElement("option");
+    opt.textContent = defaultText;
+    probe.appendChild(opt);
+
+    const parent = selectEl.parentNode || document.body;
+    parent.appendChild(probe);
+    const width = Math.ceil(probe.getBoundingClientRect().width);
+    probe.remove();
+
+    if (width > 0) {
+      selectEl.style.setProperty("--photos-select-w", `${width}px`);
+    }
+  }
+
+  function sizeToolbarSelects() {
+    toolbarSelects.forEach(sizeSelectToDefaultOption);
+  }
+
+  function renderCategorySelect() {
     availableCategories = getAvailableCategories(allPhotos);
-    if (!categoriesEl) return;
+    if (!categorySelectEl) return;
     const shouldShow =
       availableCategories.length > 1 ||
       (availableCategories.length === 1 && availableCategories[0] !== "General");
     if (!shouldShow) {
-      categoriesEl.hidden = true;
-      categoriesEl.innerHTML = "";
+      categorySelectEl.hidden = true;
+      categorySelectEl.innerHTML = `<option value="all">All Categories</option>`;
       return;
     }
-    categoriesEl.hidden = false;
-    categoriesEl.innerHTML = "";
+    categorySelectEl.hidden = false;
+    const frag = document.createDocumentFragment();
+    const allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = "All Categories";
+    frag.appendChild(allOpt);
 
-    const entries = [{ key: "all", label: "All" }].concat(
-      availableCategories.map((cat) => ({ key: cat.toLowerCase(), label: cat }))
-    );
-
-    for (const entry of entries) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const isActive = entry.key === activeCategory;
-      btn.className = isActive ? "ui-btn photos-category-btn active" : "ui-btn photos-category-btn";
-      btn.dataset.category = entry.key;
-      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-      btn.textContent = entry.label;
-      categoriesEl.appendChild(btn);
+    for (const cat of availableCategories) {
+      const opt = document.createElement("option");
+      opt.value = cat.toLowerCase();
+      opt.textContent = cat;
+      frag.appendChild(opt);
     }
+    categorySelectEl.innerHTML = "";
+    categorySelectEl.appendChild(frag);
+    categorySelectEl.value = activeCategory !== "all" ? activeCategory : "all";
   }
 
   function renderPersonSelect() {
@@ -949,8 +1036,8 @@ function initPhotosPage() {
     syncPersonInputUi();
     if (placeSelectEl) placeSelectEl.value = "all";
     if (decadeSelectEl) decadeSelectEl.value = "all";
+    if (categorySelectEl) categorySelectEl.value = "all";
     renderTypePills();
-    renderCategoryPills();
     applyFilters(opts);
   }
 
@@ -964,8 +1051,14 @@ function initPhotosPage() {
     if (activeType !== "all" && item.mediaType !== activeType) {
       return false;
     }
-    if (activeCategory !== "all" && (item.category || "").toLowerCase() !== activeCategory) {
-      return false;
+    if (activeCategory !== "all") {
+      const itemCats =
+        Array.isArray(item.categories) && item.categories.length > 0
+          ? item.categories
+          : (item.category ? [item.category] : []);
+      if (!itemCats.some((c) => c.toLowerCase() === activeCategory)) {
+        return false;
+      }
     }
     if (activeDecade !== "all" && item.decade !== activeDecade) {
       return false;
@@ -978,11 +1071,15 @@ function initPhotosPage() {
     const searchableItems = allPhotos.filter(matchesNonQueryFilters);
     const matched = normQuery
       ? searchableItems.filter((item) => {
+          const itemCats =
+            Array.isArray(item.categories) && item.categories.length > 0
+              ? item.categories
+              : (item.category ? [item.category] : []);
           const parts = [
             item.title,
             item.caption,
             item.description,
-            item.category,
+            ...itemCats,
             item.placeDisplayName,
             item.locationDetail,
             item.location,
@@ -1241,12 +1338,30 @@ function initPhotosPage() {
     }
 
     if (lightboxCategoryEl) {
-      if (item.category) {
-        lightboxCategoryEl.textContent = item.category;
-        lightboxCategoryEl.hidden = false;
-      } else {
+      const itemCats =
+        Array.isArray(item.categories) && item.categories.length > 0
+          ? item.categories
+          : (item.category ? [item.category] : []);
+      if (itemCats.length === 0) {
+        lightboxCategoryEl.classList.remove("is-multi");
         lightboxCategoryEl.textContent = "";
         lightboxCategoryEl.hidden = true;
+      } else if (itemCats.length === 1) {
+        lightboxCategoryEl.classList.remove("is-multi");
+        lightboxCategoryEl.textContent = itemCats[0];
+        lightboxCategoryEl.hidden = false;
+      } else {
+        lightboxCategoryEl.classList.add("is-multi");
+        lightboxCategoryEl.textContent = "";
+        const catFrag = document.createDocumentFragment();
+        for (const cat of itemCats) {
+          const badge = document.createElement("span");
+          badge.className = "photo-lightbox-category-badge";
+          badge.textContent = cat;
+          catFrag.appendChild(badge);
+        }
+        lightboxCategoryEl.appendChild(catFrag);
+        lightboxCategoryEl.hidden = false;
       }
     }
 
@@ -1546,11 +1661,15 @@ function initPhotosPage() {
     }
     const wasHidden = lightboxEl.hidden;
     if (wasHidden && !lightboxHistoryPushed && typeof window !== "undefined" && window.history && typeof window.history.pushState === "function") {
-      try {
-        window.history.pushState({ _photoLightbox: true }, "", window.location.href);
+      if (window.history.state && window.history.state._photoLightbox) {
         lightboxHistoryPushed = true;
-      } catch {
-        lightboxHistoryPushed = false;
+      } else {
+        try {
+          window.history.pushState({ _photoLightbox: true }, "", window.location.href);
+          lightboxHistoryPushed = true;
+        } catch {
+          lightboxHistoryPushed = false;
+        }
       }
     }
     if (wasHidden) {
@@ -1768,14 +1887,10 @@ function initPhotosPage() {
     });
   }
 
-  if (categoriesEl) {
-    categoriesEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".photos-category-btn[data-category]");
-      if (!btn) return;
-      const next = btn.dataset.category;
-      if (next === activeCategory) return;
-      activeCategory = next;
-      renderCategoryPills();
+  if (categorySelectEl) {
+    categorySelectEl.addEventListener("change", () => {
+      const val = categorySelectEl.value;
+      activeCategory = val && val !== "all" ? val : "all";
       applyFilters();
     });
   }
@@ -1804,7 +1919,7 @@ function initPhotosPage() {
         renderTypePills();
       } else if (key === "category") {
         activeCategory = "all";
-        renderCategoryPills();
+        if (categorySelectEl) categorySelectEl.value = "all";
       } else if (key === "decade") {
         activeDecade = "all";
         if (decadeSelectEl) decadeSelectEl.value = "all";
@@ -2246,6 +2361,16 @@ function initPhotosPage() {
   });
 
   setDensity(readStoredDensity());
+  sizeToolbarSelects();
+  if (typeof window.matchMedia === "function") {
+    const mqMobile = window.matchMedia("(max-width: 768px)");
+    const mqCoarse = window.matchMedia("(pointer: coarse)");
+    const onMqChange = () => sizeToolbarSelects();
+    if (typeof mqMobile.addEventListener === "function") {
+      mqMobile.addEventListener("change", onMqChange);
+      mqCoarse.addEventListener("change", onMqChange);
+    }
+  }
   initHeaderHeightObserver();
 
   initDrawerEvents(() => {
@@ -2290,10 +2415,11 @@ function initPhotosPage() {
 
       // Render filter options first, then apply URL deep-link params
       renderTypePills();
-      renderCategoryPills();
       renderPersonSelect();
       renderPlaceSelect();
       renderDecadeSelect();
+      renderCategorySelect();
+      sizeToolbarSelects();
 
       const params = new URLSearchParams(window.location.search);
 
@@ -2324,7 +2450,7 @@ function initPhotosPage() {
       const rawCat = (params.get("category") || "").trim().toLowerCase();
       if (rawCat && availableCategories.some((c) => c.toLowerCase() === rawCat)) {
         activeCategory = rawCat;
-        renderCategoryPills();
+        if (categorySelectEl) categorySelectEl.value = rawCat;
       }
 
       const rawDecade = (params.get("decade") || "").trim().replace(/s$/i, "");
@@ -2344,9 +2470,18 @@ function initPhotosPage() {
 
       applyFilters({ skipUrlSync: true });
 
+      const persistedDrawerId = getPersistedDrawerMemberId();
       const rawPhotoParam = (params.get("photo") || "").trim();
       if (rawPhotoParam) {
         openPhotoById(rawPhotoParam);
+      }
+      if (persistedDrawerId !== null) {
+        const persistedNum = Number(persistedDrawerId);
+        if (Number.isFinite(persistedNum) && memberMap.has(persistedNum)) {
+          openMemberDrawer(persistedNum);
+        } else {
+          clearPersistedDrawerState();
+        }
       }
     })
     .catch(() => {

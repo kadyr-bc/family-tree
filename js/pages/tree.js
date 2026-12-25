@@ -23,7 +23,12 @@ import {
   bindAvatarFallback,
 } from "../core/media.js";
 import { initHeaderHeightObserver } from "../components/family-header.js";
-import { populateMemberDrawer, initDrawerEvents } from "../components/member-drawer.js";
+import {
+  populateMemberDrawer,
+  initDrawerEvents,
+  getPersistedDrawerMemberId,
+  clearPersistedDrawerState,
+} from "../components/member-drawer.js";
 import { attachNfdMemberPicker } from "../components/nfd-picker.js";
 
 async function startTreePage() {
@@ -1211,13 +1216,22 @@ function initTree() {
   const params = new URLSearchParams(window.location.search);
   const focusParam = params.get("focus") || params.get("id");
   const focusId = focusParam ? parseInt(focusParam, 10) : null;
-  const hasValidFocus = Boolean(focusId && memberMap.has(focusId));
+  const persistedDrawerId = getPersistedDrawerMemberId();
+  const persistedNum = persistedDrawerId !== null ? Number(persistedDrawerId) : NaN;
+  const hasValidPersisted = Number.isFinite(persistedNum) && memberMap.has(persistedNum);
+  if (persistedDrawerId !== null && !hasValidPersisted) {
+    clearPersistedDrawerState();
+  }
+  const initialFocusId = hasValidPersisted
+    ? persistedNum
+    : (focusId && memberMap.has(focusId) ? focusId : null);
+  const hasValidFocus = Boolean(initialFocusId);
 
   // Initial render starting at branchRoots (Gen 1) expanded through Gen 2
   renderActiveBranches(branchRoots, !hasValidFocus, false);
 
   if (hasValidFocus) {
-    focusMemberInTree(focusId);
+    focusMemberInTree(initialFocusId);
   }
 
   // --- Toolbar Listeners ---
@@ -1455,6 +1469,7 @@ function getMemberParents(childId) {
 
   // 1. Cross-reference parent_child (parentsMap) with member records
   const pids = parentsMap.get(childId) || [];
+  const unassignedParents = [];
   pids.forEach(pid => {
     const p = memberMap.get(pid);
     if (!p) return;
@@ -1462,6 +1477,8 @@ function getMemberParents(childId) {
       father = p;
     } else if (p.gender === 'F' && !mother) {
       mother = p;
+    } else {
+      unassignedParents.push(p);
     }
   });
 
@@ -1470,34 +1487,55 @@ function getMemberParents(childId) {
     const p1 = memberMap.get(pids[0]);
     const p2 = memberMap.get(pids[1]);
     if (p1 && p2) {
-      if (p1.gender === 'M' && !mother) mother = p2;
-      else if (p1.gender === 'F' && !father) father = p2;
-      else if (p2.gender === 'M' && !mother) mother = p1;
-      else if (p2.gender === 'F' && !father) father = p1;
+      if (p1.gender === 'M' && !mother) {
+        mother = p2;
+        const idx = unassignedParents.indexOf(p2);
+        if (idx >= 0) unassignedParents.splice(idx, 1);
+      } else if (p1.gender === 'F' && !father) {
+        father = p2;
+        const idx = unassignedParents.indexOf(p2);
+        if (idx >= 0) unassignedParents.splice(idx, 1);
+      } else if (p2.gender === 'M' && !mother) {
+        mother = p1;
+        const idx = unassignedParents.indexOf(p1);
+        if (idx >= 0) unassignedParents.splice(idx, 1);
+      } else if (p2.gender === 'F' && !father) {
+        father = p1;
+        const idx = unassignedParents.indexOf(p1);
+        if (idx >= 0) unassignedParents.splice(idx, 1);
+      }
     }
   }
 
-  // 2. Cross-reference direct database join fields (from members joined with parent_child in SQLite)
+  // 2. Cross-reference direct database join fields (skip IDs already known to have unset/Other gender)
+  const unassignedIds = new Set(unassignedParents.map(p => Number(p.id)));
   if (!father && m && (m.father_first_name || m.father_name)) {
-    const rawFather = String(m.father_name || "").trim();
-    const fatherParts = rawFather ? rawFather.split(/\s+/) : [];
-    father = {
-      first_name: m.father_first_name || fatherParts[0] || "",
-      last_name: m.father_last_name || fatherParts.slice(1).join(" ")
-    };
+    const fid = m.father_id !== null && m.father_id !== undefined ? Number(m.father_id) : null;
+    if (fid === null || !unassignedIds.has(fid)) {
+      const rawFather = String(m.father_name || "").trim();
+      const fatherParts = rawFather ? rawFather.split(/\s+/) : [];
+      father = {
+        first_name: m.father_first_name || fatherParts[0] || "",
+        last_name: m.father_last_name || fatherParts.slice(1).join(" ")
+      };
+    }
   }
   if (!mother && m && (m.mother_first_name || m.mother_name)) {
-    const rawMother = String(m.mother_name || "").trim();
-    const motherParts = rawMother ? rawMother.split(/\s+/) : [];
-    mother = {
-      first_name: m.mother_first_name || motherParts[0] || "",
-      last_name: m.mother_last_name || motherParts.slice(1).join(" ")
-    };
+    const mid = m.mother_id !== null && m.mother_id !== undefined ? Number(m.mother_id) : null;
+    if (mid === null || !unassignedIds.has(mid)) {
+      const rawMother = String(m.mother_name || "").trim();
+      const motherParts = rawMother ? rawMother.split(/\s+/) : [];
+      mother = {
+        first_name: m.mother_first_name || motherParts[0] || "",
+        last_name: m.mother_last_name || motherParts.slice(1).join(" ")
+      };
+    }
   }
 
   return {
     father: father ? formatParentLabel('Father', father) : null,
     mother: mother ? formatParentLabel('Mother', mother) : null,
+    others: unassignedParents.map(p => formatParentLabel('Parent', p)).filter(Boolean),
     fatherObj: father,
     motherObj: mother
   };
@@ -2051,7 +2089,7 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
 
     const parentsLines = [];
     const pInfo = rawNode.parentsInfo || {};
-    const pBits = [pInfo.father, pInfo.mother].filter(Boolean);
+    const pBits = [pInfo.father, pInfo.mother, ...(pInfo.others || [])].filter(Boolean);
     if (pBits.length > 0) {
       const maxChars = Math.max(18, Math.floor(fullInnerW / 4.9));
       const combined = pBits.join(" · ");
@@ -3088,6 +3126,11 @@ function update(source, onComplete = null, skipTransition = false) {
       if (m.parentsInfo.mother) {
         subLines.push({ text: m.parentsInfo.mother, type: 'mother' });
       }
+      if (Array.isArray(m.parentsInfo.others)) {
+        m.parentsInfo.others.forEach((otherTxt) => {
+          subLines.push({ text: otherTxt, type: 'parent' });
+        });
+      }
     }
 
     // Preserve both Father and Mother cleanly without silently dropping Mother
@@ -3148,6 +3191,10 @@ function update(source, onComplete = null, skipTransition = false) {
       } else if (line.type === 'mother') {
         fill = "#4338ca";
         cls = "card-parent card-mother";
+        fWeight = "600";
+      } else if (line.type === 'parent') {
+        fill = "#475569";
+        cls = "card-parent";
         fWeight = "600";
       } else if (line.type === 'summary') {
         fill = "#1e3a8a";

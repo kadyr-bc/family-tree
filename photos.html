@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="css/tokens.css?v=20261219f">
   <link rel="stylesheet" href="css/base.css?v=20261220a">
   <link rel="stylesheet" href="css/header.css?v=20261219a">
-  <link rel="stylesheet" href="css/drawer.css?v=20261219e">
+  <link rel="stylesheet" href="css/drawer.css?v=20261225a">
   <link rel="stylesheet" href="css/picker.css?v=20261219e">
-  <link rel="stylesheet" href="css/photos.css?v=20261220h">
+  <link rel="stylesheet" href="css/photos.css?v=20261225a">
 </head>
 
 <body>
@@ -55,6 +55,10 @@
           <option value="all">All Decades</option>
         </select>
 
+        <select id="photo-category-select" class="ui-select photos-select" aria-label="Filter by category" hidden>
+          <option value="all">All Categories</option>
+        </select>
+
         <select id="photo-sort-select" class="ui-select photos-select" aria-label="Sort media">
           <option value="newest">Newest First</option>
           <option value="oldest">Oldest First</option>
@@ -62,8 +66,6 @@
         </select>
 
         <div id="photo-types" class="photos-type-pills" role="group" aria-label="Filter by media type" hidden></div>
-
-        <div id="photo-categories" class="photos-category-pills" role="group" aria-label="Filter media by category" hidden></div>
 
         <span id="photo-count" class="photos-toolbar-meta" aria-live="polite" hidden></span>
 
@@ -141,7 +143,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/pages/photos.js?v=20261220d"></script>
+  <script type="module" src="js/pages/photos.js?v=20261225b"></script>
 </body>
 
 </html>
