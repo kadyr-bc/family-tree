@@ -529,6 +529,8 @@
 
 /* Marriage Anniversary Chip */
 .birthday-chip.type-marriage {
+  height: auto;
+  align-items: flex-start;
   background-color: var(--amber-50);
   border-color: #e5b84b;
 }
@@ -540,11 +542,43 @@
 
 .birthday-chip.type-marriage .chip-name {
   color: var(--amber-800);
-  -webkit-line-clamp: 3;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
 }
 
 .birthday-chip.type-marriage .chip-age {
   color: var(--amber-700);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 5px;
+  margin-top: 2px;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.chip-marriage-years {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chip-milestone {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: var(--radius-micro, 4px);
+  background-color: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(146, 64, 14, 0.24);
+  color: var(--amber-800);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  max-width: 100%;
 }
 
 .birthday-chip.type-marriage .chip-type-icon {
@@ -779,6 +813,10 @@
     gap: 0.35rem;
   }
 
+  .birthday-chip.type-marriage {
+    align-items: center;
+  }
+
   .chip-info {
     flex-direction: row;
     align-items: baseline;
@@ -804,6 +842,17 @@
 
   .chip-age {
     display: inline-block;
+    font-size: 0.68rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .birthday-chip.type-marriage .chip-age {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0;
     font-size: 0.68rem;
     white-space: nowrap;
     flex-shrink: 0;

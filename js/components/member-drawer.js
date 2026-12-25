@@ -464,8 +464,10 @@ function createDrawerMediaFallback(text) {
   }
 
   let drawerHistory = [];
-  let drawerHistoryDepth = 0;
   let drawerHistoryNavMode = null;
+  let hasPushedDrawerState = false;
+  let ignoreNextDrawerPopstate = false;
+  let ignorePopstateTimer = null;
 
   function _syncDrawerBackButton() {
     const backBtn = document.getElementById("drawer-back-btn");
@@ -486,13 +488,14 @@ function createDrawerMediaFallback(text) {
     }
   }
 
-  function _pushDrawerBrowserHistory(memberId) {
+  function _pushDrawerBrowserHistory() {
+    if (hasPushedDrawerState) return;
     if (!globalThis || !globalThis.history || typeof globalThis.history.pushState !== "function") return;
     try {
-      drawerHistoryDepth += 1;
-      globalThis.history.pushState({ _memberDrawer: true, depth: drawerHistoryDepth, memberId }, "");
+      globalThis.history.pushState({ ...(globalThis.history.state || {}), memberDrawerOpen: true }, "");
+      hasPushedDrawerState = true;
     } catch (_e) {
-      drawerHistoryDepth = Math.max(0, drawerHistoryDepth - 1);
+      hasPushedDrawerState = false;
     }
   }
 
@@ -519,8 +522,10 @@ function createDrawerMediaFallback(text) {
     const onOpenPhoto = typeof opts.onOpenPhoto === "function" ? opts.onOpenPhoto : null;
 
     const wasOpen = drawer ? drawer.classList.contains("active") : false;
-    if (!wasOpen && typeof document !== "undefined" && document.activeElement && document.activeElement !== document.body) {
-      lastDrawerTrigger = document.activeElement;
+    if (!wasOpen && typeof document !== "undefined") {
+      lastDrawerTrigger = document.activeElement && document.activeElement !== document.body
+        ? document.activeElement
+        : null;
     }
 
     const fullName = formatMemberFullName(member) || "Unknown Member";
@@ -528,13 +533,11 @@ function createDrawerMediaFallback(text) {
       const entry = { memberId: member.id, name: fullName, member, options: opts };
       if (!wasOpen) {
         drawerHistory = [entry];
-        drawerHistoryDepth = 0;
-        _pushDrawerBrowserHistory(member.id);
+        _pushDrawerBrowserHistory();
       } else {
         const currentTop = drawerHistory[drawerHistory.length - 1];
         if (!currentTop || currentTop.memberId !== member.id) {
           drawerHistory.push(entry);
-          _pushDrawerBrowserHistory(member.id);
         }
       }
     }
@@ -1227,32 +1230,37 @@ function createDrawerMediaFallback(text) {
       lastDrawerTrigger = null;
       if (typeof activeDrawerOnClose === "function") activeDrawerOnClose();
 
-      if (!fromPopstate && drawerHistoryDepth > 0 && globalThis && globalThis.history && typeof globalThis.history.go === "function") {
-        const rewind = drawerHistoryDepth;
-        drawerHistoryDepth = 0;
-        drawerHistoryNavMode = "closing";
-        try {
-          globalThis.history.go(-rewind);
-        } catch (_e) {
-          drawerHistoryNavMode = null;
-        }
-        setTimeout(() => {
-          if (drawerHistoryNavMode === "closing") drawerHistoryNavMode = null;
+      if (fromPopstate) {
+        hasPushedDrawerState = false;
+      } else if (hasPushedDrawerState && globalThis && globalThis.history && typeof globalThis.history.back === "function") {
+        hasPushedDrawerState = false;
+        ignoreNextDrawerPopstate = true;
+        if (ignorePopstateTimer) clearTimeout(ignorePopstateTimer);
+        ignorePopstateTimer = setTimeout(() => {
+          ignoreNextDrawerPopstate = false;
+          ignorePopstateTimer = null;
         }, 250);
-      } else if (fromPopstate) {
-        drawerHistoryDepth = 0;
+        try {
+          globalThis.history.back();
+        } catch (_e) {
+          ignoreNextDrawerPopstate = false;
+          if (ignorePopstateTimer) {
+            clearTimeout(ignorePopstateTimer);
+            ignorePopstateTimer = null;
+          }
+        }
       }
     };
 
     const stepBackDrawer = () => {
       if (drawerHistory.length <= 1) {
-        close({ fromPopstate: true });
+        close();
         return;
       }
       drawerHistory.pop();
       const prev = drawerHistory[drawerHistory.length - 1];
       if (!prev || !prev.member) {
-        close({ fromPopstate: true });
+        close();
         return;
       }
       drawerHistoryNavMode = "pop";
@@ -1274,33 +1282,37 @@ function createDrawerMediaFallback(text) {
       if (backBtn) {
         backBtn.addEventListener("click", () => {
           if (drawerHistory.length <= 1) return;
-          if (drawerHistoryDepth > 1 && globalThis && globalThis.history && typeof globalThis.history.back === "function") {
-            globalThis.history.back();
-          } else {
-            stepBackDrawer();
-          }
+          stepBackDrawer();
         });
       }
       if (backdrop) backdrop.addEventListener("click", () => close());
-      globalThis.addEventListener("popstate", () => {
-        if (drawerHistoryNavMode === "closing") {
-          drawerHistoryNavMode = null;
+      globalThis.addEventListener("popstate", (e) => {
+        if (ignoreNextDrawerPopstate) {
+          ignoreNextDrawerPopstate = false;
+          if (ignorePopstateTimer) {
+            clearTimeout(ignorePopstateTimer);
+            ignorePopstateTimer = null;
+          }
+          if (e && typeof e.stopImmediatePropagation === "function") {
+            e.stopImmediatePropagation();
+          }
           return;
         }
         const dr = document.getElementById("member-drawer");
         if (!dr || !dr.classList.contains("active")) return;
-        drawerHistoryDepth = Math.max(0, drawerHistoryDepth - 1);
-        if (drawerHistory.length > 1) {
-          stepBackDrawer();
-        } else {
-          close({ fromPopstate: true });
+        hasPushedDrawerState = false;
+        if (e && typeof e.stopImmediatePropagation === "function") {
+          e.stopImmediatePropagation();
         }
-      });
+        close({ fromPopstate: true });
+      }, true);
       globalThis.addEventListener("keydown", (e) => {
         const dr = document.getElementById("member-drawer");
         if (!dr || !dr.classList.contains("active")) return;
 
         if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopImmediatePropagation();
           close();
           return;
         }
@@ -1322,7 +1334,7 @@ function createDrawerMediaFallback(text) {
             firstEl.focus();
           }
         }
-      });
+      }, true);
     }
     return close;
   }

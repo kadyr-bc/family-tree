@@ -13,10 +13,10 @@
   <link rel="stylesheet" href="css/header.css?v=20261220a">
   <link rel="stylesheet" href="css/drawer.css?v=20261219a">
   <link rel="stylesheet" href="css/picker.css?v=20261219a">
-  <link rel="stylesheet" href="css/tree.css?v=20261222a">
+  <link rel="stylesheet" href="css/tree.css?v=20261225a">
   <!-- Local D3.js v7 (loads instantly with no external network hang) -->
   <script src="d3.min.js"></script>
-  <script type="module" src="js/pages/tree.js?v=20261222a"></script>
+  <script type="module" src="js/pages/tree.js?v=20261225b"></script>
 </head>
 
 <body>
@@ -98,6 +98,12 @@
         <!-- SVG Canvas -->
         <div class="tree-canvas-container" id="canvas-container">
           <svg id="tree-svg" role="region" aria-label="Interactive family tree"></svg>
+          <div id="branch-edge-pills" class="branch-edge-pills" role="region" aria-label="Off-screen family branches">
+            <div class="branch-edge-rail branch-edge-top" hidden></div>
+            <div class="branch-edge-rail branch-edge-bottom" hidden></div>
+            <div class="branch-edge-rail branch-edge-left" hidden></div>
+            <div class="branch-edge-rail branch-edge-right" hidden></div>
+          </div>
           <div id="tree-error-overlay" class="tree-error-overlay" hidden role="alert">
             <div class="tree-error-card">
               <div class="tree-error-icon" aria-hidden="true">!</div>

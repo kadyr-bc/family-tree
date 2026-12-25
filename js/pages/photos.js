@@ -1522,6 +1522,22 @@ function initPhotosPage() {
     }, 120);
   }
 
+  function isMemberDrawerOpen() {
+    const dr = document.getElementById("member-drawer");
+    return Boolean(dr && (dr.classList.contains("active") || dr.classList.contains("open")));
+  }
+
+  function pauseLightboxMedia() {
+    if (!lightboxMediaEmbedEl) return;
+    lightboxMediaEmbedEl.querySelectorAll("video, audio").forEach((mediaEl) => {
+      try {
+        if (!mediaEl.paused) mediaEl.pause();
+      } catch {
+        // ignore media pause errors
+      }
+    });
+  }
+
   function openLightbox(index, triggerEl, viaKeyboard = false) {
     if (!filteredPhotos.length) return;
     if (lightboxHistoryNavMode === "closing") {
@@ -1537,17 +1553,23 @@ function initPhotosPage() {
         lightboxHistoryPushed = false;
       }
     }
-    lastTriggerEl = triggerEl || document.activeElement;
-    lastOpenedViaKeyboard = Boolean(viaKeyboard);
-    if (!lastOpenedViaKeyboard && triggerEl && typeof triggerEl.blur === "function") {
-      triggerEl.blur();
+    if (wasHidden) {
+      lastTriggerEl = triggerEl || document.activeElement;
+      lastOpenedViaKeyboard = Boolean(viaKeyboard);
+      if (!lastOpenedViaKeyboard && triggerEl && typeof triggerEl.blur === "function") {
+        triggerEl.blur();
+      }
+      lightboxEl.hidden = false;
+      document.body.classList.add("drawer-open");
     }
-    lightboxEl.hidden = false;
-    document.body.classList.add("drawer-open");
     showLightboxItem(index);
-    if (lastOpenedViaKeyboard) {
-      lightboxCloseBtn.focus();
-    } else {
+    if (wasHidden) {
+      if (lastOpenedViaKeyboard) {
+        lightboxCloseBtn.focus();
+      } else {
+        lightboxEl.focus({ preventScroll: true });
+      }
+    } else if (!lightboxEl.contains(document.activeElement)) {
       lightboxEl.focus({ preventScroll: true });
     }
   }
@@ -1564,14 +1586,12 @@ function initPhotosPage() {
       }
     }
     if (idx === -1) return false;
-    const dr = document.getElementById("member-drawer");
     const shouldWaitForDrawerPop = Boolean(
-      dr &&
-      dr.classList.contains("active") &&
+      isMemberDrawerOpen() &&
       typeof window !== "undefined" &&
       window.history &&
       window.history.state &&
-      window.history.state._memberDrawer
+      window.history.state.memberDrawerOpen
     );
     closeMemberDrawer();
     if (shouldWaitForDrawerPop) {
@@ -1633,31 +1653,26 @@ function initPhotosPage() {
   function openMemberDrawer(memberId) {
     const m = memberMap.get(Number(memberId));
     if (!m) return;
-    const shouldWaitForLightboxPop = !lightboxEl.hidden && lightboxHistoryPushed;
-    closeLightbox({ skipFocusReturn: true, keepScrollLock: true });
-    const openDrawerNow = () => {
-      currentDrawerMemberId = m.id;
-      syncLocalAdminNavLink(dataMode, () => currentDrawerMemberId);
-      populateMemberDrawer(m, {
-        memberMap,
-        parentsMap,
-        childrenMap,
-        mediaMap,
-        placesMap,
-        mode: dataMode,
-        privacySummary: dataPrivacySummary,
-        onNavigateMember: openMemberDrawer,
-        onOpenPhoto: openPhotoById,
-      });
-    };
-    if (shouldWaitForLightboxPop) {
-      runAfterHistoryUnwind(openDrawerNow);
-    } else {
-      openDrawerNow();
+    if (!lightboxEl.hidden) {
+      pauseLightboxMedia();
     }
+    currentDrawerMemberId = m.id;
+    syncLocalAdminNavLink(dataMode, () => currentDrawerMemberId);
+    populateMemberDrawer(m, {
+      memberMap,
+      parentsMap,
+      childrenMap,
+      mediaMap,
+      placesMap,
+      mode: dataMode,
+      privacySummary: dataPrivacySummary,
+      onNavigateMember: openMemberDrawer,
+      onOpenPhoto: openPhotoById,
+    });
   }
 
   window.addEventListener("popstate", () => {
+    if (isMemberDrawerOpen()) return;
     if (lightboxHistoryNavMode === "closing") {
       lightboxHistoryNavMode = null;
       syncUrlParams();
@@ -1860,7 +1875,7 @@ function initPhotosPage() {
   window.addEventListener(
     "wheel",
     (e) => {
-      if (lightboxEl.hidden || lightboxImgEl.hidden) return;
+      if (lightboxEl.hidden || lightboxImgEl.hidden || isMemberDrawerOpen()) return;
       if (e.ctrlKey || e.metaKey) {
         e.preventDefault();
         const clampedDelta = Math.max(-60, Math.min(60, e.deltaY));
@@ -1957,6 +1972,9 @@ function initPhotosPage() {
   lightboxMembersEl.addEventListener("click", (e) => {
     const chip = e.target.closest(".photo-member-chip[data-member-id]");
     if (!chip) return;
+    if (document.activeElement !== chip && typeof chip.focus === "function") {
+      chip.focus({ preventScroll: true });
+    }
     openMemberDrawer(chip.dataset.memberId);
   });
 
@@ -2184,7 +2202,7 @@ function initPhotosPage() {
   lightboxStageEl.addEventListener("touchcancel", handleTouchEnd, { passive: false });
 
   document.addEventListener("keydown", (e) => {
-    if (lightboxEl.hidden) return;
+    if (lightboxEl.hidden || isMemberDrawerOpen()) return;
     if (e.key === "Escape") {
       e.preventDefault();
       closeLightbox();
@@ -2233,6 +2251,9 @@ function initPhotosPage() {
   initDrawerEvents(() => {
     currentDrawerMemberId = null;
     syncLocalAdminNavLink(dataMode, () => currentDrawerMemberId);
+    if (!lightboxEl.hidden) {
+      document.body.classList.add("drawer-open");
+    }
   });
 
   loadFamilyData()

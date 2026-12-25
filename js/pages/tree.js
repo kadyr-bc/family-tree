@@ -83,6 +83,12 @@ let isHighlightsCollapsed = false;
 let activeGenDepthFilter = null;
 let highlightsData = null;
 let onClearGenFilter = null;
+let renderedBranchBounds = [];
+let lastEdgePillSignature = "";
+let edgePillsRaf = null;
+let cachedEdgeViewportWidth = 0;
+let cachedEdgeViewportHeight = 0;
+let cachedToolbarClearance = 0;
 
 function formatMemberDisplayName(m) {
   if (!m) return "Unknown";
@@ -114,6 +120,38 @@ function getBranchBannerOverride(memberId) {
   if (!raw) return {};
   if (typeof raw === "string") return { title: raw };
   return raw;
+}
+
+function getShortBranchLabel(memberId, bannerTitle = null) {
+  const ov = getBranchBannerOverride(memberId);
+  const rawOverrideTitle = ov && ov.title ? String(ov.title).trim() : "";
+  if (rawOverrideTitle) {
+    const short = rawOverrideTitle.replace(/\s+branch$/i, "").trim();
+    if (short && short === short.toUpperCase()) {
+      return short.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+    if (short) return short;
+  }
+  const rm = memberMap.get(Number(memberId));
+  if (rm && rm.last_name && String(rm.last_name).trim()) {
+    const ln = String(rm.last_name).trim();
+    return ln === ln.toUpperCase()
+      ? ln.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+      : ln;
+  }
+  if (bannerTitle && String(bannerTitle).trim()) {
+    const cleaned = String(bannerTitle).replace(/\s+branch$/i, "").trim();
+    if (cleaned) {
+      return cleaned === cleaned.toUpperCase()
+        ? cleaned.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())
+        : cleaned;
+    }
+  }
+  if (rm) {
+    const full = formatMemberFullName(rm);
+    if (full) return full;
+  }
+  return `Branch ${memberId}`;
 }
 
 // Card & Tree Geometry (Readable Card Layout)
@@ -194,6 +232,12 @@ const btnHighlightsOpen = document.getElementById("btn-highlights-open");
 const errorOverlayEl = document.getElementById("tree-error-overlay");
 const errorMessageEl = document.getElementById("tree-error-message");
 const searchToastEl = document.getElementById("tree-search-toast");
+const branchEdgePillsEl = document.getElementById("branch-edge-pills");
+const branchEdgeTopEl = branchEdgePillsEl ? branchEdgePillsEl.querySelector(".branch-edge-top") : null;
+const branchEdgeBottomEl = branchEdgePillsEl ? branchEdgePillsEl.querySelector(".branch-edge-bottom") : null;
+const branchEdgeLeftEl = branchEdgePillsEl ? branchEdgePillsEl.querySelector(".branch-edge-left") : null;
+const branchEdgeRightEl = branchEdgePillsEl ? branchEdgePillsEl.querySelector(".branch-edge-right") : null;
+const treeToolbarEl = document.querySelector(".tree-toolbar");
 
 function syncHeaderMode(mode) {
   const resolvedMode = mode || "public";
@@ -270,7 +314,200 @@ const zoom = d3.zoom()
     currentZoomTransform = event.transform;
     g.attr("transform", currentZoomTransform);
     syncIndentedScrollbar();
+    scheduleOffscreenBranchPillsUpdate();
   });
+
+function syncBranchEdgePosition() {
+  if (!branchEdgePillsEl || !container) return;
+  const nativeScroll = isIndentedNativeScrollMode();
+  let clearance = 0;
+  if (treeToolbarEl) {
+    const tbRect = treeToolbarEl.getBoundingClientRect();
+    if (nativeScroll) {
+      clearance = Math.max(0, Math.round(tbRect.bottom));
+    } else {
+      const containerRect = container.getBoundingClientRect();
+      clearance = Math.max(0, Math.round(tbRect.bottom - containerRect.top));
+    }
+  } else {
+    clearance = nativeScroll ? 0 : getToolbarClearance();
+  }
+  cachedToolbarClearance = clearance;
+  cachedEdgeViewportWidth = container.clientWidth || window.innerWidth || 800;
+  cachedEdgeViewportHeight = nativeScroll
+    ? (window.innerHeight || container.clientHeight || 600)
+    : (container.clientHeight || window.innerHeight || 600);
+  branchEdgePillsEl.style.setProperty("--tree-toolbar-clearance", `${clearance}px`);
+}
+
+function hideBranchEdgeRails() {
+  const allRails = [branchEdgeTopEl, branchEdgeBottomEl, branchEdgeLeftEl, branchEdgeRightEl];
+  if (lastEdgePillSignature === "" && allRails.every((el) => !el || el.hidden)) {
+    return;
+  }
+  lastEdgePillSignature = "";
+  allRails.forEach((railEl) => {
+    if (railEl) {
+      railEl.textContent = "";
+      railEl.hidden = true;
+    }
+  });
+}
+
+function updateOffscreenBranchPills(transform) {
+  if (edgePillsRaf) {
+    cancelAnimationFrame(edgePillsRaf);
+    edgePillsRaf = null;
+  }
+  if (!branchEdgeLeftEl || !branchEdgeRightEl) return;
+  if (!Array.isArray(renderedBranchBounds) || renderedBranchBounds.length <= 1) {
+    hideBranchEdgeRails();
+    return;
+  }
+
+  const nativeScroll = isIndentedNativeScrollMode();
+  if (nativeScroll) {
+    syncBranchEdgePosition();
+  }
+
+  const t = transform || currentZoomTransform || d3.zoomIdentity;
+  const k = nativeScroll ? 1 : (Number.isFinite(t.k) ? t.k : 1);
+  const tx = Number.isFinite(t.x) ? t.x : 0;
+  let ty = Number.isFinite(t.y) ? t.y : 0;
+  if (nativeScroll && container) {
+    ty = container.getBoundingClientRect().top + ty;
+  }
+  const viewWidth = cachedEdgeViewportWidth || (container && container.clientWidth) || window.innerWidth || 800;
+  const viewHeight = cachedEdgeViewportHeight || (container && container.clientHeight) || window.innerHeight || 600;
+  const topBound = cachedToolbarClearance;
+  const margin = 16;
+
+  const offLeft = [];
+  const offRight = [];
+  const offTop = [];
+  const offBottom = [];
+
+  for (let i = 0; i < renderedBranchBounds.length; i++) {
+    const b = renderedBranchBounds[i];
+    const screenMinX = b.minX * k + tx;
+    const screenMaxX = b.maxX * k + tx;
+    const screenMinY = b.minY * k + ty;
+    const screenMaxY = b.maxY * k + ty;
+    if (screenMaxX < margin) {
+      offLeft.push({ rootId: b.rootId, label: b.label, dist: margin - screenMaxX });
+    } else if (screenMinX > viewWidth - margin) {
+      offRight.push({ rootId: b.rootId, label: b.label, dist: screenMinX - (viewWidth - margin) });
+    } else if (screenMaxY < topBound + margin) {
+      offTop.push({ rootId: b.rootId, label: b.label, dist: (topBound + margin) - screenMaxY });
+    } else if (screenMinY > viewHeight - margin) {
+      offBottom.push({ rootId: b.rootId, label: b.label, dist: screenMinY - (viewHeight - margin) });
+    }
+  }
+
+  if (offLeft.length === 0 && offRight.length === 0 && offTop.length === 0 && offBottom.length === 0) {
+    hideBranchEdgeRails();
+    return;
+  }
+
+  offLeft.sort((a, b) => a.dist - b.dist);
+  offRight.sort((a, b) => a.dist - b.dist);
+  offTop.sort((a, b) => a.dist - b.dist);
+  offBottom.sort((a, b) => a.dist - b.dist);
+
+  const sigPart = (list) => list.map((i) => `${i.rootId}:${i.label}`).join(",");
+  const nextSig = `${sigPart(offTop)}||${sigPart(offBottom)}||${sigPart(offLeft)}||${sigPart(offRight)}`;
+  if (nextSig === lastEdgePillSignature) return;
+  lastEdgePillSignature = nextSig;
+
+  const renderRail = (railEl, items, formatLabel) => {
+    if (!railEl) return;
+    railEl.textContent = "";
+    if (items.length === 0) {
+      railEl.hidden = true;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    items.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "branch-edge-pill";
+      btn.dataset.branchRootId = String(item.rootId);
+      btn.setAttribute("aria-label", `Pan to ${item.label} branch`);
+      btn.textContent = formatLabel(item.label);
+      frag.appendChild(btn);
+    });
+    railEl.appendChild(frag);
+    railEl.hidden = false;
+  };
+
+  const branchText = (label) => (/\bbranch$/i.test(label) ? label : `${label} Branch`);
+  renderRail(branchEdgeTopEl, offTop, (label) => `↑ ${branchText(label)}`);
+  renderRail(branchEdgeBottomEl, offBottom, (label) => `↓ ${branchText(label)}`);
+  renderRail(branchEdgeLeftEl, offLeft, (label) => `← ${branchText(label)}`);
+  renderRail(branchEdgeRightEl, offRight, (label) => `${branchText(label)} →`);
+}
+
+function scheduleOffscreenBranchPillsUpdate() {
+  if (edgePillsRaf) return;
+  edgePillsRaf = requestAnimationFrame(() => {
+    edgePillsRaf = null;
+    updateOffscreenBranchPills(currentZoomTransform);
+  });
+}
+
+function panToBranch(rootId) {
+  const branch = renderedBranchBounds.find((b) => b.rootId === Number(rootId));
+  if (!branch || !container) return;
+
+  if (isIndentedNativeScrollMode()) {
+    const tbBottom = treeToolbarEl ? treeToolbarEl.getBoundingClientRect().bottom : 0;
+    const containerDocTop = container.getBoundingClientRect().top + window.scrollY;
+    const targetDocY = containerDocTop + (currentZoomTransform ? currentZoomTransform.y : 0) + branch.minY;
+    window.scrollTo({
+      top: Math.max(0, Math.round(targetDocY - tbBottom - 10)),
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+    return;
+  }
+
+  const vw = container.clientWidth || window.innerWidth || 800;
+  const topClear = getToolbarClearance();
+  const curK = (currentZoomTransform && Number.isFinite(currentZoomTransform.k)) ? currentZoomTransform.k : 1;
+  const targetK = Math.max(0.75, Math.min(1.15, curK));
+
+  let targetTx;
+  let targetTy;
+  if (activeViewMode === "indented" && indentedResult) {
+    const branchW = branch.maxX - branch.minX;
+    const usableVw = Math.max(1, vw - 16);
+    targetTx = branchW * targetK <= usableVw - 48
+      ? (usableVw / 2 - ((branch.minX + branch.maxX) / 2) * targetK)
+      : (24 - branch.minX * targetK);
+    targetTy = topClear - branch.minY * targetK;
+  } else {
+    const centerX = Number.isFinite(branch.anchorX) ? branch.anchorX : (branch.minX + branch.maxX) / 2;
+    targetTx = vw / 2 - centerX * targetK;
+    targetTy = topClear + 8 - branch.minY * targetK;
+  }
+
+  const targetTransform = d3.zoomIdentity.translate(targetTx, targetTy).scale(targetK);
+  const dur = prefersReducedMotion() ? 0 : 360;
+  if (dur > 0) {
+    svg.transition().duration(dur).call(zoom.transform, targetTransform);
+  } else {
+    svg.call(zoom.transform, targetTransform);
+  }
+}
+
+if (branchEdgePillsEl) {
+  branchEdgePillsEl.addEventListener("click", (event) => {
+    const pill = event.target.closest(".branch-edge-pill");
+    if (!pill) return;
+    event.stopPropagation();
+    const rid = Number(pill.dataset.branchRootId || 0);
+    if (rid) panToBranch(rid);
+  });
+}
 
 const mobileIndentedMq = window.matchMedia ? window.matchMedia("(max-width: 768px)") : null;
 const toolbarPrimaryRowEl = document.querySelector(".tree-toolbar-row-primary");
@@ -1719,6 +1956,7 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
   const links = [];
   const headers = [];
   const dividers = [];
+  const branchBounds = [];
   let cursorY = 14;
 
   function layoutMemberSubtree(hNode, depth, parentSpineX, colBounds) {
@@ -2108,10 +2346,11 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
       const bannerH = 38 + Math.max(0, subtitleLines.length - 1) * 15;
       const countText = ov.countText != null ? String(ov.countText) : `${descCount} members`;
 
+      const bannerY = cursorY;
       headers.push({
         id: `branch_banner_${brNode.data.memberId}`,
         x: colLeft,
-        y: cursorY,
+        y: bannerY,
         w: bannerW,
         h: bannerH,
         title: shortTitle,
@@ -2119,6 +2358,7 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
         countText,
       });
       cursorY += bannerH + 10;
+      const cardStartIdx = cards.length;
       layoutMemberSubtree(brNode, 0, null, {
         colLeft,
         colRight,
@@ -2126,6 +2366,26 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
         indentStep: colIndentStep,
       });
       colCursors[colIdx] = cursorY;
+
+      const rootId = Number(brNode.data.memberId);
+      let bMinX = colLeft;
+      let bMaxX = colLeft + bannerW;
+      const bMinY = bannerY;
+      let bMaxY = bannerY + bannerH;
+      for (let i = cardStartIdx; i < cards.length; i++) {
+        const c = cards[i];
+        bMinX = Math.min(bMinX, c.x);
+        bMaxX = Math.max(bMaxX, c.x + c.w);
+        bMaxY = Math.max(bMaxY, c.y + c.h);
+      }
+      branchBounds.push({
+        rootId,
+        label: getShortBranchLabel(rootId, shortTitle),
+        minX: bMinX,
+        maxX: bMaxX,
+        minY: bMinY,
+        maxY: bMaxY,
+      });
     });
   }
 
@@ -2153,6 +2413,7 @@ function computeIndentedLayout(hierarchyRoot, viewportWidth) {
     links,
     headers,
     dividers,
+    branchBounds,
     bounds: {
       minX,
       minY,
@@ -2607,6 +2868,9 @@ function renderIndentedView(onComplete = null) {
   });
 
   syncIndentedScrollbar();
+  renderedBranchBounds = result.branchBounds || [];
+  syncBranchEdgePosition();
+  updateOffscreenBranchPills(currentZoomTransform);
 
   if (typeof onComplete === "function") {
     onComplete();
@@ -3182,6 +3446,53 @@ function update(source, onComplete = null, skipTransition = false) {
 
   headerBadges.exit().remove();
 
+  const classicBranchesMap = new Map();
+  nodes.forEach((n) => {
+    const bKey = n.data && n.data.branchKey;
+    if (!bKey) return;
+    let entry = classicBranchesMap.get(bKey);
+    if (!entry) {
+      entry = {
+        rootId: null,
+        minX: Infinity,
+        maxX: -Infinity,
+        minY: Infinity,
+        maxY: -Infinity,
+        anchorX: null,
+      };
+      classicBranchesMap.set(bKey, entry);
+    }
+    entry.minX = Math.min(entry.minX, n.x - CARD_WIDTH / 2);
+    entry.maxX = Math.max(entry.maxX, n.x + CARD_WIDTH / 2);
+    entry.minY = Math.min(entry.minY, n.y - CARD_HEIGHT / 2);
+    entry.maxY = Math.max(entry.maxY, n.y + CARD_HEIGHT / 2);
+    if (n.data.isBranchRoot) {
+      entry.rootId = Number(n.data.memberId);
+      entry.anchorX = n.x;
+      entry.minX = Math.min(entry.minX, n.x - 126);
+      entry.maxX = Math.max(entry.maxX, n.x + 126);
+      entry.minY = Math.min(entry.minY, n.y - CARD_HEIGHT / 2 - 42);
+    }
+  });
+  const classicHeaderTitles = new Map();
+  branchHeadersData.forEach((bh) => {
+    const mid = Number(String(bh.id).replace("branch_header_", ""));
+    if (mid) classicHeaderTitles.set(mid, bh.title);
+  });
+  renderedBranchBounds = Array.from(classicBranchesMap.values())
+    .filter((entry) => entry.rootId && Number.isFinite(entry.minX))
+    .map((entry) => ({
+      rootId: entry.rootId,
+      label: getShortBranchLabel(entry.rootId, classicHeaderTitles.get(entry.rootId)),
+      minX: entry.minX,
+      maxX: entry.maxX,
+      minY: entry.minY,
+      maxY: entry.maxY,
+      anchorX: entry.anchorX,
+    }));
+  syncBranchEdgePosition();
+  updateOffscreenBranchPills(currentZoomTransform);
+
   // Stash positions for future transitions
   nodes.forEach(d => {
     d.x0 = d.x;
@@ -3546,21 +3857,39 @@ function handleIndentedResize() {
     }
   });
 }
+window.addEventListener("scroll", () => {
+  if (isIndentedNativeScrollMode()) {
+    scheduleOffscreenBranchPillsUpdate();
+  }
+}, { passive: true });
 window.addEventListener("resize", () => {
   syncToolbarViewSwitcherPlacement();
+  syncBranchEdgePosition();
   handleIndentedResize();
+  if (activeViewMode !== "indented") {
+    scheduleOffscreenBranchPillsUpdate();
+  }
 });
 if (mobileIndentedMq && typeof mobileIndentedMq.addEventListener === "function") {
   mobileIndentedMq.addEventListener("change", () => {
     syncToolbarViewSwitcherPlacement();
+    syncBranchEdgePosition();
     handleIndentedResize();
+    if (activeViewMode !== "indented") {
+      scheduleOffscreenBranchPillsUpdate();
+    }
   });
 }
 if (typeof ResizeObserver === "function" && container) {
   const containerRo = new ResizeObserver(() => {
     const nextW = container.clientWidth || 0;
     if (nextW > 0 && nextW !== lastObservedContainerW) {
+      syncBranchEdgePosition();
       handleIndentedResize();
+      if (activeViewMode !== "indented") {
+        lastObservedContainerW = nextW;
+        scheduleOffscreenBranchPillsUpdate();
+      }
     }
   });
   containerRo.observe(container);

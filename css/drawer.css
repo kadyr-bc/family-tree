@@ -1,6 +1,10 @@
 /* ==========================================================================
    SLIDE-OUT / FLOATING DETAIL DRAWER
    ========================================================================== */
+body.drawer-open {
+  overflow: hidden;
+}
+
 .drawer-backdrop {
   position: fixed;
   inset: 0;

@@ -232,21 +232,27 @@ async function initAnniversariesPage() {
         return `d. ${year}`;
       }
 
-      function formatMarriageBadge(year, endYear, bothLiving, isEnded) {
-        if (year === null || year === undefined) return "";
+      function getMarriageBadgeParts(year, endYear, bothLiving, isEnded) {
+        if (year === null || year === undefined) {
+          return { metaText: "", milestone: "", fullText: "" };
+        }
         if (endYear !== null && endYear !== undefined) {
-          return endYear === year ? `m. ${year}` : `m. ${year}–${endYear}`;
+          const metaText = endYear === year ? `m. ${year}` : `m. ${year}–${endYear}`;
+          return { metaText, milestone: "", fullText: metaText };
         }
         if (!isEnded && bothLiving) {
           const yrs = currentYear - year;
           if (yrs > 0) {
-            const term = WEDDING_ANNIVERSARY_TERMS[yrs] || "";
-            return term
-              ? `m. ${year} (${yrs} ${yrs === 1 ? "yr" : "yrs"} · ${term})`
-              : `m. ${year} (${yrs} ${yrs === 1 ? "yr" : "yrs"})`;
+            const metaText = `m. ${year} (${yrs} ${yrs === 1 ? "yr" : "yrs"})`;
+            const milestone = WEDDING_ANNIVERSARY_TERMS[yrs] || "";
+            const fullText = milestone
+              ? `m. ${year} (${yrs} ${yrs === 1 ? "yr" : "yrs"} · ${milestone})`
+              : metaText;
+            return { metaText, milestone, fullText };
           }
         }
-        return `m. ${year}`;
+        const metaText = `m. ${year}`;
+        return { metaText, milestone: "", fullText: metaText };
       }
 
       function updateSearchPlaceholder() {
@@ -432,10 +438,13 @@ async function initAnniversariesPage() {
         const memberIdsAttr = escapeHtml(item.memberIds.join(","));
 
         if (item.type === "marriage") {
-          const baseMeta = formatMarriageBadge(item.year, item.endYear, item.bothLiving, item.isEnded);
+          const badgeParts = getMarriageBadgeParts(item.year, item.endYear, item.bothLiving, item.isEnded);
+          const displayMeta = item.leapShifted
+            ? (badgeParts.metaText ? `${badgeParts.metaText} · Feb ${item.day}` : `Feb ${item.day}`)
+            : badgeParts.metaText;
           const metaStr = item.leapShifted
-            ? (baseMeta ? `${baseMeta} · Feb ${item.day}` : `Feb ${item.day}`)
-            : baseMeta;
+            ? (badgeParts.fullText ? `${badgeParts.fullText} · Feb ${item.day}` : `Feb ${item.day}`)
+            : badgeParts.fullText;
 
           const p1Html = item.partner1Name
             ? (item.partner1
@@ -455,6 +464,9 @@ async function initAnniversariesPage() {
           const primaryId = item.primaryMemberId !== null && item.primaryMemberId !== undefined
             ? escapeHtml(item.primaryMemberId)
             : "";
+          const metaHtml = (displayMeta || badgeParts.milestone)
+            ? `<span class="chip-age chip-marriage-meta">${displayMeta ? `<span class="chip-marriage-years">${escapeHtml(displayMeta)}</span>` : ""}${badgeParts.milestone ? `<span class="chip-milestone">${escapeHtml(badgeParts.milestone)}</span>` : ""}</span>`
+            : "";
 
           return `
             <div
@@ -471,7 +483,7 @@ async function initAnniversariesPage() {
               <span class="chip-type-icon" aria-hidden="true">${EVENT_ICONS.marriage}</span>
               <div class="chip-info">
                 <span class="chip-name chip-couple-name">${coupleHtml}</span>
-                ${metaStr ? `<span class="chip-age">${escapeHtml(metaStr)}</span>` : ""}
+                ${metaHtml}
               </div>
             </div>
           `;
