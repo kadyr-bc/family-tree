@@ -87,6 +87,13 @@ async function initDirectoryPage() {
         });
       }
 
+      const loadingTextEl = document.getElementById("directory-loading-text");
+      const slowLoadTimerId = setTimeout(() => {
+        if (loadingTextEl && loadingTextEl.isConnected) {
+          loadingTextEl.textContent = "Still loading members...";
+        }
+      }, 4000);
+
       try {
         const rawData = await loadFamilyData();
         dataMode = (rawData.meta && rawData.meta.mode) || "public";
@@ -133,6 +140,8 @@ async function initDirectoryPage() {
           "Unable to load data",
           err.message || "Could not load directory data."
         );
+      } finally {
+        clearTimeout(slowLoadTimerId);
       }
 
       function buildDynamicGenerationFilters() {

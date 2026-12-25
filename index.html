@@ -4,24 +4,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="data-version" content="4854c31d">
+  <meta name="data-version" content="7d297b47">
   <title>Family Tree | Brito Fernandez Family Archive </title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
   <link rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap">
   <link rel="stylesheet" href="css/tokens.css?v=e0457e31">
-  <link rel="stylesheet" href="css/base.css?v=c1c0685b">
+  <link rel="stylesheet" href="css/base.css?v=0b94d874">
   <link rel="stylesheet" href="css/header.css?v=79ce8271">
   <link rel="stylesheet" href="css/drawer.css?v=5b96a957">
   <link rel="stylesheet" href="css/picker.css?v=b0960287">
-  <link rel="stylesheet" href="css/tree.css?v=e16da6b5">
+  <link rel="stylesheet" href="css/tree.css?v=0d7a856c">
   <script type="importmap">
   {
     "imports": {
       "./js/components/family-header.js": "./js/components/family-header.js?v=238e8245",
       "./js/components/member-drawer.js": "./js/components/member-drawer.js?v=02a66fb1",
       "./js/components/nfd-picker.js": "./js/components/nfd-picker.js?v=8361ca29",
-      "./js/core/data.js": "./js/core/data.js?v=36007ad5",
+      "./js/core/data.js": "./js/core/data.js?v=3a70d7c7",
       "./js/core/format.js": "./js/core/format.js?v=6e0700af",
       "./js/core/graph.js": "./js/core/graph.js?v=0f473c40",
       "./js/core/media.js": "./js/core/media.js?v=3eaed450"
@@ -30,7 +30,7 @@
   </script>
   <!-- Local D3.js v7 (loads instantly with no external network hang) -->
   <script src="d3.min.js?v=f2094bbf"></script>
-  <script type="module" src="js/pages/tree.js?v=6ef7c6fc"></script>
+  <script type="module" src="js/pages/tree.js?v=041acc57"></script>
 </head>
 
 <body>
@@ -117,6 +117,12 @@
             <div class="branch-edge-rail branch-edge-bottom" hidden></div>
             <div class="branch-edge-rail branch-edge-left" hidden></div>
             <div class="branch-edge-rail branch-edge-right" hidden></div>
+          </div>
+          <div id="tree-loading-overlay" class="tree-loading-overlay" role="status" aria-live="polite">
+            <div class="page-loading-card">
+              <span class="page-loading-spinner" aria-hidden="true"></span>
+              <span id="tree-loading-text">Loading family tree...</span>
+            </div>
           </div>
           <div id="tree-error-overlay" class="tree-error-overlay" hidden role="alert">
             <div class="tree-error-card">

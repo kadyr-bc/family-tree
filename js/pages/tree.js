@@ -234,6 +234,8 @@ const indentedScrollbarEl = document.getElementById("indented-scrollbar");
 const indentedThumbEl = document.getElementById("indented-scrollbar-thumb");
 const btnHighlightsClose = document.getElementById("btn-highlights-close");
 const btnHighlightsOpen = document.getElementById("btn-highlights-open");
+const loadingOverlayEl = document.getElementById("tree-loading-overlay");
+const loadingTextEl = document.getElementById("tree-loading-text");
 const errorOverlayEl = document.getElementById("tree-error-overlay");
 const errorMessageEl = document.getElementById("tree-error-message");
 const searchToastEl = document.getElementById("tree-search-toast");
@@ -664,6 +666,12 @@ const closeDrawer = initDrawerEvents(() => {
   syncHeaderMode((treeData.meta && treeData.meta.mode) || "public");
 });
 
+const slowLoadTimerId = setTimeout(() => {
+  if (loadingTextEl && loadingOverlayEl && !loadingOverlayEl.hidden) {
+    loadingTextEl.textContent = "Still loading family tree...";
+  }
+}, 4000);
+
 try {
   const rawData = await loadFamilyData();
   treeData = {
@@ -693,6 +701,9 @@ try {
   if (errorOverlayEl) {
     errorOverlayEl.hidden = false;
   }
+} finally {
+  clearTimeout(slowLoadTimerId);
+  if (loadingOverlayEl) loadingOverlayEl.hidden = true;
 }
 
 function showTreeSearchToast(message) {

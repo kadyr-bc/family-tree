@@ -57,7 +57,7 @@ export function getLastLoadedPlaces() {
         const dataUrl = dataVersion
           ? `./public_data.json?v=${encodeURIComponent(dataVersion)}`
           : "./public_data.json";
-        const res = await fetch(dataUrl, { cache: "no-cache" });
+        const res = await fetch(dataUrl, { cache: dataVersion ? "default" : "no-cache" });
         if (res.ok) {
           loaded = await res.json();
         }

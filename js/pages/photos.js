@@ -522,6 +522,7 @@ function initPhotosPage() {
   }
 
   function setStatus(title, subtitle) {
+    statusEl.className = "ui-card photos-empty";
     statusEl.hidden = false;
     gridEl.hidden = true;
     loadMoreWrap.hidden = true;
@@ -2381,6 +2382,13 @@ function initPhotosPage() {
     }
   });
 
+  const photosLoadingTextEl = document.getElementById("photos-loading-text");
+  const slowLoadTimerId = setTimeout(() => {
+    if (photosLoadingTextEl && photosLoadingTextEl.isConnected && !statusEl.hidden) {
+      photosLoadingTextEl.textContent = "Still loading photographs...";
+    }
+  }, 4000);
+
   loadFamilyData()
     .then(async (data) => {
       dataMode = (data.meta && data.meta.mode) || "public";
@@ -2489,6 +2497,9 @@ function initPhotosPage() {
       countEl.textContent = "Unavailable";
       if (personInputEl) personInputEl.placeholder = "Search photographs...";
       setStatus("Unable to load media", "Please try again in a moment.");
+    })
+    .finally(() => {
+      clearTimeout(slowLoadTimerId);
     });
 }
 

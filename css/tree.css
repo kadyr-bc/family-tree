@@ -139,6 +139,25 @@
   cursor: grabbing;
 }
 
+.tree-loading-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background-color: var(--bg-canvas);
+}
+
+.tree-loading-overlay[hidden] {
+  display: none;
+}
+
+.tree-loading-overlay .page-loading-card {
+  min-width: min(260px, 100%);
+}
+
 .tree-error-overlay {
   position: absolute;
   inset: 0;

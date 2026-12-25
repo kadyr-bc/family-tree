@@ -480,3 +480,47 @@ textarea:focus-visible,
   }
 }
 
+/* ==========================================================================
+   LOADING INDICATOR
+   ========================================================================== */
+.page-loading-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: var(--slate-600);
+  background-color: var(--bg-surface);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.page-loading-card[hidden] {
+  display: none;
+}
+
+.page-loading-spinner {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--slate-200);
+  border-top-color: var(--primary-600);
+  animation: pageLoadingSpin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes pageLoadingSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loading-spinner {
+    animation: none;
+  }
+}
+

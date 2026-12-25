@@ -146,6 +146,13 @@ async function initAnniversariesPage() {
         });
       }
 
+      const loadingTextEl = document.getElementById("calendar-loading-text");
+      const slowLoadTimerId = setTimeout(() => {
+        if (loadingTextEl && loadingTextEl.isConnected) {
+          loadingTextEl.textContent = "Still loading anniversaries...";
+        }
+      }, 4000);
+
       try {
         const rawData = await loadFamilyData();
         dataMode = (rawData.meta && rawData.meta.mode) || "public";
@@ -216,6 +223,8 @@ async function initAnniversariesPage() {
             <p class="calendar-error-msg">${escapeHtml(err.message || "Unknown error")}</p>
           </div>
         `;
+      } finally {
+        clearTimeout(slowLoadTimerId);
       }
 
       function extractUniqueUnions(topLevelUnions, members) {
@@ -564,7 +573,7 @@ async function initAnniversariesPage() {
       }
 
       function renderAllMonths() {
-        monthsStream.innerHTML = "";
+        const fragment = document.createDocumentFragment();
 
         for (let mo = 0; mo < 12; mo++) {
           const monthName = MONTH_NAMES[mo];
@@ -679,8 +688,10 @@ async function initAnniversariesPage() {
           }
 
           section.appendChild(container);
-          monthsStream.appendChild(section);
+          fragment.appendChild(section);
         }
+
+        monthsStream.replaceChildren(fragment);
       }
 
       // Single delegated listeners on #months-stream
