@@ -47,10 +47,17 @@ export function getLastLoadedPlaces() {
       }
     }
 
-    // 2. Load ./public_data.json on static hosting without cache-busting query string
+    // 2. Load ./public_data.json on static hosting using publish-time version hash + revalidation
     if (!loaded && globalThis.location && globalThis.location.protocol !== "file:") {
       try {
-        const res = await fetch("./public_data.json");
+        const dataVersionMeta = typeof document !== "undefined"
+          ? document.querySelector('meta[name="data-version"]')
+          : null;
+        const dataVersion = dataVersionMeta && dataVersionMeta.content ? dataVersionMeta.content.trim() : "";
+        const dataUrl = dataVersion
+          ? `./public_data.json?v=${encodeURIComponent(dataVersion)}`
+          : "./public_data.json";
+        const res = await fetch(dataUrl, { cache: "no-cache" });
         if (res.ok) {
           loaded = await res.json();
         }
