@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-25T19:36:40Z",
+    "generated_at": "2026-12-25T19:53:27Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -1453,6 +1453,59 @@
           "is_primary_portrait": 1,
           "member_ids": [
             5
+          ]
+        },
+        {
+          "id": 29,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            44,
+            56,
+            75
+          ]
+        },
+        {
+          "id": 45,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0045.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0045.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            55,
+            56,
+            268
           ]
         }
       ],
@@ -9418,6 +9471,31 @@
           ]
         },
         {
+          "id": 14,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0014.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0014.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            39,
+            228,
+            231
+          ]
+        },
+        {
           "id": 79,
           "title": null,
           "description": null,
@@ -9866,6 +9944,33 @@
       ],
       "media": [
         {
+          "id": 29,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            44,
+            56,
+            75
+          ]
+        },
+        {
           "id": 86,
           "title": null,
           "description": null,
@@ -9986,7 +10091,35 @@
           "partner_name": "Maria Dolores Brito"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 29,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            44,
+            56,
+            75
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -10497,7 +10630,34 @@
           "partner_name": "Pedro Brito"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 73,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0073.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0073.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            49,
+            247,
+            250,
+            251
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -11072,7 +11232,86 @@
           "partner_name": "Hector Ramon Abreu"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 11,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0011.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0011.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            158,
+            273
+          ]
+        },
+        {
+          "id": 34,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            57,
+            268
+          ]
+        },
+        {
+          "id": 45,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0045.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0045.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            55,
+            56,
+            268
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -11168,7 +11407,113 @@
           "partner_name": "Teolinda Brito"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 11,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0011.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0011.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            158,
+            273
+          ]
+        },
+        {
+          "id": 29,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            44,
+            56,
+            75
+          ]
+        },
+        {
+          "id": 34,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            57,
+            268
+          ]
+        },
+        {
+          "id": 45,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0045.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0045.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            55,
+            56,
+            268
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -11264,7 +11609,34 @@
           "partner_name": "Maria Rosa Puente"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 34,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            57,
+            268
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -11562,6 +11934,32 @@
           ]
         },
         {
+          "id": 49,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0049.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0049.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            59,
+            60,
+            283,
+            284
+          ]
+        },
+        {
           "id": 79,
           "title": null,
           "description": null,
@@ -11762,6 +12160,32 @@
           ],
           "file_path": "res/media/photo/family-gatherings/p_0082.jpeg",
           "is_primary_portrait": 1,
+          "member_ids": [
+            59,
+            60,
+            283,
+            284
+          ]
+        },
+        {
+          "id": 49,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0049.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0049.jpeg",
+          "is_primary_portrait": 0,
           "member_ids": [
             59,
             60,
@@ -12222,7 +12646,32 @@
           "partner_name": "Ramon Enrique Feliz"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 77,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0077.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0077.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            65,
+            293
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -13240,6 +13689,56 @@
           "file_path": "res/media/photo/archive/p_0005.jpeg",
           "is_primary_portrait": 0,
           "member_ids": [
+            75
+          ]
+        },
+        {
+          "id": 28,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0028.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0028.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            75
+          ]
+        },
+        {
+          "id": 29,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0029.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            44,
+            56,
             75
           ]
         }
@@ -19912,7 +20411,34 @@
           "partner_name": "Luis Bolivar Brito"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 11,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0011.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0011.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            158,
+            273
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -40139,6 +40665,31 @@
       ],
       "media": [
         {
+          "id": 14,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0014.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0014.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            39,
+            228,
+            231
+          ]
+        },
+        {
           "id": 80,
           "title": null,
           "description": null,
@@ -40423,7 +40974,33 @@
           "partner_name": "Rose Denise"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 14,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0014.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0014.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            39,
+            228,
+            231
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -41878,7 +42455,34 @@
           "partner_name": "Francisco Alberto Torres"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 73,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0073.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0073.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            49,
+            247,
+            250,
+            251
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -42166,7 +42770,34 @@
         }
       ],
       "unions": [],
-      "media": [],
+      "media": [
+        {
+          "id": 73,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0073.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0073.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            49,
+            247,
+            250,
+            251
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -42262,7 +42893,34 @@
           "partner_name": "Tessa Marie Hall"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 73,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0073.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0073.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            49,
+            247,
+            250,
+            251
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -43891,7 +44549,60 @@
           "partner_name": "Juan Carlos Montas"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 34,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0034.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            57,
+            268
+          ]
+        },
+        {
+          "id": 45,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0045.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0045.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            55,
+            56,
+            268
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -44385,6 +45096,32 @@
         }
       ],
       "media": [
+        {
+          "id": 11,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0011.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0011.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            55,
+            56,
+            158,
+            273
+          ]
+        },
         {
           "id": 80,
           "title": null,
@@ -45286,6 +46023,32 @@
           ]
         },
         {
+          "id": 49,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0049.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0049.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            59,
+            60,
+            283,
+            284
+          ]
+        },
+        {
           "id": 80,
           "title": null,
           "description": null,
@@ -45422,6 +46185,32 @@
       ],
       "unions": [],
       "media": [
+        {
+          "id": 49,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0049.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0049.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            59,
+            60,
+            283,
+            284
+          ]
+        },
         {
           "id": 80,
           "title": null,
@@ -46247,7 +47036,32 @@
           "partner_name": "Jose Rafael Linval"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 77,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0077.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0077.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            65,
+            293
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -46406,6 +47220,29 @@
       ],
       "unions": [],
       "media": [
+        {
+          "id": 12,
+          "title": null,
+          "description": null,
+          "category": "Archive",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/archive/p_0012.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-19 15:28:56",
+          "categories": [
+            "Archive"
+          ],
+          "file_path": "res/media/photo/archive/p_0012.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            295
+          ]
+        },
         {
           "id": 87,
           "title": null,
@@ -182850,7 +183687,12 @@
         "Archive"
       ],
       "file_path": "res/media/photo/archive/p_0011.jpeg",
-      "member_ids": []
+      "member_ids": [
+        55,
+        56,
+        158,
+        273
+      ]
     },
     {
       "id": 12,
@@ -182870,7 +183712,9 @@
         "Archive"
       ],
       "file_path": "res/media/photo/archive/p_0012.jpeg",
-      "member_ids": []
+      "member_ids": [
+        295
+      ]
     },
     {
       "id": 13,
@@ -182910,7 +183754,11 @@
         "Family Gatherings"
       ],
       "file_path": "res/media/photo/family-gatherings/p_0014.jpeg",
-      "member_ids": []
+      "member_ids": [
+        39,
+        228,
+        231
+      ]
     },
     {
       "id": 15,
@@ -183190,7 +184038,9 @@
         "Archive"
       ],
       "file_path": "res/media/photo/archive/p_0028.jpeg",
-      "member_ids": []
+      "member_ids": [
+        75
+      ]
     },
     {
       "id": 29,
@@ -183210,7 +184060,13 @@
         "Family Gatherings"
       ],
       "file_path": "res/media/photo/family-gatherings/p_0029.jpeg",
-      "member_ids": []
+      "member_ids": [
+        5,
+        43,
+        44,
+        56,
+        75
+      ]
     },
     {
       "id": 30,
@@ -183310,7 +184166,12 @@
         "Family Gatherings"
       ],
       "file_path": "res/media/photo/family-gatherings/p_0034.jpeg",
-      "member_ids": []
+      "member_ids": [
+        55,
+        56,
+        57,
+        268
+      ]
     },
     {
       "id": 35,
@@ -183532,7 +184393,12 @@
         "Archive"
       ],
       "file_path": "res/media/photo/archive/p_0045.jpeg",
-      "member_ids": []
+      "member_ids": [
+        5,
+        55,
+        56,
+        268
+      ]
     },
     {
       "id": 46,
@@ -183612,7 +184478,12 @@
         "Archive"
       ],
       "file_path": "res/media/photo/archive/p_0049.jpeg",
-      "member_ids": []
+      "member_ids": [
+        59,
+        60,
+        283,
+        284
+      ]
     },
     {
       "id": 50,
@@ -184092,7 +184963,12 @@
         "Archive"
       ],
       "file_path": "res/media/photo/archive/p_0073.jpeg",
-      "member_ids": []
+      "member_ids": [
+        49,
+        247,
+        250,
+        251
+      ]
     },
     {
       "id": 74,
@@ -184172,7 +185048,10 @@
         "Archive"
       ],
       "file_path": "res/media/photo/archive/p_0077.jpeg",
-      "member_ids": []
+      "member_ids": [
+        65,
+        293
+      ]
     },
     {
       "id": 78,
