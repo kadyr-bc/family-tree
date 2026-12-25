@@ -3776,6 +3776,21 @@ function focusMemberInTree(mid, options) {
     curr = curr.parent;
   }
 
+  // Also open all sibling unions under the direct parent member (matches toggleNode behavior)
+  const directParent = targetNode.parent;
+  const parentMember = directParent && directParent.data && directParent.data.type === "partner_node"
+    ? directParent.parent
+    : directParent;
+  if (parentMember && parentMember.children) {
+    parentMember.children.forEach((c) => {
+      const isPartner = (c.data && c.data.type === "partner_node") || c.type === "partner_node";
+      if (isPartner && c._children) {
+        c.children = c._children;
+        c._children = null;
+      }
+    });
+  }
+
   update(root, () => {
     const width = container.clientWidth || window.innerWidth || 800;
     const height = container.clientHeight || window.innerHeight || 600;
