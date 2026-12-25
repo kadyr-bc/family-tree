@@ -1231,7 +1231,7 @@ function initTree() {
   renderActiveBranches(branchRoots, !hasValidFocus, false);
 
   if (hasValidFocus) {
-    focusMemberInTree(initialFocusId);
+    focusMemberInTree(initialFocusId, { openDrawer: hasValidPersisted });
   }
 
   // --- Toolbar Listeners ---
@@ -3689,8 +3689,10 @@ function centerOnRoot(animate = true) {
   }
 }
 
-// Find any member across all branches, expand path from branch founder, center camera, highlight, and open drawer
-function focusMemberInTree(mid) {
+// Find any member across all branches, expand path from branch founder, center camera, highlight, and optionally open drawer
+function focusMemberInTree(mid, options) {
+  const opts = options || {};
+  const shouldOpenDrawer = opts.openDrawer !== false;
   const targetMid = Number(mid);
   if (!root || !targetMid) return;
 
@@ -3836,16 +3838,17 @@ function focusMemberInTree(mid) {
       searchHighlightTimer = null;
     }, 3000);
 
-    selectMember(targetMid);
+    if (shouldOpenDrawer) {
+      selectMember(targetMid);
+    } else {
+      markSelectedMember(targetMid);
+    }
   });
 }
 
-// Drawer Open & Selection (delegated cleanly to shared member-drawer component)
-function selectMember(id) {
+function markSelectedMember(id) {
   const numId = Number(id);
   if (!numId) return;
-  const member = memberMap.get(numId);
-  if (!member) return;
   selectedMemberId = numId;
 
   nodesGroup.selectAll(".tree-node")
@@ -3858,6 +3861,15 @@ function selectMember(id) {
     .classed("selected", function () {
       return Number(this.getAttribute("data-member-id") || 0) === numId;
     });
+}
+
+// Drawer Open & Selection (delegated cleanly to shared member-drawer component)
+function selectMember(id) {
+  const numId = Number(id);
+  if (!numId) return;
+  const member = memberMap.get(numId);
+  if (!member) return;
+  markSelectedMember(numId);
 
   const mode = (treeData.meta && treeData.meta.mode) || "public";
   syncHeaderMode(mode);
