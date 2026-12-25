@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-25T19:06:18Z",
+    "generated_at": "2026-12-25T19:13:38Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -41453,7 +41453,33 @@
         }
       ],
       "unions": [],
-      "media": [],
+      "media": [
+        {
+          "id": 87,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0087.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-25 15:43:48",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0087.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            243,
+            295,
+            622
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -46379,7 +46405,33 @@
         }
       ],
       "unions": [],
-      "media": [],
+      "media": [
+        {
+          "id": 87,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0087.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-25 15:43:48",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0087.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            243,
+            295,
+            622
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -94188,6 +94240,31 @@
             283,
             284,
             621,
+            622
+          ]
+        },
+        {
+          "id": 87,
+          "title": null,
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "photo",
+          "storage_provider": "local",
+          "url": "res/media/photo/family-gatherings/p_0087.jpeg",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-25 15:43:48",
+          "categories": [
+            "Family Gatherings"
+          ],
+          "file_path": "res/media/photo/family-gatherings/p_0087.jpeg",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            243,
+            295,
             622
           ]
         }
@@ -184327,7 +184404,11 @@
         "Family Gatherings"
       ],
       "file_path": "res/media/photo/family-gatherings/p_0087.jpeg",
-      "member_ids": []
+      "member_ids": [
+        243,
+        295,
+        622
+      ]
     }
   ],
   "stories": [],
