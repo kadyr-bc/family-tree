@@ -9,6 +9,13 @@
   padding: 0;
 }
 
+html,
+body {
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html {
   height: 100%;
   scrollbar-gutter: stable;

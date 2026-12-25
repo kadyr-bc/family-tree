@@ -190,9 +190,9 @@ family-header:not(:defined) {
   }
 
   .header-container {
-    padding: 0.55rem 1rem;
+    padding: 0.45rem var(--ui-pad-x-mobile);
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 0.35rem;
   }
 
   .brand {
@@ -216,24 +216,25 @@ family-header:not(:defined) {
 
   .nav-links {
     width: 100%;
-    overflow-x: auto;
-    padding-bottom: 0.15rem;
-    gap: 0.15rem;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-bottom: 0;
+    gap: 0.15rem 0.2rem;
   }
 
   .nav-link {
-    padding: 0.32rem 0.45rem;
-    font-size: 0.78rem;
+    padding: 0.28rem 0.38rem;
+    font-size: 0.72rem;
     line-height: 1.2;
-    gap: 0.25rem;
+    gap: 0.2rem;
     min-height: 0;
     white-space: nowrap;
     flex-shrink: 0;
   }
 
   .nav-link svg {
-    width: 14px;
-    height: 14px;
+    width: 13px;
+    height: 13px;
     flex-shrink: 0;
   }
 
