@@ -37,7 +37,52 @@ export const MEDIA_STAGE_REFERRER_POLICY = "strict-origin-when-cross-origin";
 
 const DRIVE_VIRTUAL_MIN_W = 640;
 const DRIVE_VIRTUAL_MIN_H = 360;
+const DEFAULT_VIDEO_AR = 16 / 9;
+const MIN_VIDEO_AR = 0.4;
+const MAX_VIDEO_AR = 2.5;
+const YOUTUBE_SHORTS_RE = /\/shorts\//i;
 const _embedResizeObservers = new WeakMap();
+const _videoAspectCache = new Map();
+
+function clampVideoAspectRatio(ar) {
+  if (!Number.isFinite(ar) || ar <= 0) return DEFAULT_VIDEO_AR;
+  return Math.max(MIN_VIDEO_AR, Math.min(MAX_VIDEO_AR, ar));
+}
+
+function getInitialVideoAspectRatio(item) {
+  if (!item) return DEFAULT_VIDEO_AR;
+  if (item.provider === "youtube") {
+    const rawUrl = item.externalPlayerUrl || item.viewUrl || "";
+    if (YOUTUBE_SHORTS_RE.test(rawUrl)) return 9 / 16;
+    return DEFAULT_VIDEO_AR;
+  }
+  if (item.thumbnailUrl && _videoAspectCache.has(item.thumbnailUrl)) {
+    return _videoAspectCache.get(item.thumbnailUrl);
+  }
+  return DEFAULT_VIDEO_AR;
+}
+
+function probeVideoAspectRatio(thumbnailUrl, onRatio) {
+  if (!thumbnailUrl || typeof Image !== "function" || !isSafeUrl(thumbnailUrl)) return;
+  if (_videoAspectCache.has(thumbnailUrl)) {
+    onRatio(_videoAspectCache.get(thumbnailUrl));
+    return;
+  }
+  const probe = new Image();
+  probe.referrerPolicy = "no-referrer";
+  probe.addEventListener(
+    "load",
+    () => {
+      if (probe.naturalWidth > 0 && probe.naturalHeight > 0) {
+        const ar = clampVideoAspectRatio(probe.naturalWidth / probe.naturalHeight);
+        _videoAspectCache.set(thumbnailUrl, ar);
+        onRatio(ar);
+      }
+    },
+    { once: true }
+  );
+  probe.src = thumbnailUrl;
+}
 
 function disconnectEmbedResizeObserver(embedEl) {
   if (!embedEl) return;
@@ -52,7 +97,7 @@ function disconnectEmbedResizeObserver(embedEl) {
   }
 }
 
-function syncGoogleDriveFrameScale(embedEl, frameWrap, iframe) {
+function syncGoogleDriveFrameScale(embedEl, frameWrap, iframe, videoAr = DEFAULT_VIDEO_AR) {
   if (!embedEl || !frameWrap || !iframe || !frameWrap.isConnected) return;
   const rect = embedEl.getBoundingClientRect();
   const availW = rect.width;
@@ -60,14 +105,19 @@ function syncGoogleDriveFrameScale(embedEl, frameWrap, iframe) {
   if (availW <= 0 || availH <= 0) return;
 
   if (availW < DRIVE_VIRTUAL_MIN_W || availH < DRIVE_VIRTUAL_MIN_H) {
+    const ar = clampVideoAspectRatio(videoAr);
     const scale = Math.min(availW / DRIVE_VIRTUAL_MIN_W, availH / DRIVE_VIRTUAL_MIN_H);
-    const visW = Math.floor(DRIVE_VIRTUAL_MIN_W * scale);
-    const visH = Math.floor(DRIVE_VIRTUAL_MIN_H * scale);
+    const targetVh = Math.round(DRIVE_VIRTUAL_MIN_W / ar);
+    const maxVh = Math.floor(availH / scale);
+    const virtualW = DRIVE_VIRTUAL_MIN_W;
+    const virtualH = Math.max(DRIVE_VIRTUAL_MIN_H, Math.min(targetVh, maxVh));
+    const visW = Math.floor(virtualW * scale);
+    const visH = Math.floor(virtualH * scale);
     frameWrap.classList.add("is-scaled-embed");
     frameWrap.style.width = `${visW}px`;
     frameWrap.style.height = `${visH}px`;
-    iframe.style.width = `${DRIVE_VIRTUAL_MIN_W}px`;
-    iframe.style.height = `${DRIVE_VIRTUAL_MIN_H}px`;
+    iframe.style.width = `${virtualW}px`;
+    iframe.style.height = `${virtualH}px`;
     iframe.style.transform = `scale(${scale.toFixed(4)})`;
   } else {
     frameWrap.classList.remove("is-scaled-embed");
@@ -516,8 +566,11 @@ export function renderMediaStageContent({
       frameWrap.appendChild(iframe);
       embedEl.appendChild(frameWrap);
       embedEl.hidden = false;
-      if (item.provider === "google_drive") {
-        const updateScale = () => syncGoogleDriveFrameScale(embedEl, frameWrap, iframe);
+      let detectedAr = getInitialVideoAspectRatio(item);
+      if (item.provider !== "google_drive") {
+        frameWrap.style.setProperty("--video-ar", String(detectedAr));
+      } else {
+        const updateScale = () => syncGoogleDriveFrameScale(embedEl, frameWrap, iframe, detectedAr);
         updateScale();
         if (typeof requestAnimationFrame === "function") {
           requestAnimationFrame(updateScale);
@@ -527,6 +580,13 @@ export function renderMediaStageContent({
           const ro = new ResizeObserver(updateScale);
           ro.observe(embedEl);
           _embedResizeObservers.set(embedEl, ro);
+        }
+        if (item.thumbnailUrl) {
+          probeVideoAspectRatio(item.thumbnailUrl, (ar) => {
+            if (!frameWrap.isConnected || !isStillActive()) return;
+            detectedAr = ar;
+            updateScale();
+          });
         }
       }
       if (
