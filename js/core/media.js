@@ -3,7 +3,7 @@ import { getInitials } from "./format.js";
 
   // Optional Cloudflare Worker base URL for streaming Google Drive videos/audio into native <video>/<audio>.
   // See cloudflare_worker/README.md. Example: "https://family-drive-proxy.<subdomain>.workers.dev"
-  const DRIVE_STREAM_PROXY_BASE = "";
+  const DRIVE_STREAM_PROXY_BASE = "https://family-drive-proxy.elcorreodetatica.workers.dev";
 
   const LOCAL_VIDEO_PATH_RE = /^(?:res\/media\/video|local_media\/video)\//i;
   const LOCAL_AUDIO_PATH_RE = /^(?:res\/media\/audio|local_media\/audio)\//i;

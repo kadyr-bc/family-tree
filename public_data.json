@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-27T18:16:00Z",
+    "generated_at": "2026-12-27T18:39:40Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -1506,6 +1506,33 @@
             55,
             56,
             268
+          ]
+        },
+        {
+          "id": 93,
+          "title": "Reconocimento a Maria Leonidas Fernandez",
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 14:25:02",
+          "categories": [
+            "Family Gatherings",
+            "Archive"
+          ],
+          "file_path": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            55,
+            65
           ]
         }
       ],
@@ -9994,6 +10021,33 @@
             283,
             284
           ]
+        },
+        {
+          "id": 93,
+          "title": "Reconocimento a Maria Leonidas Fernandez",
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 14:25:02",
+          "categories": [
+            "Family Gatherings",
+            "Archive"
+          ],
+          "file_path": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            55,
+            65
+          ]
         }
       ],
       "stories": []
@@ -11309,6 +11363,33 @@
             55,
             56,
             268
+          ]
+        },
+        {
+          "id": 93,
+          "title": "Reconocimento a Maria Leonidas Fernandez",
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 14:25:02",
+          "categories": [
+            "Family Gatherings",
+            "Archive"
+          ],
+          "file_path": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            55,
+            65
           ]
         }
       ],
@@ -12669,6 +12750,33 @@
           "member_ids": [
             65,
             293
+          ]
+        },
+        {
+          "id": 93,
+          "title": "Reconocimento a Maria Leonidas Fernandez",
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 14:25:02",
+          "categories": [
+            "Family Gatherings",
+            "Archive"
+          ],
+          "file_path": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            5,
+            43,
+            55,
+            65
           ]
         }
       ],
@@ -40720,6 +40828,31 @@
             621,
             622
           ]
+        },
+        {
+          "id": 96,
+          "title": "Entrevista a Arleney",
+          "description": null,
+          "category": "General",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 15:32:22",
+          "categories": [
+            "General"
+          ],
+          "file_path": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            228,
+            235,
+            273
+          ]
         }
       ],
       "stories": []
@@ -41349,7 +41482,33 @@
           "partner_name": "Bernard Steven Rodriguez"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 96,
+          "title": "Entrevista a Arleney",
+          "description": null,
+          "category": "General",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 15:32:22",
+          "categories": [
+            "General"
+          ],
+          "file_path": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            228,
+            235,
+            273
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -41793,7 +41952,32 @@
           "partner_name": "Luis Fernando Tellez"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 94,
+          "title": "Carolina Rico y sobrinos en Providence, RI",
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
+          "date_recorded": null,
+          "location": "Providence, Rhode Island, United States",
+          "place_id": 7,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 14:40:51",
+          "categories": [
+            "Family Gatherings",
+            "Archive"
+          ],
+          "file_path": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            240
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -45175,6 +45359,31 @@
             284,
             621,
             622
+          ]
+        },
+        {
+          "id": 96,
+          "title": "Entrevista a Arleney",
+          "description": null,
+          "category": "General",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+          "date_recorded": null,
+          "location": null,
+          "place_id": null,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 15:32:22",
+          "categories": [
+            "General"
+          ],
+          "file_path": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            228,
+            235,
+            273
           ]
         }
       ],
@@ -185354,6 +185563,100 @@
       "thumbnail_url": "res/pdf_thumbs/e5393472231677f0.jpg",
       "file_path": "res/media/document/documents/p_0091.pdf",
       "member_ids": []
+    },
+    {
+      "id": 93,
+      "title": "Reconocimento a Maria Leonidas Fernandez",
+      "description": null,
+      "category": "Family Gatherings",
+      "media_type": "video",
+      "storage_provider": "google_drive",
+      "url": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+      "date_recorded": null,
+      "location": null,
+      "place_id": null,
+      "location_detail": null,
+      "is_public": 1,
+      "created_at": "2026-12-27 14:25:02",
+      "categories": [
+        "Family Gatherings",
+        "Archive"
+      ],
+      "file_path": "https://drive.google.com/file/d/1VaJ4HdxDYUdh4wQn5i7ke5ewEzcBcQGp/view?usp=sharing",
+      "member_ids": [
+        5,
+        43,
+        55,
+        65
+      ]
+    },
+    {
+      "id": 94,
+      "title": "Carolina Rico y sobrinos en Providence, RI",
+      "description": null,
+      "category": "Family Gatherings",
+      "media_type": "video",
+      "storage_provider": "google_drive",
+      "url": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
+      "date_recorded": null,
+      "location": "Providence, Rhode Island, United States",
+      "place_id": 7,
+      "location_detail": null,
+      "is_public": 1,
+      "created_at": "2026-12-27 14:40:51",
+      "categories": [
+        "Family Gatherings",
+        "Archive"
+      ],
+      "file_path": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
+      "member_ids": [
+        240
+      ]
+    },
+    {
+      "id": 95,
+      "title": "Tia Juanita, Tio Roman y Tio Agustin",
+      "description": null,
+      "category": "Family Gatherings",
+      "media_type": "video",
+      "storage_provider": "google_drive",
+      "url": "https://drive.google.com/file/d/1KCbiJd84AzXrYv5GIN8Wr1TOEzbzb-dH/view?usp=sharing",
+      "date_recorded": null,
+      "location": null,
+      "place_id": null,
+      "location_detail": null,
+      "is_public": 1,
+      "created_at": "2026-12-27 14:44:08",
+      "categories": [
+        "Family Gatherings",
+        "Archive"
+      ],
+      "file_path": "https://drive.google.com/file/d/1KCbiJd84AzXrYv5GIN8Wr1TOEzbzb-dH/view?usp=sharing",
+      "member_ids": []
+    },
+    {
+      "id": 96,
+      "title": "Entrevista a Arleney",
+      "description": null,
+      "category": "General",
+      "media_type": "video",
+      "storage_provider": "google_drive",
+      "url": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+      "date_recorded": null,
+      "location": null,
+      "place_id": null,
+      "location_detail": null,
+      "is_public": 1,
+      "created_at": "2026-12-27 15:32:22",
+      "categories": [
+        "General"
+      ],
+      "file_path": "https://drive.google.com/file/d/1KIUzLDz_OchivEhqUkH8vHHzluhHwDP_/view?usp=sharing",
+      "member_ids": [
+        228,
+        235,
+        273
+      ]
     }
   ],
   "stories": [],
