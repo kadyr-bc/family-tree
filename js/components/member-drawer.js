@@ -209,6 +209,15 @@ function resolveDrawerCanonicalLocation(med, placesLookup) {
 }
 
 function createDrawerMediaIconSvg(type, size = 18) {
+  if (type === "photo") {
+    return (
+      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>` +
+      `<circle cx="8.5" cy="8.5" r="1.5"></circle>` +
+      `<polyline points="21 15 16 10 5 21"></polyline>` +
+      `</svg>`
+    );
+  }
   if (type === "video") {
     return (
       `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">` +
@@ -218,10 +227,12 @@ function createDrawerMediaIconSvg(type, size = 18) {
   }
   if (type === "audio") {
     return (
-      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
-      `<path d="M9 18V5l12-2v13"></path>` +
-      `<circle cx="6" cy="18" r="3"></circle>` +
-      `<circle cx="18" cy="16" r="3"></circle>` +
+      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">` +
+      `<line x1="4" y1="10" x2="4" y2="14"></line>` +
+      `<line x1="8" y1="7" x2="8" y2="17"></line>` +
+      `<line x1="12" y1="4" x2="12" y2="20"></line>` +
+      `<line x1="16" y1="7" x2="16" y2="17"></line>` +
+      `<line x1="20" y1="10" x2="20" y2="14"></line>` +
       `</svg>`
     );
   }
@@ -232,6 +243,43 @@ function createDrawerMediaIconSvg(type, size = 18) {
     `<line x1="8" y1="13" x2="16" y2="13"></line>` +
     `<line x1="8" y1="17" x2="13" y2="17"></line>` +
     `</svg>`
+  );
+}
+
+function createDrawerWaveformSvg() {
+  const heights = [10, 18, 12, 26, 34, 20, 14, 30, 40, 24, 16, 32, 42, 28, 18, 36, 22, 14, 28, 38, 20, 14, 24, 16, 10];
+  const bars = heights
+    .map((h, i) => {
+      const x = 6 + i * 9.5;
+      const y = (46 - h) / 2;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="4" height="${h}" rx="2"></rect>`;
+    })
+    .join("");
+  return `<svg class="drawer-audio-waveform" viewBox="0 0 246 46" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+}
+
+function buildDrawerDocumentPosterHtml(title, meta) {
+  const safeTitle = title || "Family Document";
+  return (
+    `<div class="drawer-media-poster is-document" aria-hidden="true">` +
+    `<span class="drawer-doc-poster-icon">${createDrawerMediaIconSvg("document", 20)}</span>` +
+    `<span class="drawer-doc-poster-title">${escapeHtml(safeTitle)}</span>` +
+    (meta ? `<span class="drawer-doc-poster-meta">${escapeHtml(meta)}</span>` : "") +
+    `</div>`
+  );
+}
+
+function buildDrawerAudioPosterHtml(title, meta) {
+  const safeTitle = title || "Family Audio Recording";
+  return (
+    `<div class="drawer-media-poster is-audio" aria-hidden="true">` +
+    `<div class="drawer-audio-poster-wave">${createDrawerWaveformSvg()}</div>` +
+    `<span class="drawer-audio-play-icon">${createDrawerMediaIconSvg("video", 13)}</span>` +
+    `<div class="drawer-audio-poster-text">` +
+    `<span class="drawer-audio-poster-title">${escapeHtml(safeTitle)}</span>` +
+    (meta ? `<span class="drawer-audio-poster-meta">${escapeHtml(meta)}</span>` : "") +
+    `</div>` +
+    `</div>`
   );
 }
 
@@ -425,7 +473,7 @@ function createDrawerMediaFallback(text) {
           <div class="drawer-section" id="section-media">
             <div class="drawer-section-header">
               <span class="drawer-section-title">Media &amp; Documents</span>
-              <a class="drawer-section-link" id="drawer-media-gallery-link" href="photos.html" hidden>View all in Gallery →</a>
+              <a class="drawer-section-link" id="drawer-media-gallery-link" href="media.html" hidden>View all in Gallery →</a>
             </div>
             <div class="drawer-media-carousel-wrap" id="drawer-media-carousel-wrap">
               <button type="button" class="drawer-carousel-nav drawer-carousel-nav-prev" id="drawer-media-prev" aria-label="Scroll media left" hidden>
@@ -1635,7 +1683,7 @@ function createDrawerMediaFallback(text) {
       const mediaList = rawMediaList.filter((med) => !isProfilePhotoMedia(med));
       if (mediaGalleryLink) {
         if (mediaList.length > 0 && member.id !== null && member.id !== undefined) {
-          mediaGalleryLink.href = `photos.html?member=${encodeURIComponent(String(member.id))}`;
+          mediaGalleryLink.href = `media.html?member=${encodeURIComponent(String(member.id))}`;
           mediaGalleryLink.hidden = false;
         } else {
           mediaGalleryLink.hidden = true;
@@ -1645,11 +1693,15 @@ function createDrawerMediaFallback(text) {
       if (mediaList.length > 0) {
         mediaContainer.innerHTML = mediaList.map((med, idx) => {
           const rawLink = med.url || med.file_path || "";
-          const resolved = resolveMediaUrl(rawLink, med.storage_provider);
-          const mediaType = normalizeDrawerMediaType(med, rawLink, resolved);
+          const resolved = resolveMediaUrl(med);
+          const mediaType = (resolved && resolved.mediaType) || normalizeDrawerMediaType(med, rawLink, resolved);
           const isPhoto = mediaType === "photo";
           const isVideo = mediaType === "video";
-          const thumbSrc = resolveDrawerThumbUrl(mediaType, resolved);
+          const isDocument = mediaType === "document";
+          const isAudio = mediaType === "audio";
+          const hasVisualThumb =
+            !isAudio && Boolean(resolved && resolved.hasVisualThumbnail && resolved.thumbnailUrl);
+          const thumbSrc = hasVisualThumb ? resolved.thumbnailUrl : "";
 
           const safeTitle = sanitizeCuratedMediaText(med.title);
           const rawSafeDesc = sanitizeCuratedMediaText(med.description);
@@ -1663,24 +1715,33 @@ function createDrawerMediaFallback(text) {
             ? String(med.id).trim()
             : "";
           const galleryHref = medIdStr
-            ? `photos.html?photo=${encodeURIComponent(medIdStr)}`
+            ? `media.html?media=${encodeURIComponent(medIdStr)}`
             : "";
 
           const typeSingular = isVideo
             ? "video"
-            : (mediaType === "audio" ? "audio recording" : (mediaType === "document" ? "document" : "photograph"));
-          const fallbackLabel = isVideo ? "Video" : (mediaType === "audio" ? "Audio" : "Document");
+            : (isAudio ? "audio recording" : (isDocument ? "document" : "photograph"));
+          const badgeLabel = isVideo ? "Video" : (isAudio ? "Audio" : (isDocument ? "Document" : "Photo"));
           const imgAlt = captionText || `Family ${typeSingular} ${idx + 1}`;
+          const otherMembers = resolveOtherTaggedMembers(med, member.id, memberMap, mediaLookup);
+          const totalTaggedCount = otherMembers.length + 1;
 
           let thumbContent = "";
-          if (thumbSrc) {
-            thumbContent = `<img src="${escapeHtml(thumbSrc)}" class="drawer-media-thumb" alt="${escapeHtml(imgAlt)}" loading="lazy" decoding="async">`;
+          if (isAudio) {
+            const audioMeta = [dateFmt, totalTaggedCount > 0 ? `${totalTaggedCount} tagged` : ""]
+              .filter(Boolean)
+              .join(" · ");
+            thumbContent = buildDrawerAudioPosterHtml(safeTitle, audioMeta);
+          } else if (thumbSrc) {
+            const imgTag = `<img src="${escapeHtml(thumbSrc)}" class="drawer-media-thumb" data-media-type="${escapeHtml(mediaType)}" data-doc-title="${escapeHtml(safeTitle || "Family Document")}" data-doc-meta="${escapeHtml(metaStr)}" alt="${escapeHtml(imgAlt)}" loading="lazy" decoding="async">`;
+            thumbContent = isDocument
+              ? `<div class="drawer-doc-sheet">${imgTag}</div>`
+              : imgTag;
+          } else if (isDocument) {
+            thumbContent = buildDrawerDocumentPosterHtml(safeTitle, metaStr);
           } else {
             const posterClass = isVideo ? "drawer-media-poster is-video" : "drawer-media-poster";
-            const posterInner = isVideo
-              ? ""
-              : `${createDrawerMediaIconSvg(mediaType, 22)}<span class="drawer-media-poster-label">${escapeHtml(fallbackLabel)}</span>`;
-            thumbContent = `<div class="${posterClass}" aria-hidden="true">${posterInner}</div>`;
+            thumbContent = `<div class="${posterClass}" aria-hidden="true"></div>`;
           }
 
           const playOverlayHtml = isVideo
@@ -1691,11 +1752,9 @@ function createDrawerMediaFallback(text) {
             ? `<div class="drawer-media-cat-badges">${categories.map((cat) => `<span class="drawer-media-cat-badge">${escapeHtml(cat)}</span>`).join("")}</div>`
             : "";
 
-          const typeOverlayHtml = !isPhoto && !isVideo
-            ? `<span class="drawer-media-type-pill" aria-hidden="true">${escapeHtml(fallbackLabel)}</span>`
-            : "";
+          const typeOverlayHtml = `<span class="drawer-media-type-pill is-${escapeHtml(mediaType)}" aria-hidden="true">${createDrawerMediaIconSvg(mediaType, 10)}</span>`;
 
-          const thumbInnerHtml = `${thumbContent}${playOverlayHtml}${categoryOverlayHtml}${typeOverlayHtml}`;
+          const thumbInnerHtml = `${thumbContent}${playOverlayHtml}${typeOverlayHtml}${categoryOverlayHtml}`;
           let previewHtml = "";
           if (galleryHref) {
             const linkAria = captionText
@@ -1706,7 +1765,6 @@ function createDrawerMediaFallback(text) {
             previewHtml = `<div class="drawer-media-thumb-frame">${thumbInnerHtml}</div>`;
           }
 
-          const otherMembers = resolveOtherTaggedMembers(med, member.id, memberMap, mediaLookup);
           const taggedHtml = otherMembers.length > 0
             ? `
               <div class="drawer-media-tagged">
@@ -1730,7 +1788,7 @@ function createDrawerMediaFallback(text) {
             : "";
 
           return `
-            <article class="drawer-media-card">
+            <article class="drawer-media-card" data-media-type="${escapeHtml(mediaType)}">
               ${previewHtml}
               ${bodyHtml}
             </article>
@@ -1743,8 +1801,29 @@ function createDrawerMediaFallback(text) {
         mediaContainer.querySelectorAll(".drawer-media-thumb").forEach((img) => {
           img.addEventListener("error", () => {
             if (!img.parentNode) return;
+            if (img.dataset.mediaType === "video") {
+              const poster = document.createElement("div");
+              poster.className = "drawer-media-poster is-video";
+              poster.setAttribute("aria-hidden", "true");
+              img.parentNode.replaceChild(poster, img);
+              return;
+            }
+            if (img.dataset.mediaType === "document") {
+              const target = img.parentNode.classList.contains("drawer-doc-sheet")
+                ? img.parentNode
+                : img;
+              if (!target.parentNode) return;
+              const tmp = document.createElement("div");
+              tmp.innerHTML = buildDrawerDocumentPosterHtml(
+                img.dataset.docTitle || "Family Document",
+                img.dataset.docMeta || ""
+              );
+              const poster = tmp.firstElementChild;
+              if (poster) target.parentNode.replaceChild(poster, target);
+              return;
+            }
             img.parentNode.replaceChild(
-              createDrawerMediaFallback("Preview unavailable"),
+              createDrawerMediaFallback("Photo unavailable"),
               img
             );
           }, { once: true });

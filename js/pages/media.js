@@ -2,11 +2,17 @@ import {
   escapeHtml,
   formatMemberFullName,
   formatPartialDate,
+  getInitials,
   parsePartialDate,
 } from "../core/format.js";
 import { loadFamilyData, syncLocalAdminNavLink } from "../core/data.js";
 import { buildFamilyGraphIndex } from "../core/graph.js";
-import { isSafeUrl, resolveMediaUrl, isProfilePhotoMedia } from "../core/media.js";
+import {
+  isSafeUrl,
+  resolveMediaUrl,
+  isProfilePhotoMedia,
+  getMemberPortraitUrl,
+} from "../core/media.js";
 import { initHeaderHeightObserver } from "../components/family-header.js";
 import {
   populateMemberDrawer,
@@ -34,6 +40,12 @@ const MEDIA_TYPE_LABELS = {
   photo: "Photos",
   video: "Videos",
   document: "Documents",
+  audio: "Audio",
+};
+const MEDIA_TYPE_BADGE_LABELS = {
+  photo: "Photo",
+  video: "Video",
+  document: "Document",
   audio: "Audio",
 };
 const MEDIA_TYPE_SINGULAR = {
@@ -156,14 +168,16 @@ function buildMediaCatalog(data, placesMap) {
         : (typeof med.file_path === "string" ? med.file_path.trim() : "");
     if (!rawUrl) continue;
 
-    const resolved = resolveMediaUrl(rawUrl, med.storage_provider);
+    const resolved = resolveMediaUrl(med);
     if (!resolved) continue;
 
-    const mediaType = normalizeMediaType(med, rawUrl, resolved);
-    const thumbnailUrl = resolveRasterThumbnailUrl(mediaType, resolved);
+    const mediaType = resolved.mediaType || normalizeMediaType(med, rawUrl, resolved);
+    const hasVisualThumbnail = Boolean(resolved.hasVisualThumbnail && resolved.thumbnailUrl);
+    const thumbnailUrl = hasVisualThumbnail ? resolved.thumbnailUrl : "";
     const fullUrl = resolved.fullUrl || resolved.directUrl || resolved.thumbnailUrl || "";
     const directUrl = resolved.directUrl || "";
     const embedUrl = resolved.embedUrl || "";
+    const externalPlayerUrl = resolved.externalPlayerUrl || "";
     if (!thumbnailUrl && !fullUrl && !directUrl && !embedUrl) continue;
 
     const idStr =
@@ -204,23 +218,28 @@ function buildMediaCatalog(data, placesMap) {
       ? Array.from(new Set(med.member_ids.map((id) => Number(id)).filter((id) => Number.isFinite(id))))
       : [];
 
-    const isAbsolute = /^https?:\/\//i.test(rawUrl);
-    const cleanPath = rawUrl.split(/[?#]/)[0];
-    const isLocalAudio = !isAbsolute && AUDIO_EXT_RE.test(cleanPath);
-    const isLocalPdf = !isAbsolute && /\.pdf$/i.test(cleanPath);
+    const yearLabel =
+      parsedDate.year !== null && !Number.isNaN(parsedDate.year)
+        ? String(parsedDate.year)
+        : "";
+    const locationSummary = placeDisplayName || locationDetail || location;
 
     items.push({
       id: idStr,
       numericId,
       mediaType,
       provider: resolved.provider || "local",
+      isImageAsset: Boolean(resolved.isImageAsset),
+      isPdf: Boolean(resolved.isPdf),
+      hasVisualThumbnail,
       thumbnailUrl,
       fullUrl,
       directUrl,
       embedUrl,
+      externalPlayerUrl,
       isLocalVideo: Boolean(resolved.isLocalVideo),
-      isLocalAudio,
-      isLocalPdf,
+      isLocalAudio: Boolean(resolved.isLocalAudio),
+      isLocalPdf: Boolean(resolved.isPdf),
       title,
       description,
       caption,
@@ -229,12 +248,14 @@ function buildMediaCatalog(data, placesMap) {
       rawDateRecorded,
       parsedDate,
       dateRecorded,
+      yearLabel,
       decade,
       createdAt,
       placeId,
       placeDisplayName,
       locationDetail,
       location,
+      locationSummary,
       memberIds,
     });
   }
@@ -370,6 +391,15 @@ function sortMediaItems(items, sortMode) {
 }
 
 function createMediaIconSvg(type, size = 14) {
+  if (type === "photo") {
+    return (
+      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>` +
+      `<circle cx="8.5" cy="8.5" r="1.5"></circle>` +
+      `<polyline points="21 15 16 10 5 21"></polyline>` +
+      `</svg>`
+    );
+  }
   if (type === "video") {
     return (
       `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">` +
@@ -379,10 +409,12 @@ function createMediaIconSvg(type, size = 14) {
   }
   if (type === "audio") {
     return (
-      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
-      `<path d="M9 18V5l12-2v13"></path>` +
-      `<circle cx="6" cy="18" r="3"></circle>` +
-      `<circle cx="18" cy="16" r="3"></circle>` +
+      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">` +
+      `<line x1="4" y1="10" x2="4" y2="14"></line>` +
+      `<line x1="8" y1="7" x2="8" y2="17"></line>` +
+      `<line x1="12" y1="4" x2="12" y2="20"></line>` +
+      `<line x1="16" y1="7" x2="16" y2="17"></line>` +
+      `<line x1="20" y1="10" x2="20" y2="14"></line>` +
       `</svg>`
     );
   }
@@ -396,6 +428,18 @@ function createMediaIconSvg(type, size = 14) {
   );
 }
 
+function createWaveformBannerSvg(className = "photo-audio-waveform") {
+  const heights = [10, 18, 12, 26, 34, 20, 14, 30, 40, 24, 16, 32, 42, 28, 18, 36, 22, 14, 28, 38, 20, 14, 24, 16, 10];
+  const bars = heights
+    .map((h, i) => {
+      const x = 6 + i * 9.5;
+      const y = (46 - h) / 2;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="4" height="${h}" rx="2"></rect>`;
+    })
+    .join("");
+  return `<svg class="${className}" viewBox="0 0 246 46" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+}
+
 function initPhotosPage() {
   const gridEl = document.getElementById("photos-grid");
   const statusEl = document.getElementById("photos-status");
@@ -406,13 +450,14 @@ function initPhotosPage() {
   const placeSelectEl = document.getElementById("photo-place-select");
   const decadeSelectEl = document.getElementById("photo-decade-select");
   const categorySelectEl = document.getElementById("photo-category-select");
+  const typeSelectEl = document.getElementById("photo-type-select");
   const sortSelectEl = document.getElementById("photo-sort-select");
-  const typesEl = document.getElementById("photo-types");
   const toolbarSelects = [
     personSelectEl,
     placeSelectEl,
     decadeSelectEl,
     categorySelectEl,
+    typeSelectEl,
     sortSelectEl,
   ].filter(Boolean);
   const activeFiltersEl = document.getElementById("photos-active-filters");
@@ -423,8 +468,12 @@ function initPhotosPage() {
 
   const lightboxEl = document.getElementById("photo-lightbox");
   const lightboxCounterEl = document.getElementById("lightbox-counter");
+  const lightboxTypeBadgeEl = document.getElementById("lightbox-type-badge");
   const lightboxCategoryEl = document.getElementById("lightbox-category");
   const lightboxCaptionEl = document.getElementById("lightbox-caption");
+  const lightboxOpenPlayerEl = document.getElementById("lightbox-open-player");
+  const lightboxZoomBtn = document.getElementById("lightbox-zoom");
+  const lightboxSlideshowBtn = document.getElementById("lightbox-slideshow");
   const lightboxCopyLinkBtn = document.getElementById("lightbox-copy-link");
   const lightboxCloseBtn = document.getElementById("lightbox-close");
   const lightboxLiveStatusEl = document.getElementById("lightbox-live-status");
@@ -481,6 +530,7 @@ function initPhotosPage() {
   let pendingAfterHistoryUnwind = null;
   let copyFeedbackTimer = null;
   let zoomAnimTimer = null;
+  let slideshowTimer = null;
   let touchStartX = null;
   let touchStartY = null;
   let intersectionObserver = null;
@@ -614,10 +664,11 @@ function initPhotosPage() {
         !lightboxEl.hidden && activeIndex >= 0 && filteredPhotos[activeIndex]
           ? filteredPhotos[activeIndex]
           : null;
+      url.searchParams.delete("photo");
       if (activeItem && activeItem.id) {
-        url.searchParams.set("photo", activeItem.id);
+        url.searchParams.set("media", activeItem.id);
       } else {
-        url.searchParams.delete("photo");
+        url.searchParams.delete("media");
       }
 
       window.history.replaceState(window.history.state, "", url.toString());
@@ -642,19 +693,93 @@ function initPhotosPage() {
     }
   }
 
+  function createDocumentPosterEl(item, isFallback = false) {
+    const poster = document.createElement("div");
+    poster.className = isFallback
+      ? "photo-thumb-fallback photo-thumb-poster is-document"
+      : "photo-thumb-poster is-document";
+    poster.setAttribute("aria-hidden", "true");
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "photo-doc-poster-icon";
+    iconWrap.innerHTML = createMediaIconSvg("document", 26);
+    poster.appendChild(iconWrap);
+
+    const titleEl = document.createElement("span");
+    titleEl.className = "photo-doc-poster-title";
+    titleEl.textContent = item.title || "Family Document";
+    poster.appendChild(titleEl);
+
+    const subText = [item.dateRecorded || item.yearLabel, item.locationSummary]
+      .filter(Boolean)
+      .join(" · ");
+    if (subText) {
+      const metaEl = document.createElement("span");
+      metaEl.className = "photo-doc-poster-meta";
+      metaEl.textContent = subText;
+      poster.appendChild(metaEl);
+    }
+    return poster;
+  }
+
+  function createAudioPosterEl(item) {
+    const poster = document.createElement("div");
+    poster.className = "photo-thumb-poster is-audio";
+    poster.setAttribute("aria-hidden", "true");
+
+    const waveWrap = document.createElement("div");
+    waveWrap.className = "photo-audio-poster-wave";
+    waveWrap.innerHTML = createWaveformBannerSvg("photo-audio-waveform");
+    poster.appendChild(waveWrap);
+
+    const playBtn = document.createElement("span");
+    playBtn.className = "photo-audio-play-icon";
+    playBtn.innerHTML = createMediaIconSvg("video", 16);
+    poster.appendChild(playBtn);
+
+    const textWrap = document.createElement("div");
+    textWrap.className = "photo-audio-poster-text";
+
+    const titleEl = document.createElement("span");
+    titleEl.className = "photo-audio-poster-title";
+    titleEl.textContent = item.title || "Family Audio Recording";
+    textWrap.appendChild(titleEl);
+
+    const taggedCount = Array.isArray(item.memberIds) ? item.memberIds.length : 0;
+    const subParts = [];
+    if (item.dateRecorded) subParts.push(item.dateRecorded);
+    if (taggedCount > 0) subParts.push(`${taggedCount} tagged`);
+    if (subParts.length > 0) {
+      const metaEl = document.createElement("span");
+      metaEl.className = "photo-audio-poster-meta";
+      metaEl.textContent = subParts.join(" · ");
+      textWrap.appendChild(metaEl);
+    }
+
+    poster.appendChild(textWrap);
+    return poster;
+  }
+
   function createMediaCard(item, idx) {
     const label = getAccessibleLabel(item, idx);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "photo-card";
     btn.dataset.photoIdx = String(idx);
+    btn.dataset.mediaType = item.mediaType;
     if (item.id) btn.dataset.photoId = item.id;
     btn.setAttribute("aria-label", `Open ${label}`);
 
     const wrap = document.createElement("div");
     wrap.className = "photo-thumb-wrap";
 
-    if (item.thumbnailUrl) {
+    const hasRasterThumb =
+      item.mediaType !== "audio" && Boolean(item.hasVisualThumbnail && item.thumbnailUrl);
+
+    if (item.mediaType === "audio") {
+      wrap.classList.add("is-loaded");
+      wrap.appendChild(createAudioPosterEl(item));
+    } else if (hasRasterThumb) {
       const img = document.createElement("img");
       img.className = "photo-thumb";
       img.src = item.thumbnailUrl;
@@ -676,33 +801,52 @@ function initPhotosPage() {
         markLoaded();
       }
 
-      const fallback = document.createElement("div");
-      fallback.className = "photo-thumb-fallback";
-      fallback.setAttribute("aria-hidden", "true");
-      fallback.innerHTML =
-        item.mediaType === "photo"
-          ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">` +
-            `<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>` +
-            `<circle cx="8.5" cy="8.5" r="1.5"></circle>` +
-            `<polyline points="21 15 16 10 5 21"></polyline>` +
-            `</svg><span>Photo unavailable</span>`
-          : `${createMediaIconSvg(item.mediaType, 24)}<span>Preview unavailable</span>`;
-
-      wrap.appendChild(img);
-      wrap.appendChild(fallback);
+      if (item.mediaType === "document") {
+        const sheet = document.createElement("div");
+        sheet.className = "photo-doc-sheet";
+        sheet.appendChild(img);
+        wrap.appendChild(sheet);
+        wrap.appendChild(createDocumentPosterEl(item, true));
+      } else {
+        const fallback = document.createElement("div");
+        if (item.mediaType === "video") {
+          fallback.className = "photo-thumb-fallback photo-thumb-poster is-video";
+          fallback.setAttribute("aria-hidden", "true");
+        } else {
+          fallback.className = "photo-thumb-fallback";
+          fallback.setAttribute("aria-hidden", "true");
+          fallback.innerHTML =
+            `${createMediaIconSvg("photo", 24)}<span>Photo unavailable</span>`;
+        }
+        wrap.appendChild(img);
+        wrap.appendChild(fallback);
+      }
     } else {
       wrap.classList.add("is-loaded");
-      const poster = document.createElement("div");
-      poster.className =
-        item.mediaType === "video" ? "photo-thumb-poster is-video" : "photo-thumb-poster";
-      poster.setAttribute("aria-hidden", "true");
-      if (item.mediaType !== "video") {
-        const typeLabel =
-          item.mediaType === "audio" ? "Audio" : "Document";
-        poster.innerHTML = `${createMediaIconSvg(item.mediaType, 28)}<span class="photo-thumb-poster-label">${escapeHtml(typeLabel)}</span>`;
+      if (item.mediaType === "document") {
+        wrap.appendChild(createDocumentPosterEl(item, false));
+      } else {
+        const poster = document.createElement("div");
+        poster.className =
+          item.mediaType === "video" ? "photo-thumb-poster is-video" : "photo-thumb-poster";
+        poster.setAttribute("aria-hidden", "true");
+        wrap.appendChild(poster);
       }
-      wrap.appendChild(poster);
     }
+
+    if (item.mediaType === "video") {
+      const playBadge = document.createElement("span");
+      playBadge.className = "photo-card-play-badge";
+      playBadge.setAttribute("aria-hidden", "true");
+      playBadge.innerHTML = createMediaIconSvg("video", 18);
+      wrap.appendChild(playBadge);
+    }
+
+    const typeBadge = document.createElement("span");
+    typeBadge.className = `photo-card-type-badge is-${item.mediaType}`;
+    typeBadge.setAttribute("aria-hidden", "true");
+    typeBadge.innerHTML = createMediaIconSvg(item.mediaType, 11);
+    wrap.appendChild(typeBadge);
 
     const itemCats =
       Array.isArray(item.categories) && item.categories.length > 0
@@ -730,40 +874,6 @@ function initPhotosPage() {
       }
     }
 
-    if (item.mediaType === "video") {
-      const playBadge = document.createElement("span");
-      playBadge.className = "photo-card-play-badge";
-      playBadge.setAttribute("aria-hidden", "true");
-      playBadge.innerHTML = createMediaIconSvg("video", 18);
-      wrap.appendChild(playBadge);
-    } else if (item.mediaType === "document" || item.mediaType === "audio") {
-      const typeBadge = document.createElement("span");
-      typeBadge.className = "photo-card-type-badge";
-      typeBadge.setAttribute("aria-hidden", "true");
-      const badgeLabel = item.mediaType === "audio" ? "Audio" : "Doc";
-      typeBadge.innerHTML = `${createMediaIconSvg(item.mediaType, 12)}<span>${escapeHtml(badgeLabel)}</span>`;
-      wrap.appendChild(typeBadge);
-    }
-
-    // Compact bottom overlay ONLY when curated title or date_recorded exists
-    if (item.title || item.dateRecorded) {
-      const overlay = document.createElement("div");
-      overlay.className = "photo-card-overlay";
-      if (item.title) {
-        const titleSpan = document.createElement("span");
-        titleSpan.className = "photo-card-overlay-title";
-        titleSpan.textContent = item.title;
-        overlay.appendChild(titleSpan);
-      }
-      if (item.dateRecorded) {
-        const dateSpan = document.createElement("span");
-        dateSpan.className = "photo-card-overlay-date";
-        dateSpan.textContent = item.dateRecorded;
-        overlay.appendChild(dateSpan);
-      }
-      wrap.appendChild(overlay);
-    }
-
     btn.appendChild(wrap);
     return btn;
   }
@@ -783,28 +893,34 @@ function initPhotosPage() {
     updateLoadMoreVisibility();
   }
 
-  function renderTypePills() {
+  function syncTypeSelect() {
     availableTypes = getAvailableMediaTypes(allPhotos);
-    if (!typesEl) return;
-    if (availableTypes.length <= 1) {
-      typesEl.hidden = true;
-      typesEl.innerHTML = "";
-      return;
-    }
-    typesEl.hidden = false;
-    typesEl.innerHTML = "";
+    if (!typeSelectEl) return;
 
-    const entries = [{ key: "all", label: "All" }].concat(availableTypes);
-    for (const entry of entries) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      const isActive = entry.key === activeType;
-      btn.className = isActive ? "ui-btn photos-type-btn active" : "ui-btn photos-type-btn";
-      btn.dataset.mediaType = entry.key;
-      btn.setAttribute("aria-pressed", isActive ? "true" : "false");
-      btn.textContent = entry.label;
-      typesEl.appendChild(btn);
+    const counts = { photo: 0, video: 0, document: 0, audio: 0 };
+    for (const item of allPhotos) {
+      const t = item && item.mediaType ? item.mediaType : "photo";
+      if (t in counts) counts[t] += 1;
     }
+
+    const total = allPhotos.length;
+    const frag = document.createDocumentFragment();
+    const allOpt = document.createElement("option");
+    allOpt.value = "all";
+    allOpt.textContent = total > 0 ? `All Types (${total})` : "All Types";
+    frag.appendChild(allOpt);
+
+    for (const t of MEDIA_TYPE_ORDER) {
+      const opt = document.createElement("option");
+      opt.value = t;
+      const baseLabel = MEDIA_TYPE_LABELS[t] || t;
+      opt.textContent = total > 0 ? `${baseLabel} (${counts[t]})` : baseLabel;
+      frag.appendChild(opt);
+    }
+
+    typeSelectEl.innerHTML = "";
+    typeSelectEl.appendChild(frag);
+    typeSelectEl.value = MEDIA_TYPE_ORDER.includes(activeType) ? activeType : "all";
   }
 
   function sizeSelectToDefaultOption(selectEl) {
@@ -1039,7 +1155,7 @@ function initPhotosPage() {
     if (placeSelectEl) placeSelectEl.value = "all";
     if (decadeSelectEl) decadeSelectEl.value = "all";
     if (categorySelectEl) categorySelectEl.value = "all";
-    renderTypePills();
+    syncTypeSelect();
     applyFilters(opts);
   }
 
@@ -1160,6 +1276,12 @@ function initPhotosPage() {
     lightboxImgEl.style.transform =
       imgScale > 1 ? `translate(${imgTx}px, ${imgTy}px) scale(${imgScale})` : "";
     lightboxStageEl.classList.toggle("is-zoomed", imgScale > 1);
+    if (lightboxZoomBtn) {
+      const zoomed = imgScale > 1;
+      lightboxZoomBtn.setAttribute("aria-pressed", zoomed ? "true" : "false");
+      lightboxZoomBtn.textContent = zoomed ? "1x" : "2x";
+      lightboxZoomBtn.setAttribute("aria-label", zoomed ? "Reset zoom to 1x" : "Zoom in to 2x");
+    }
   }
 
   function zoomToScale(nextScale, clientX, clientY, animate = false) {
@@ -1203,7 +1325,7 @@ function initPhotosPage() {
   function buildCopyLinkUrl(item) {
     const base = `${window.location.origin}${window.location.pathname}`;
     if (item && item.id) {
-      return `${base}?photo=${encodeURIComponent(item.id)}`;
+      return `${base}?media=${encodeURIComponent(item.id)}`;
     }
     return base;
   }
@@ -1217,7 +1339,51 @@ function initPhotosPage() {
     }
   }
 
+  const SLIDESHOW_INTERVAL_MS = 4500;
+
+  function stopSlideshow() {
+    if (slideshowTimer) {
+      clearInterval(slideshowTimer);
+      slideshowTimer = null;
+    }
+    if (lightboxSlideshowBtn) {
+      lightboxSlideshowBtn.setAttribute("aria-pressed", "false");
+      lightboxSlideshowBtn.textContent = "Slideshow";
+      lightboxSlideshowBtn.setAttribute("aria-label", "Start slideshow");
+    }
+  }
+
+  function startSlideshow() {
+    if (lightboxEl.hidden || filteredPhotos.length <= 1) return;
+    stopSlideshow();
+    if (lightboxSlideshowBtn) {
+      lightboxSlideshowBtn.setAttribute("aria-pressed", "true");
+      lightboxSlideshowBtn.textContent = "Pause";
+      lightboxSlideshowBtn.setAttribute("aria-label", "Pause slideshow");
+    }
+    slideshowTimer = setInterval(() => {
+      if (lightboxEl.hidden || isMemberDrawerOpen() || filteredPhotos.length <= 1) {
+        stopSlideshow();
+        return;
+      }
+      showLightboxItem(activeIndex + 1);
+    }, SLIDESHOW_INTERVAL_MS);
+  }
+
+  function toggleSlideshow() {
+    if (slideshowTimer) {
+      stopSlideshow();
+    } else {
+      startSlideshow();
+    }
+  }
+
   function clearLightboxEmbed() {
+    if (lightboxOpenPlayerEl) {
+      lightboxOpenPlayerEl.hidden = true;
+      lightboxOpenPlayerEl.removeAttribute("href");
+      lightboxOpenPlayerEl.textContent = "Open Source";
+    }
     if (!lightboxMediaEmbedEl) return;
     lightboxMediaEmbedEl.querySelectorAll("video, audio").forEach((mediaEl) => {
       try {
@@ -1244,7 +1410,9 @@ function initPhotosPage() {
     clearLightboxEmbed();
     resetZoom(false);
     lightboxImgEl.hidden = true;
+    lightboxImgEl.classList.remove("is-document-mat");
     lightboxImgEl.removeAttribute("src");
+    if (lightboxZoomBtn) lightboxZoomBtn.hidden = true;
     if (lightboxErrorTextEl) {
       lightboxErrorTextEl.textContent = message || "Media unavailable";
     }
@@ -1263,9 +1431,21 @@ function initPhotosPage() {
       btn.type = "button";
       btn.className = "photo-filmstrip-item";
       btn.dataset.filmIdx = String(idx);
+      btn.dataset.mediaType = item.mediaType;
       btn.setAttribute("aria-label", `View ${getAccessibleLabel(item, idx)}`);
 
-      if (item.thumbnailUrl) {
+      const createMiniTile = () => {
+        const tile = document.createElement("span");
+        tile.className = `photo-filmstrip-tile is-${item.mediaType}`;
+        tile.setAttribute("aria-hidden", "true");
+        tile.innerHTML = createMediaIconSvg(item.mediaType, 16);
+        return tile;
+      };
+
+      const hasThumb =
+        item.mediaType !== "audio" && Boolean(item.hasVisualThumbnail && item.thumbnailUrl);
+
+      if (hasThumb) {
         const img = document.createElement("img");
         img.className = "photo-filmstrip-thumb";
         img.src = item.thumbnailUrl;
@@ -1276,17 +1456,23 @@ function initPhotosPage() {
           "error",
           () => {
             img.hidden = true;
+            if (!btn.querySelector(".photo-filmstrip-tile")) {
+              btn.appendChild(createMiniTile());
+            }
           },
           { once: true }
         );
         btn.appendChild(img);
-      }
-      if (item.mediaType !== "photo") {
-        const badge = document.createElement("span");
-        badge.className = "photo-filmstrip-badge";
-        badge.setAttribute("aria-hidden", "true");
-        badge.innerHTML = createMediaIconSvg(item.mediaType, 14);
-        btn.appendChild(badge);
+
+        if (item.mediaType !== "photo") {
+          const badge = document.createElement("span");
+          badge.className = `photo-filmstrip-type-icon is-${item.mediaType}`;
+          badge.setAttribute("aria-hidden", "true");
+          badge.innerHTML = createMediaIconSvg(item.mediaType, 10);
+          btn.appendChild(badge);
+        }
+      } else {
+        btn.appendChild(createMiniTile());
       }
       frag.appendChild(btn);
     });
@@ -1314,6 +1500,13 @@ function initPhotosPage() {
   }
 
   function renderLightboxMetadata(item) {
+    if (lightboxTypeBadgeEl) {
+      const badgeLabel = MEDIA_TYPE_BADGE_LABELS[item.mediaType] || "Photo";
+      lightboxTypeBadgeEl.dataset.mediaType = item.mediaType;
+      lightboxTypeBadgeEl.innerHTML = `${createMediaIconSvg(item.mediaType, 11)}<span>${escapeHtml(badgeLabel)}</span>`;
+      lightboxTypeBadgeEl.hidden = false;
+    }
+
     let hasTopCaption = false;
     let bodyDescription = "";
 
@@ -1474,8 +1667,164 @@ function initPhotosPage() {
     lightboxMembersEl.hidden = !hasMembers;
 
     if (lightboxMetaEl) {
-      lightboxMetaEl.hidden = !(bodyDescription || hasFacts || hasMembers);
+      const hideMetaForAudio = item.mediaType === "audio";
+      lightboxMetaEl.hidden = hideMetaForAudio || !(bodyDescription || hasFacts || hasMembers);
     }
+  }
+
+  function createAudioListeningCard(item, label) {
+    const card = document.createElement("div");
+    card.className = "photo-lightbox-audio-card";
+
+    const header = document.createElement("div");
+    header.className = "photo-lightbox-audio-header";
+    header.innerHTML = createWaveformBannerSvg("photo-lightbox-audio-waveform");
+    const headerIcon = document.createElement("span");
+    headerIcon.className = "photo-lightbox-audio-icon";
+    headerIcon.setAttribute("aria-hidden", "true");
+    headerIcon.innerHTML = createMediaIconSvg("audio", 22);
+    header.appendChild(headerIcon);
+    card.appendChild(header);
+
+    const body = document.createElement("div");
+    body.className = "photo-lightbox-audio-body";
+
+    const titleEl = document.createElement("h2");
+    titleEl.className = "photo-lightbox-audio-title";
+    titleEl.textContent = item.title || "Family Audio Recording";
+    body.appendChild(titleEl);
+
+    const metaParts = [];
+    if (item.dateRecorded) metaParts.push(item.dateRecorded);
+    if (item.locationSummary) metaParts.push(item.locationSummary);
+    if (metaParts.length > 0) {
+      const metaEl = document.createElement("div");
+      metaEl.className = "photo-lightbox-audio-meta";
+      metaEl.textContent = metaParts.join(" · ");
+      body.appendChild(metaEl);
+    }
+
+    if (item.description && item.description.toLowerCase() !== (item.title || "").toLowerCase()) {
+      const descEl = document.createElement("p");
+      descEl.className = "photo-lightbox-audio-desc";
+      descEl.textContent = item.description;
+      body.appendChild(descEl);
+    }
+
+    const memberIds = Array.isArray(item.memberIds) ? item.memberIds : [];
+    const speakers = memberIds.map((id) => memberMap.get(id)).filter(Boolean);
+    if (speakers.length > 0) {
+      const speakersWrap = document.createElement("div");
+      speakersWrap.className = "photo-lightbox-audio-speakers";
+      speakersWrap.setAttribute("aria-label", "Speakers and tagged family members");
+
+      for (const m of speakers) {
+        const name = formatMemberFullName(m);
+        if (!name) continue;
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "photo-audio-speaker-chip";
+        chip.dataset.memberId = String(m.id);
+        chip.setAttribute("aria-label", `Open profile for ${name}`);
+
+        const avatarUrl = getMemberPortraitUrl(m);
+        const initials = getInitials(m.first_name || m.second_name, m.last_name || m.second_last_name);
+        if (avatarUrl) {
+          const img = document.createElement("img");
+          img.className = "photo-audio-speaker-avatar";
+          img.src = avatarUrl;
+          img.alt = "";
+          img.loading = "lazy";
+          img.decoding = "async";
+          img.addEventListener(
+            "error",
+            () => {
+              const fallback = document.createElement("span");
+              fallback.className = "photo-audio-speaker-initials";
+              fallback.setAttribute("aria-hidden", "true");
+              fallback.textContent = initials;
+              if (img.parentNode) img.parentNode.replaceChild(fallback, img);
+            },
+            { once: true }
+          );
+          chip.appendChild(img);
+        } else {
+          const initialsSpan = document.createElement("span");
+          initialsSpan.className = "photo-audio-speaker-initials";
+          initialsSpan.setAttribute("aria-hidden", "true");
+          initialsSpan.textContent = initials;
+          chip.appendChild(initialsSpan);
+        }
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = name;
+        chip.appendChild(nameSpan);
+        speakersWrap.appendChild(chip);
+      }
+
+      if (speakersWrap.childNodes.length > 0) {
+        body.appendChild(speakersWrap);
+      }
+    }
+
+    const playerWrap = document.createElement("div");
+    playerWrap.className = "photo-lightbox-audio-player";
+
+    if (item.isLocalAudio && (item.fullUrl || item.directUrl) && isSafeUrl(item.fullUrl || item.directUrl)) {
+      const audio = document.createElement("audio");
+      audio.className = "photo-lightbox-audio";
+      audio.controls = true;
+      audio.preload = "metadata";
+      audio.src = item.fullUrl || item.directUrl;
+      audio.setAttribute("aria-label", label);
+      audio.addEventListener(
+        "error",
+        () => {
+          if (!lightboxEl.hidden) showLightboxError("Audio unavailable");
+        },
+        { once: true }
+      );
+      playerWrap.appendChild(audio);
+    } else if (item.embedUrl && isSafeUrl(item.embedUrl)) {
+      const frameWrap = document.createElement("div");
+      frameWrap.className = "photo-lightbox-audio-frame";
+      const iframe = document.createElement("iframe");
+      iframe.className = "photo-lightbox-iframe";
+      iframe.src = item.embedUrl;
+      iframe.title = label;
+      iframe.setAttribute("allow", "autoplay");
+      iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      iframe.addEventListener(
+        "load",
+        () => {
+          frameWrap.classList.add("is-loaded");
+        },
+        { once: true }
+      );
+      frameWrap.appendChild(iframe);
+      playerWrap.appendChild(frameWrap);
+
+      if (item.externalPlayerUrl && isSafeUrl(item.externalPlayerUrl)) {
+        const openBtn = document.createElement("a");
+        openBtn.className = "photo-lightbox-audio-open";
+        openBtn.href = item.externalPlayerUrl;
+        openBtn.target = "_blank";
+        openBtn.rel = "noopener";
+        openBtn.textContent = "Open Source";
+        playerWrap.appendChild(openBtn);
+        if (lightboxOpenPlayerEl) {
+          lightboxOpenPlayerEl.href = item.externalPlayerUrl;
+          lightboxOpenPlayerEl.textContent = "Open Source";
+          lightboxOpenPlayerEl.hidden = false;
+        }
+      }
+    } else {
+      return null;
+    }
+
+    body.appendChild(playerWrap);
+    card.appendChild(body);
+    return card;
   }
 
   function showLightboxItem(index) {
@@ -1488,14 +1837,33 @@ function initPhotosPage() {
     clearLightboxEmbed();
     resetZoom(false);
     lightboxErrorEl.hidden = true;
+    lightboxImgEl.classList.remove("is-document-mat");
+
+    const shouldPauseSlideshow =
+      item.mediaType === "video" ||
+      item.mediaType === "audio" ||
+      (item.mediaType === "document" && !item.isImageAsset);
+    if (shouldPauseSlideshow && slideshowTimer) {
+      stopSlideshow();
+    }
+
+    if (lightboxZoomBtn) {
+      lightboxZoomBtn.hidden = !item.isImageAsset;
+    }
+    if (lightboxSlideshowBtn) {
+      lightboxSlideshowBtn.hidden = count <= 1;
+    }
 
     lightboxCounterEl.textContent = `${activeIndex + 1} / ${count}`;
     renderLightboxMetadata(item);
 
-    if (item.mediaType === "photo") {
+    if (item.isImageAsset) {
       lightboxImgEl.hidden = false;
       lightboxImgEl.alt = label;
       lightboxImgEl.src = item.fullUrl || item.thumbnailUrl;
+      if (item.mediaType === "document") {
+        lightboxImgEl.classList.add("is-document-mat");
+      }
     } else if (item.mediaType === "video") {
       lightboxImgEl.hidden = true;
       lightboxImgEl.removeAttribute("src");
@@ -1526,15 +1894,31 @@ function initPhotosPage() {
         iframe.src = item.embedUrl;
         iframe.title = label;
         iframe.setAttribute(
-          "sandbox",
-          "allow-scripts allow-same-origin allow-presentation allow-popups"
+          "allow",
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
         );
-        iframe.setAttribute("allow", "encrypted-media; picture-in-picture; fullscreen");
         iframe.setAttribute("allowfullscreen", "");
         iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        iframe.addEventListener(
+          "load",
+          () => {
+            frameWrap.classList.add("is-loaded");
+          },
+          { once: true }
+        );
         frameWrap.appendChild(iframe);
         lightboxMediaEmbedEl.appendChild(frameWrap);
         lightboxMediaEmbedEl.hidden = false;
+        if (
+          lightboxOpenPlayerEl &&
+          item.provider === "google_drive" &&
+          item.externalPlayerUrl &&
+          isSafeUrl(item.externalPlayerUrl)
+        ) {
+          lightboxOpenPlayerEl.href = item.externalPlayerUrl;
+          lightboxOpenPlayerEl.textContent = "Open Source";
+          lightboxOpenPlayerEl.hidden = false;
+        }
       } else {
         showLightboxError("Video unavailable");
       }
@@ -1542,76 +1926,37 @@ function initPhotosPage() {
       lightboxImgEl.hidden = true;
       lightboxImgEl.removeAttribute("src");
 
-      if (item.isLocalAudio && item.directUrl && isSafeUrl(item.directUrl)) {
-        const card = document.createElement("div");
-        card.className = "photo-lightbox-audio-card";
-        card.innerHTML = createMediaIconSvg("audio", 36);
-        const titleEl = document.createElement("span");
-        titleEl.className = "photo-lightbox-audio-label";
-        titleEl.textContent = item.title || "Family Audio Recording";
-        const audio = document.createElement("audio");
-        audio.className = "photo-lightbox-audio";
-        audio.controls = true;
-        audio.preload = "metadata";
-        audio.src = item.directUrl;
-        audio.addEventListener(
-          "error",
-          () => {
-            if (!lightboxEl.hidden) showLightboxError("Audio unavailable");
-          },
-          { once: true }
-        );
-        card.appendChild(titleEl);
-        card.appendChild(audio);
-        lightboxMediaEmbedEl.appendChild(card);
-        lightboxMediaEmbedEl.hidden = false;
-      } else if (item.embedUrl && isSafeUrl(item.embedUrl)) {
-        const frameWrap = document.createElement("div");
-        frameWrap.className = "photo-lightbox-doc-frame";
-        const iframe = document.createElement("iframe");
-        iframe.className = "photo-lightbox-iframe";
-        iframe.src = item.embedUrl;
-        iframe.title = label;
-        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups");
-        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        frameWrap.appendChild(iframe);
-        lightboxMediaEmbedEl.appendChild(frameWrap);
+      const audioCard = createAudioListeningCard(item, label);
+      if (audioCard) {
+        lightboxMediaEmbedEl.appendChild(audioCard);
         lightboxMediaEmbedEl.hidden = false;
       } else {
         showLightboxError("Audio unavailable");
       }
     } else {
-      // Document
+      // PDF & Cloud Document (non-image document)
       lightboxImgEl.hidden = true;
       lightboxImgEl.removeAttribute("src");
 
-      if (item.embedUrl && isSafeUrl(item.embedUrl)) {
+      const docSrc = item.embedUrl || item.directUrl;
+      if (docSrc && isSafeUrl(docSrc)) {
         const frameWrap = document.createElement("div");
         frameWrap.className = "photo-lightbox-doc-frame";
         const iframe = document.createElement("iframe");
         iframe.className = "photo-lightbox-iframe";
-        iframe.src = item.embedUrl;
+        iframe.src = docSrc;
         iframe.title = label;
-        iframe.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups");
         iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+        iframe.addEventListener(
+          "load",
+          () => {
+            frameWrap.classList.add("is-loaded");
+          },
+          { once: true }
+        );
         frameWrap.appendChild(iframe);
         lightboxMediaEmbedEl.appendChild(frameWrap);
         lightboxMediaEmbedEl.hidden = false;
-      } else if (item.isLocalPdf && item.directUrl && isSafeUrl(item.directUrl)) {
-        const frameWrap = document.createElement("div");
-        frameWrap.className = "photo-lightbox-doc-frame";
-        const iframe = document.createElement("iframe");
-        iframe.className = "photo-lightbox-iframe";
-        iframe.src = item.directUrl;
-        iframe.title = label;
-        iframe.setAttribute("sandbox", "allow-same-origin");
-        frameWrap.appendChild(iframe);
-        lightboxMediaEmbedEl.appendChild(frameWrap);
-        lightboxMediaEmbedEl.hidden = false;
-      } else if (item.thumbnailUrl) {
-        lightboxImgEl.hidden = false;
-        lightboxImgEl.alt = label;
-        lightboxImgEl.src = item.thumbnailUrl;
       } else {
         showLightboxError("Document preview unavailable");
       }
@@ -1726,12 +2071,14 @@ function initPhotosPage() {
   function closeLightbox(opts = {}) {
     if (lightboxEl.hidden) return;
     const fromPopstate = Boolean(opts && opts.fromPopstate);
+    stopSlideshow();
     clearLightboxEmbed();
     lightboxEl.hidden = true;
     if (!opts.keepScrollLock) {
       document.body.classList.remove("drawer-open");
     }
     resetZoom(false);
+    lightboxImgEl.classList.remove("is-document-mat");
     lightboxImgEl.removeAttribute("src");
     activeIndex = -1;
     syncUrlParams();
@@ -1775,6 +2122,7 @@ function initPhotosPage() {
     const m = memberMap.get(Number(memberId));
     if (!m) return;
     if (!lightboxEl.hidden) {
+      stopSlideshow();
       pauseLightboxMedia();
     }
     currentDrawerMemberId = m.id;
@@ -1877,14 +2225,10 @@ function initPhotosPage() {
     });
   }
 
-  if (typesEl) {
-    typesEl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".photos-type-btn[data-media-type]");
-      if (!btn) return;
-      const next = btn.dataset.mediaType;
-      if (next === activeType) return;
-      activeType = next;
-      renderTypePills();
+  if (typeSelectEl) {
+    typeSelectEl.addEventListener("change", () => {
+      const val = typeSelectEl.value;
+      activeType = MEDIA_TYPE_ORDER.includes(val) ? val : "all";
       applyFilters();
     });
   }
@@ -1918,7 +2262,7 @@ function initPhotosPage() {
         if (placeSelectEl) placeSelectEl.value = "all";
       } else if (key === "type") {
         activeType = "all";
-        renderTypePills();
+        if (typeSelectEl) typeSelectEl.value = "all";
       } else if (key === "category") {
         activeCategory = "all";
         if (categorySelectEl) categorySelectEl.value = "all";
@@ -2059,9 +2403,38 @@ function initPhotosPage() {
     });
   }
 
-  lightboxPrevBtn.addEventListener("click", () => stepLightbox(-1));
-  lightboxNextBtn.addEventListener("click", () => stepLightbox(1));
+  if (lightboxZoomBtn) {
+    lightboxZoomBtn.addEventListener("click", () => {
+      toggleZoom();
+    });
+  }
+
+  if (lightboxSlideshowBtn) {
+    lightboxSlideshowBtn.addEventListener("click", () => {
+      toggleSlideshow();
+    });
+  }
+
+  lightboxPrevBtn.addEventListener("click", () => {
+    stopSlideshow();
+    stepLightbox(-1);
+  });
+  lightboxNextBtn.addEventListener("click", () => {
+    stopSlideshow();
+    stepLightbox(1);
+  });
   lightboxCloseBtn.addEventListener("click", () => closeLightbox());
+
+  if (lightboxMediaEmbedEl) {
+    lightboxMediaEmbedEl.addEventListener("click", (e) => {
+      const chip = e.target.closest(".photo-audio-speaker-chip[data-member-id]");
+      if (!chip) return;
+      if (document.activeElement !== chip && typeof chip.focus === "function") {
+        chip.focus({ preventScroll: true });
+      }
+      openMemberDrawer(chip.dataset.memberId);
+    });
+  }
 
   lightboxStageEl.addEventListener("click", (e) => {
     if (
@@ -2177,11 +2550,22 @@ function initPhotosPage() {
     };
   }
 
+  function isInsideInteractiveMediaStage(target) {
+    if (!target || typeof target.closest !== "function") return false;
+    return Boolean(
+      target.closest(
+        ".photo-lightbox-embed, video, audio, iframe, .photo-lightbox-video-frame, .photo-lightbox-doc-frame, .photo-lightbox-audio-card"
+      )
+    );
+  }
+
   lightboxStageEl.addEventListener(
     "touchstart",
     (e) => {
       if (lightboxEl.hidden) return;
-      if (!lightboxMediaEmbedEl.hidden && lightboxMediaEmbedEl.contains(e.target)) {
+      if (!lightboxMediaEmbedEl.hidden || isInsideInteractiveMediaStage(e.target)) {
+        touchStartX = null;
+        touchStartY = null;
         return;
       }
       if (e.touches.length === 2 && !lightboxImgEl.hidden) {
@@ -2224,7 +2608,7 @@ function initPhotosPage() {
     "touchmove",
     (e) => {
       if (lightboxEl.hidden) return;
-      if (!lightboxMediaEmbedEl.hidden && lightboxMediaEmbedEl.contains(e.target)) {
+      if (!lightboxMediaEmbedEl.hidden || isInsideInteractiveMediaStage(e.target)) {
         return;
       }
       if (e.touches.length === 2 && pinchStartDist !== null && !lightboxImgEl.hidden) {
@@ -2258,6 +2642,11 @@ function initPhotosPage() {
   );
 
   function handleTouchEnd(e) {
+    if (!lightboxMediaEmbedEl.hidden || isInsideInteractiveMediaStage(e.target)) {
+      touchStartX = null;
+      touchStartY = null;
+      return;
+    }
     if (e.touches.length < 2) {
       pinchStartDist = null;
       pinchLastMidX = null;
@@ -2330,18 +2719,21 @@ function initPhotosPage() {
       e.preventDefault();
       stepLightbox(1);
     } else if (
+      !lightboxImgEl.hidden &&
       (e.ctrlKey || e.metaKey) &&
       (e.key === "+" || e.key === "=" || e.code === "NumpadAdd")
     ) {
       e.preventDefault();
       zoomToScale(imgScale * 1.25, undefined, undefined, true);
     } else if (
+      !lightboxImgEl.hidden &&
       (e.ctrlKey || e.metaKey) &&
       (e.key === "-" || e.key === "_" || e.code === "NumpadSubtract")
     ) {
       e.preventDefault();
       zoomToScale(imgScale / 1.25, undefined, undefined, true);
     } else if (
+      !lightboxImgEl.hidden &&
       (e.ctrlKey || e.metaKey) &&
       (e.key === "0" || e.code === "Numpad0")
     ) {
@@ -2386,7 +2778,7 @@ function initPhotosPage() {
   const photosLoadingTextEl = document.getElementById("photos-loading-text");
   const slowLoadTimerId = setTimeout(() => {
     if (photosLoadingTextEl && photosLoadingTextEl.isConnected && !statusEl.hidden) {
-      photosLoadingTextEl.textContent = "Still loading photographs...";
+      photosLoadingTextEl.textContent = "Still loading media...";
     }
   }, 4000);
 
@@ -2423,7 +2815,7 @@ function initPhotosPage() {
       allPhotos = buildMediaCatalog(data, placesMap);
 
       // Render filter options first, then apply URL deep-link params
-      renderTypePills();
+      syncTypeSelect();
       renderPersonSelect();
       renderPlaceSelect();
       renderDecadeSelect();
@@ -2451,9 +2843,9 @@ function initPhotosPage() {
       }
 
       const rawType = (params.get("type") || "").trim().toLowerCase();
-      if (availableTypes.some((t) => t.key === rawType)) {
+      if (MEDIA_TYPE_ORDER.includes(rawType)) {
         activeType = rawType;
-        renderTypePills();
+        syncTypeSelect();
       }
 
       const rawCat = (params.get("category") || "").trim().toLowerCase();
@@ -2480,9 +2872,9 @@ function initPhotosPage() {
       applyFilters({ skipUrlSync: true });
 
       const persistedDrawerId = getPersistedDrawerMemberId();
-      const rawPhotoParam = (params.get("photo") || "").trim();
-      if (rawPhotoParam) {
-        openPhotoById(rawPhotoParam);
+      const rawMediaParam = (params.get("media") || params.get("photo") || "").trim();
+      if (rawMediaParam) {
+        openPhotoById(rawMediaParam);
       }
       if (persistedDrawerId !== null) {
         const persistedNum = Number(persistedDrawerId);
@@ -2496,7 +2888,7 @@ function initPhotosPage() {
     .catch(() => {
       countEl.hidden = false;
       countEl.textContent = "Unavailable";
-      if (personInputEl) personInputEl.placeholder = "Search photographs...";
+      if (personInputEl) personInputEl.placeholder = "Search media...";
       setStatus("Unable to load media", "Please try again in a moment.");
     })
     .finally(() => {

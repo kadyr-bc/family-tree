@@ -4,161 +4,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="data-version" content="4e02d5ff">
-  <title>Photos | Brito Fernandez Family Archive</title>
+  <meta http-equiv="refresh" content="0; url=media.html">
+  <title>Media | Brito Fernandez Family Archive</title>
   <link rel="icon" type="image/jpeg" href="res/logo/logo.jpg">
-  <link rel="stylesheet" href="css/tokens.css?v=e0457e31">
-  <link rel="stylesheet" href="css/base.css?v=0b94d874">
-  <link rel="stylesheet" href="css/header.css?v=79ce8271">
-  <link rel="stylesheet" href="css/drawer.css?v=5b96a957">
-  <link rel="stylesheet" href="css/picker.css?v=b0960287">
-  <link rel="stylesheet" href="css/photos.css?v=065b91c2">
-  <script type="importmap">
-  {
-    "imports": {
-      "./js/components/family-header.js": "./js/components/family-header.js?v=238e8245",
-      "./js/components/member-drawer.js": "./js/components/member-drawer.js?v=d9039633",
-      "./js/components/nfd-picker.js": "./js/components/nfd-picker.js?v=8361ca29",
-      "./js/core/data.js": "./js/core/data.js?v=3a70d7c7",
-      "./js/core/format.js": "./js/core/format.js?v=6e0700af",
-      "./js/core/graph.js": "./js/core/graph.js?v=0f473c40",
-      "./js/core/media.js": "./js/core/media.js?v=4bc6075d"
-    }
-  }
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        if (params.has("photo") && !params.has("media")) {
+          var photoId = params.get("photo");
+          params.delete("photo");
+          if (photoId) params.set("media", photoId);
+        } else if (params.has("photo")) {
+          params.delete("photo");
+        }
+        var qs = params.toString();
+        var target = "media.html" + (qs ? "?" + qs : "") + (window.location.hash || "");
+        window.location.replace(target);
+      } catch (_err) {
+        window.location.replace("media.html");
+      }
+    })();
   </script>
 </head>
 
 <body>
-
-  <family-header active="photos"></family-header>
-
-  <main class="page-shell">
-
-    <section class="page-toolbar photos-toolbar" aria-label="Gallery controls">
-      <div class="page-toolbar-row photos-toolbar-row">
-        <div class="ui-search-wrap photos-person-wrap">
-          <svg class="ui-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            type="text"
-            id="photo-person-input"
-            class="ui-search-input photos-person-input"
-            placeholder="Search photographs..."
-            autocomplete="off"
-            aria-label="Search photos and media"
-          />
-          <button type="button" id="photo-person-clear" class="search-clear-btn photos-person-clear" aria-label="Clear search">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
-        </div>
-
-        <select id="photo-person-select" class="ui-select photos-select" aria-label="Filter by person" hidden>
-          <option value="all">All People</option>
-        </select>
-
-        <select id="photo-place-select" class="ui-select photos-select" aria-label="Filter by place" hidden>
-          <option value="all">All Places</option>
-        </select>
-
-        <select id="photo-decade-select" class="ui-select photos-select" aria-label="Filter by decade" hidden>
-          <option value="all">All Decades</option>
-        </select>
-
-        <select id="photo-category-select" class="ui-select photos-select" aria-label="Filter by category" hidden>
-          <option value="all">All Categories</option>
-        </select>
-
-        <select id="photo-sort-select" class="ui-select photos-select" aria-label="Sort media">
-          <option value="newest">Newest First</option>
-          <option value="oldest">Oldest First</option>
-          <option value="recent">Recently Added</option>
-        </select>
-
-        <div id="photo-types" class="photos-type-pills" role="group" aria-label="Filter by media type" hidden></div>
-
-        <span id="photo-count" class="photos-toolbar-meta" aria-live="polite" hidden></span>
-
-        <div class="photos-density-group" role="group" aria-label="Thumbnail size">
-          <button type="button" class="ui-btn photos-density-btn active" data-density="comfortable" aria-pressed="true">Large</button>
-          <button type="button" class="ui-btn photos-density-btn" data-density="compact" aria-pressed="false">Small</button>
-        </div>
-      </div>
-
-      <div id="photos-active-filters" class="page-toolbar-row photos-active-filters" aria-label="Active filters" hidden></div>
-    </section>
-
-    <section class="page-content">
-      <div id="photos-grid" class="photos-grid" data-density="comfortable" aria-live="polite" hidden></div>
-
-      <div id="photos-load-more" class="photos-load-more" hidden>
-        <div id="photos-sentinel" class="photos-sentinel" aria-hidden="true"></div>
-        <button type="button" id="btn-load-more-photos" class="ui-btn photos-load-more-btn">Load more</button>
-      </div>
-
-      <div id="photos-status" class="page-loading-card" role="status" aria-live="polite">
-        <span class="page-loading-spinner" aria-hidden="true"></span>
-        <span id="photos-loading-text">Loading photographs...</span>
-      </div>
-    </section>
-
-  </main>
-
-  <member-drawer></member-drawer>
-
-  <div id="photo-lightbox" class="photo-lightbox" role="dialog" aria-modal="true" aria-label="Media viewer" tabindex="-1" hidden>
-    <div class="photo-lightbox-bar">
-      <div class="photo-lightbox-info">
-        <span id="lightbox-counter" class="photo-lightbox-counter" aria-live="polite"></span>
-        <span id="lightbox-category" class="photo-lightbox-category" hidden></span>
-        <span id="lightbox-caption" class="photo-lightbox-caption" hidden></span>
-      </div>
-      <div class="photo-lightbox-actions">
-        <button type="button" id="lightbox-copy-link" class="photo-lightbox-action" aria-label="Share this item">Share</button>
-        <button type="button" id="lightbox-close" class="photo-lightbox-action" aria-label="Close media viewer">Close</button>
-        <span id="lightbox-live-status" class="sr-only" role="status" aria-live="polite"></span>
-      </div>
-    </div>
-
-    <div id="lightbox-stage" class="photo-lightbox-stage">
-      <div id="lightbox-viewport" class="photo-lightbox-viewport">
-        <img id="lightbox-img" class="photo-lightbox-img" src="" alt="" decoding="async" />
-        <div id="lightbox-media-embed" class="photo-lightbox-embed" hidden></div>
-      </div>
-
-      <div id="lightbox-error" class="photo-lightbox-error" hidden>
-        <span id="lightbox-error-text">Media unavailable</span>
-      </div>
-    </div>
-
-    <div id="lightbox-meta" class="photo-lightbox-meta" hidden>
-      <p id="lightbox-description" class="photo-lightbox-description" hidden></p>
-      <div id="lightbox-facts" class="photo-lightbox-facts" hidden></div>
-      <div id="lightbox-members" class="photo-lightbox-members" aria-label="Tagged family members" hidden></div>
-    </div>
-
-    <div class="photo-lightbox-footer">
-      <button type="button" id="lightbox-prev" class="photo-lightbox-nav photo-lightbox-nav-prev" aria-label="Previous item">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-
-      <div id="lightbox-filmstrip" class="photo-lightbox-filmstrip" role="region" aria-label="Media thumbnails" hidden></div>
-
-      <button type="button" id="lightbox-next" class="photo-lightbox-nav photo-lightbox-nav-next" aria-label="Next item">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
-    </div>
-  </div>
-
-  <script type="module" src="js/pages/photos.js?v=9676485a"></script>
+  <noscript>
+    <p><a href="media.html">Continue to Media</a></p>
+  </noscript>
 </body>
 
 </html>

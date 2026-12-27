@@ -2,7 +2,25 @@
 import { getInitials } from "./format.js";
 
   const LOCAL_VIDEO_PATH_RE = /^(?:res\/media\/video|local_media\/video)\//i;
+  const LOCAL_AUDIO_PATH_RE = /^(?:res\/media\/audio|local_media\/audio)\//i;
+  const IMAGE_ASSET_EXT_RE = /\.(?:jpe?g|png|webp|gif|avif)$/i;
+  const PDF_EXT_RE = /\.pdf$/i;
   const VIDEO_EXT_RE = /\.(?:mp4|mov|webm|m4v|ogv)$/i;
+  const AUDIO_EXT_RE = /\.(?:mp3|wav|m4a|ogg|aac|flac)$/i;
+  const DOC_EXT_RE = /\.(?:pdf|docx?|xlsx?|pptx?|txt|csv)$/i;
+
+  function _normalizeMediaType(rawType, normPath, provider, isLocalVideo, isLocalAudio) {
+    const t = typeof rawType === "string" ? rawType.trim().toLowerCase() : "";
+    if (t === "photo" || t === "image") return "photo";
+    if (t === "video") return "video";
+    if (t === "document" || t === "doc" || t === "pdf") return "document";
+    if (t === "audio") return "audio";
+
+    if (provider === "youtube" || isLocalVideo || VIDEO_EXT_RE.test(normPath)) return "video";
+    if (isLocalAudio || AUDIO_EXT_RE.test(normPath)) return "audio";
+    if (DOC_EXT_RE.test(normPath)) return "document";
+    return "photo";
+  }
 
 const PROFILE_PHOTO_CATEGORY = "Profile Photos";
 
@@ -43,10 +61,48 @@ const PROFILE_PHOTO_CATEGORY = "Profile Photos";
     return h === d || h.endsWith("." + d);
   }
 
-  function resolveMediaUrl(rawUrl, storageProvider) {
+  function _parseYouTubeStartSeconds(rawValue) {
+    if (rawValue === null || rawValue === undefined) return 0;
+    const s = String(rawValue).trim().toLowerCase();
+    if (!s) return 0;
+    if (/^\d+$/.test(s)) {
+      const n = parseInt(s, 10);
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+    const match = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+    if (!match || (!match[1] && !match[2] && !match[3])) return 0;
+    const hours = match[1] ? parseInt(match[1], 10) : 0;
+    const minutes = match[2] ? parseInt(match[2], 10) : 0;
+    const seconds = match[3] ? parseInt(match[3], 10) : 0;
+    const total = hours * 3600 + minutes * 60 + seconds;
+    return Number.isFinite(total) && total > 0 ? total : 0;
+  }
+
+  function resolveMediaUrl(rawUrlOrItem, storageProvider, rawMediaTypeArg) {
+    let rawUrl = rawUrlOrItem;
+    let providerInput = storageProvider;
+    let rawMediaType = rawMediaTypeArg;
+    let customThumbUrl = null;
+
+    if (rawUrlOrItem && typeof rawUrlOrItem === "object") {
+      rawUrl =
+        typeof rawUrlOrItem.url === "string" && rawUrlOrItem.url.trim()
+          ? rawUrlOrItem.url.trim()
+          : (typeof rawUrlOrItem.file_path === "string" ? rawUrlOrItem.file_path.trim() : "");
+      if (!providerInput && rawUrlOrItem.storage_provider) {
+        providerInput = rawUrlOrItem.storage_provider;
+      }
+      if (!rawMediaType && rawUrlOrItem.media_type) {
+        rawMediaType = rawUrlOrItem.media_type;
+      }
+      if (typeof rawUrlOrItem.thumbnail_url === "string" && isSafeUrl(rawUrlOrItem.thumbnail_url)) {
+        customThumbUrl = rawUrlOrItem.thumbnail_url.trim();
+      }
+    }
+
     if (!isSafeUrl(rawUrl)) return null;
     const url = rawUrl.trim();
-    const provider = storageProvider ? String(storageProvider).trim().toLowerCase() : "";
+    const provider = providerInput ? String(providerInput).trim().toLowerCase() : "";
 
     let parsedUrl = null;
     try {
@@ -56,6 +112,7 @@ const PROFILE_PHOTO_CATEGORY = "Profile Photos";
     }
     const host = parsedUrl ? parsedUrl.hostname : "";
     const isAbsolute = /^https?:\/\//i.test(url);
+    const normPath = (parsedUrl ? parsedUrl.pathname : url).replace(/^\/+/, "");
 
     // Google Drive
     if (provider === "google_drive" || (isAbsolute && _hostnameMatches(host, "drive.google.com"))) {
@@ -65,16 +122,27 @@ const PROFILE_PHOTO_CATEGORY = "Profile Photos";
       const fileId = (dMatch && dMatch[1]) || (qId && /^[A-Za-z0-9_-]+$/.test(qId) ? qId : null);
       if (fileId) {
         const encodedId = encodeURIComponent(fileId);
-        const thumbnailUrl = `https://drive.google.com/thumbnail?id=${encodedId}&sz=w600`;
-        const fullUrl = `https://drive.google.com/thumbnail?id=${encodedId}&sz=w2000`;
+        const driveThumbUrl = `https://drive.google.com/thumbnail?id=${encodedId}&sz=w600`;
+        const driveFullUrl = `https://drive.google.com/thumbnail?id=${encodedId}&sz=w2000`;
+        const previewUrl = `https://drive.google.com/file/d/${encodedId}/preview`;
+        const mediaType = _normalizeMediaType(rawMediaType, normPath, "google_drive", false, false);
+        const isAudio = mediaType === "audio";
+        const isImageAsset = mediaType === "photo";
+        const hasVisualThumbnail = !isAudio;
         return {
           provider: "google_drive",
-          viewUrl: url,
-          directUrl: fullUrl,
-          thumbnailUrl,
-          fullUrl,
-          embedUrl: `https://drive.google.com/file/d/${encodedId}/preview`,
+          mediaType,
+          isImageAsset,
+          isPdf: false,
+          hasVisualThumbnail,
+          viewUrl: previewUrl,
+          directUrl: isAudio ? previewUrl : driveFullUrl,
+          thumbnailUrl: isAudio ? null : driveThumbUrl,
+          fullUrl: isAudio ? previewUrl : driveFullUrl,
+          embedUrl: previewUrl,
+          externalPlayerUrl: previewUrl,
           isLocalVideo: false,
+          isLocalAudio: false,
         };
       }
     }
@@ -102,15 +170,31 @@ const PROFILE_PHOTO_CATEGORY = "Profile Photos";
       }
       if (videoId) {
         const encodedVideoId = encodeURIComponent(videoId);
-        const thumb = `https://img.youtube.com/vi/${encodedVideoId}/hqdefault.jpg`;
+        const rawStart = parsedUrl
+          ? (parsedUrl.searchParams.get("start") ||
+            parsedUrl.searchParams.get("t") ||
+            (parsedUrl.hash ? (parsedUrl.hash.match(/(?:^#|&)t=([^&]+)/i) || [])[1] : null))
+          : null;
+        const startSeconds = _parseYouTubeStartSeconds(rawStart);
+        const thumb = `https://i.ytimg.com/vi/${encodedVideoId}/hqdefault.jpg`;
+        const embedUrl =
+          `https://www.youtube-nocookie.com/embed/${encodedVideoId}?rel=0&playsinline=1` +
+          (startSeconds > 0 ? `&start=${startSeconds}` : "");
+        const mediaType = _normalizeMediaType(rawMediaType, normPath, "youtube", false, false);
         return {
           provider: "youtube",
+          mediaType,
+          isImageAsset: false,
+          isPdf: false,
+          hasVisualThumbnail: true,
           viewUrl: url,
           directUrl: thumb,
           thumbnailUrl: thumb,
           fullUrl: thumb,
-          embedUrl: `https://www.youtube-nocookie.com/embed/${encodedVideoId}`,
+          embedUrl,
+          externalPlayerUrl: url,
           isLocalVideo: false,
+          isLocalAudio: false,
         };
       }
     }
@@ -131,43 +215,135 @@ const PROFILE_PHOTO_CATEGORY = "Profile Photos";
         directUrl = redirUrl.href;
         thumbnailUrl = directUrl;
       }
+      const mediaType = _normalizeMediaType(rawMediaType, normPath, "onedrive", false, false);
+      const embedUrl = parsedUrl && /\/embed/i.test(parsedUrl.pathname) ? url : null;
+      const isImageAsset = mediaType === "photo";
+      const hasVisualThumbnail = mediaType !== "audio" && Boolean(thumbnailUrl);
       return {
         provider: "onedrive",
+        mediaType,
+        isImageAsset,
+        isPdf: false,
+        hasVisualThumbnail,
         viewUrl: url,
         directUrl,
-        thumbnailUrl,
+        thumbnailUrl: mediaType === "audio" ? null : thumbnailUrl,
         fullUrl: directUrl,
-        embedUrl: parsedUrl && /\/embed/i.test(parsedUrl.pathname) ? url : null,
+        embedUrl,
+        externalPlayerUrl: embedUrl || directUrl,
         isLocalVideo: false,
+        isLocalAudio: false,
       };
     }
 
-    // Local video files (res/media/video/... or local_media/video/...)
-    const normPath = (parsedUrl ? parsedUrl.pathname : url).replace(/^\/+/, "");
-    const isLocalVideo =
-      !isAbsolute &&
-      (LOCAL_VIDEO_PATH_RE.test(normPath) || VIDEO_EXT_RE.test(normPath));
+    // Local / Direct URL classification
+    const detectedLocalVideo =
+      !isAbsolute && (LOCAL_VIDEO_PATH_RE.test(normPath) || VIDEO_EXT_RE.test(normPath));
+    const detectedLocalAudio =
+      !isAbsolute && (LOCAL_AUDIO_PATH_RE.test(normPath) || AUDIO_EXT_RE.test(normPath));
+    const isPdf = !isAbsolute && PDF_EXT_RE.test(normPath);
+    const mediaType = _normalizeMediaType(
+      rawMediaType,
+      normPath,
+      provider || "local",
+      detectedLocalVideo,
+      detectedLocalAudio
+    );
+
+    const isLocalVideo = !isAbsolute && (detectedLocalVideo || mediaType === "video");
+    const isLocalAudio = !isAbsolute && (detectedLocalAudio || mediaType === "audio");
+    const isImageAsset =
+      mediaType === "photo" ||
+      (mediaType === "document" && IMAGE_ASSET_EXT_RE.test(normPath));
+
     if (isLocalVideo) {
       return {
         provider: provider || "local",
+        mediaType: "video",
+        isImageAsset: false,
+        isPdf: false,
+        hasVisualThumbnail: false,
         viewUrl: url,
         directUrl: url,
         thumbnailUrl: null,
         fullUrl: url,
         embedUrl: null,
+        externalPlayerUrl: url,
         isLocalVideo: true,
+        isLocalAudio: false,
       };
     }
 
-    // Local / Direct image or document URL
+    if (isLocalAudio || mediaType === "audio") {
+      return {
+        provider: provider || "local",
+        mediaType: "audio",
+        isImageAsset: false,
+        isPdf: false,
+        hasVisualThumbnail: false,
+        viewUrl: url,
+        directUrl: url,
+        thumbnailUrl: null,
+        fullUrl: url,
+        embedUrl: null,
+        externalPlayerUrl: url,
+        isLocalVideo: false,
+        isLocalAudio,
+      };
+    }
+
+    if (isPdf) {
+      const pdfEmbedUrl = url.includes("#") ? url : `${url}#view=FitH`;
+      return {
+        provider: provider || "local",
+        mediaType: "document",
+        isImageAsset: false,
+        isPdf: true,
+        hasVisualThumbnail: Boolean(customThumbUrl),
+        viewUrl: url,
+        directUrl: url,
+        thumbnailUrl: customThumbUrl,
+        fullUrl: url,
+        embedUrl: pdfEmbedUrl,
+        externalPlayerUrl: url,
+        isLocalVideo: false,
+        isLocalAudio: false,
+      };
+    }
+
+    if (mediaType === "document") {
+      return {
+        provider: provider || "local",
+        mediaType: "document",
+        isImageAsset,
+        isPdf: false,
+        hasVisualThumbnail: isImageAsset,
+        viewUrl: url,
+        directUrl: url,
+        thumbnailUrl: isImageAsset ? url : null,
+        fullUrl: url,
+        embedUrl: null,
+        externalPlayerUrl: url,
+        isLocalVideo: false,
+        isLocalAudio: false,
+      };
+    }
+
+    // Local / Direct photo
     return {
       provider: provider || "local",
+      mediaType,
+      isImageAsset,
+      isPdf: false,
+      hasVisualThumbnail: isImageAsset,
       viewUrl: url,
       directUrl: url,
-      thumbnailUrl: url,
+      thumbnailUrl: isImageAsset ? url : null,
       fullUrl: url,
       embedUrl: null,
+      externalPlayerUrl: null,
       isLocalVideo: false,
+      isLocalAudio: false,
     };
   }
 
