@@ -243,7 +243,7 @@ function mountNativeVideoPlayer(embedEl, src, { label, posterUrl, cls, isStillAc
   video.className = cls.video;
   video.controls = false;
   video.playsInline = true;
-  video.preload = "metadata";
+  video.preload = "auto";
   video.setAttribute("playsinline", "");
   video.setAttribute("aria-label", label);
   if (posterUrl && isSafeUrl(posterUrl)) {
@@ -590,12 +590,21 @@ function mountNativeVideoPlayer(embedEl, src, { label, posterUrl, cls, isStillAc
     showControls();
   });
 
-  const commitSeek = () => {
+  const cancelSeek = () => {
     if (!isSeeking) return;
+    isSeeking = false;
+    syncProgress();
+    scheduleHideControls();
+  };
+
+  const commitSeek = () => {
     isSeeking = false;
     const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
     if (duration > 0) {
-      video.currentTime = (Number(seekInput.value) / 1000) * duration;
+      const target = (Number(seekInput.value) / 1000) * duration;
+      if (!Number.isFinite(video.currentTime) || Math.abs(target - video.currentTime) >= 0.25) {
+        video.currentTime = target;
+      }
     }
     syncProgress();
     scheduleHideControls();
@@ -615,10 +624,8 @@ function mountNativeVideoPlayer(embedEl, src, { label, posterUrl, cls, isStillAc
     showControls();
   });
   seekInput.addEventListener("change", commitSeek);
-  seekInput.addEventListener("pointerup", commitSeek);
-  seekInput.addEventListener("pointercancel", commitSeek);
-  seekInput.addEventListener("touchend", commitSeek, { passive: true });
-  seekInput.addEventListener("touchcancel", commitSeek, { passive: true });
+  seekInput.addEventListener("pointercancel", cancelSeek);
+  seekInput.addEventListener("touchcancel", cancelSeek, { passive: true });
 
   video.addEventListener("play", syncPlayState);
   video.addEventListener("pause", syncPlayState);
@@ -744,7 +751,6 @@ export function resolveMediaStageItem(
     thumbnailUrl: thumbRaw ? mapUrl(thumbRaw) : "",
     fullUrl: fullRaw ? (isLocal ? mapUrl(fullRaw) : fullRaw) : "",
     directUrl: directRaw ? (isLocal ? mapUrl(directRaw) : directRaw) : "",
-    streamUrl: resolved.streamUrl || "",
     embedUrl,
     externalPlayerUrl: resolved.externalPlayerUrl || resolved.viewUrl || "",
     viewUrl: resolved.viewUrl || rawUrl,
@@ -907,7 +913,6 @@ export function createAudioStageCard(
   };
 
   const localAudioUrl = item.fullUrl || item.directUrl;
-  const audioStreamUrl = item.streamUrl && isSafeUrl(item.streamUrl) ? item.streamUrl : "";
   if (item.isLocalAudio && localAudioUrl && isSafeUrl(localAudioUrl)) {
     const audio = document.createElement("audio");
     audio.className = cls.audio;
@@ -923,30 +928,6 @@ export function createAudioStageCard(
       { once: true }
     );
     playerWrap.appendChild(audio);
-  } else if (audioStreamUrl) {
-    const audio = document.createElement("audio");
-    audio.className = cls.audio;
-    audio.controls = true;
-    audio.preload = "metadata";
-    audio.src = audioStreamUrl;
-    audio.setAttribute("aria-label", label);
-    audio.addEventListener(
-      "error",
-      () => {
-        if (!isStillActive() || !audio.isConnected) return;
-        if (item.embedUrl && isSafeUrl(item.embedUrl)) {
-          playerWrap.replaceChildren();
-          appendAudioIframe();
-        } else if (typeof onError === "function") {
-          onError("Audio unavailable");
-        }
-      },
-      { once: true }
-    );
-    playerWrap.appendChild(audio);
-    if (typeof onOpenSourceLink === "function" && item.externalPlayerUrl && isSafeUrl(item.externalPlayerUrl)) {
-      onOpenSourceLink(item.externalPlayerUrl, "Open Source");
-    }
   } else if (item.embedUrl && isSafeUrl(item.embedUrl)) {
     appendAudioIframe();
   } else {
@@ -1065,35 +1046,15 @@ export function renderMediaStageContent({
       }
     };
 
-    const nativeVideoUrl =
-      item.isLocalVideo && item.directUrl && isSafeUrl(item.directUrl)
-        ? item.directUrl
-        : (item.streamUrl && isSafeUrl(item.streamUrl) ? item.streamUrl : "");
-
-    if (nativeVideoUrl) {
-      mountNativeVideoPlayer(embedEl, nativeVideoUrl, {
+    if (item.isLocalVideo && item.directUrl && isSafeUrl(item.directUrl)) {
+      mountNativeVideoPlayer(embedEl, item.directUrl, {
         label,
         posterUrl: item.thumbnailUrl,
         cls,
         isStillActive,
-        onFallback: () => {
-          if (!item.isLocalVideo && item.embedUrl && isSafeUrl(item.embedUrl)) {
-            clearMediaEmbed(embedEl);
-            mountVideoIframe();
-            return true;
-          }
-          return false;
-        },
+        onFallback: null,
         onFatalError: onError,
       });
-      if (
-        !item.isLocalVideo &&
-        typeof onOpenSourceLink === "function" &&
-        item.externalPlayerUrl &&
-        isSafeUrl(item.externalPlayerUrl)
-      ) {
-        onOpenSourceLink(item.externalPlayerUrl, "Open Source");
-      }
       return "video";
     }
     if (item.embedUrl && isSafeUrl(item.embedUrl)) {
