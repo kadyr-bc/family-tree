@@ -893,15 +893,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--ui-ctrl-h);
-  padding: 0 0.55rem;
-  font-size: var(--ui-ctrl-font);
+  height: 20px;
+  padding: 0 0.45rem;
+  font-size: 0.68rem;
   font-weight: var(--ui-ctrl-weight);
   line-height: 1;
   color: #f5f5f5;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-micro);
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -1259,15 +1259,16 @@
 .photo-audio-speaker-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  height: 30px;
-  padding: 0 0.55rem 0 0.25rem;
-  font-size: 0.75rem;
+  gap: 0.24rem;
+  height: 20px;
+  padding: 0 0.45rem 0 0.18rem;
+  font-size: 0.68rem;
   font-weight: 500;
+  line-height: 1;
   color: #f5f5f5;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-micro);
   cursor: pointer;
   white-space: nowrap;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
@@ -1285,8 +1286,8 @@
 
 .photo-audio-speaker-avatar,
 .photo-audio-speaker-initials {
-  width: 22px;
-  height: 22px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -1301,7 +1302,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.62rem;
+  font-size: 0.5rem;
   font-weight: 700;
   color: #ffffff;
   background: rgba(255, 255, 255, 0.22);
@@ -1356,14 +1357,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: var(--ui-ctrl-h);
-  padding: 0 0.7rem;
-  font-size: var(--ui-ctrl-font);
+  height: 20px;
+  padding: 0 0.45rem;
+  font-size: 0.68rem;
   font-weight: var(--ui-ctrl-weight);
+  line-height: 1;
   color: #f5f5f5;
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-micro);
   text-decoration: none;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
@@ -1518,10 +1520,10 @@
 .photo-place-chip {
   display: inline-flex;
   align-items: center;
-  height: var(--ui-ctrl-h);
-  gap: 0.28rem;
-  padding: 0 0.5rem;
-  font-size: var(--ui-ctrl-font);
+  height: 20px;
+  gap: 0.24rem;
+  padding: 0 0.45rem;
+  font-size: 0.68rem;
   font-weight: var(--ui-ctrl-weight);
   line-height: 1;
   color: #f5f5f5;
@@ -1530,6 +1532,12 @@
   border-radius: var(--radius-micro);
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.photo-place-chip svg {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
 }
 
 .photo-place-chip:hover {
@@ -1567,10 +1575,10 @@
 .photo-member-chip {
   display: inline-flex;
   align-items: center;
-  height: var(--ui-ctrl-h);
-  gap: 0.3rem;
-  padding: 0 0.5rem;
-  font-size: var(--ui-ctrl-font);
+  height: 20px;
+  gap: 0.24rem;
+  padding: 0 0.45rem;
+  font-size: 0.68rem;
   font-weight: var(--ui-ctrl-weight);
   line-height: 1;
   color: #f5f5f5;
@@ -1833,13 +1841,29 @@
 
   .photo-lightbox-action,
   .photo-place-chip,
-  .photo-member-chip {
-    height: auto;
-    min-height: 24px;
-    padding: 2px 7px;
-    font-size: var(--ui-ctrl-font-mobile);
-    line-height: 1.15;
+  .photo-member-chip,
+  .photo-audio-speaker-chip,
+  .photo-lightbox-audio-open {
+    height: 18px;
+    min-height: 0;
+    padding: 0 0.35rem;
+    font-size: 0.64rem;
+    line-height: 1;
     flex-shrink: 0;
+  }
+
+  .photo-audio-speaker-chip {
+    padding-left: 0.15rem;
+  }
+
+  .photo-audio-speaker-avatar,
+  .photo-audio-speaker-initials {
+    width: 12px;
+    height: 12px;
+  }
+
+  .photo-audio-speaker-initials {
+    font-size: 0.44rem;
   }
 
   .photo-place-chip,
@@ -1968,15 +1992,6 @@
   }
 }
 
-@media (pointer: coarse) and (max-width: 768px) {
-  .photo-lightbox-action,
-  .photo-place-chip,
-  .photo-member-chip {
-    min-height: 28px;
-    padding: 3px 7px;
-  }
-}
-
 @media (max-width: 420px) {
   .photo-lightbox-type-badge {
     padding: 0 0.3rem;
@@ -1984,11 +1999,6 @@
 
   .photo-lightbox-type-badge span {
     display: none;
-  }
-
-  .photo-lightbox-action {
-    padding-left: 6px;
-    padding-right: 6px;
   }
 }
 
@@ -2000,10 +2010,7 @@
 
   .photos-density-btn,
   .photos-filter-chip,
-  .photos-reset-btn,
-  .photo-lightbox-action,
-  .photo-place-chip,
-  .photo-member-chip {
+  .photos-reset-btn {
     height: auto;
     min-height: 30px;
     padding: 4px 10px;
