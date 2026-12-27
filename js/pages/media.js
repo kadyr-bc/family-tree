@@ -485,6 +485,9 @@ function initPhotosPage() {
   const lightboxErrorEl = document.getElementById("lightbox-error");
   const lightboxErrorTextEl = document.getElementById("lightbox-error-text");
   const lightboxMetaEl = document.getElementById("lightbox-meta");
+  const lightboxMetaHeaderEl = document.getElementById("lightbox-meta-header");
+  const lightboxMetaTitleEl = document.getElementById("lightbox-meta-title");
+  const lightboxMetaCategoriesEl = document.getElementById("lightbox-meta-categories");
   const lightboxDescriptionEl = document.getElementById("lightbox-description");
   const lightboxFactsEl = document.getElementById("lightbox-facts");
   const lightboxMembersEl = document.getElementById("lightbox-members");
@@ -1500,40 +1503,42 @@ function initPhotosPage() {
     if (lightboxTypeBadgeEl) {
       const badgeLabel = MEDIA_TYPE_BADGE_LABELS[item.mediaType] || "Photo";
       lightboxTypeBadgeEl.dataset.mediaType = item.mediaType;
+      lightboxTypeBadgeEl.setAttribute("aria-label", badgeLabel);
+      lightboxTypeBadgeEl.title = badgeLabel;
       lightboxTypeBadgeEl.innerHTML = `${createMediaIconSvg(item.mediaType, 11)}<span>${escapeHtml(badgeLabel)}</span>`;
       lightboxTypeBadgeEl.hidden = false;
     }
 
-    let hasTopCaption = false;
+    let topCaptionText = "";
     let bodyDescription = "";
 
     if (item.title) {
-      lightboxCaptionEl.textContent = item.title;
-      lightboxCaptionEl.hidden = false;
-      hasTopCaption = true;
+      topCaptionText = item.title;
       if (item.description && item.description.toLowerCase() !== item.title.toLowerCase()) {
         bodyDescription = item.description;
       }
     } else if (item.description) {
       if (item.description.length <= 90 && !/[\r\n]/.test(item.description)) {
-        lightboxCaptionEl.textContent = item.description;
-        lightboxCaptionEl.hidden = false;
-        hasTopCaption = true;
+        topCaptionText = item.description;
       } else {
         bodyDescription = item.description;
       }
     }
 
-    if (!hasTopCaption) {
+    if (topCaptionText) {
+      lightboxCaptionEl.textContent = topCaptionText;
+      lightboxCaptionEl.hidden = false;
+    } else {
       lightboxCaptionEl.textContent = "";
       lightboxCaptionEl.hidden = true;
     }
 
+    const itemCats =
+      Array.isArray(item.categories) && item.categories.length > 0
+        ? item.categories
+        : (item.category ? [item.category] : []);
+
     if (lightboxCategoryEl) {
-      const itemCats =
-        Array.isArray(item.categories) && item.categories.length > 0
-          ? item.categories
-          : (item.category ? [item.category] : []);
       if (itemCats.length === 0) {
         lightboxCategoryEl.classList.remove("is-multi");
         lightboxCategoryEl.textContent = "";
@@ -1555,6 +1560,38 @@ function initPhotosPage() {
         lightboxCategoryEl.appendChild(catFrag);
         lightboxCategoryEl.hidden = false;
       }
+    }
+
+    if (lightboxMetaTitleEl) {
+      if (topCaptionText) {
+        lightboxMetaTitleEl.textContent = topCaptionText;
+        lightboxMetaTitleEl.hidden = false;
+      } else {
+        lightboxMetaTitleEl.textContent = "";
+        lightboxMetaTitleEl.hidden = true;
+      }
+    }
+
+    if (lightboxMetaCategoriesEl) {
+      lightboxMetaCategoriesEl.innerHTML = "";
+      if (itemCats.length > 0) {
+        const metaCatFrag = document.createDocumentFragment();
+        for (const cat of itemCats) {
+          const badge = document.createElement("span");
+          badge.className = "photo-lightbox-category-badge";
+          badge.textContent = cat;
+          metaCatFrag.appendChild(badge);
+        }
+        lightboxMetaCategoriesEl.appendChild(metaCatFrag);
+        lightboxMetaCategoriesEl.hidden = false;
+      } else {
+        lightboxMetaCategoriesEl.hidden = true;
+      }
+    }
+
+    const hasMobileHeader = Boolean(topCaptionText || itemCats.length > 0);
+    if (lightboxMetaHeaderEl) {
+      lightboxMetaHeaderEl.hidden = !hasMobileHeader;
     }
 
     if (lightboxDescriptionEl) {
@@ -1665,7 +1702,11 @@ function initPhotosPage() {
 
     if (lightboxMetaEl) {
       const hideMetaForAudio = item.mediaType === "audio";
-      lightboxMetaEl.hidden = hideMetaForAudio || !(bodyDescription || hasFacts || hasMembers);
+      const hasDesktopMeta = Boolean(bodyDescription || hasFacts || hasMembers);
+      const hasMobileMeta = Boolean(hasDesktopMeta || hasMobileHeader);
+      lightboxMetaEl.classList.toggle("has-desktop-meta", !hideMetaForAudio && hasDesktopMeta);
+      lightboxMetaEl.classList.toggle("has-mobile-meta", !hideMetaForAudio && hasMobileMeta);
+      lightboxMetaEl.hidden = hideMetaForAudio || !hasMobileMeta;
     }
   }
 
@@ -1699,6 +1740,22 @@ function initPhotosPage() {
       metaEl.className = "photo-lightbox-audio-meta";
       metaEl.textContent = metaParts.join(" · ");
       body.appendChild(metaEl);
+    }
+
+    const audioCats =
+      Array.isArray(item.categories) && item.categories.length > 0
+        ? item.categories
+        : (item.category ? [item.category] : []);
+    if (audioCats.length > 0) {
+      const audioCatsEl = document.createElement("div");
+      audioCatsEl.className = "photo-lightbox-audio-categories";
+      for (const cat of audioCats) {
+        const badge = document.createElement("span");
+        badge.className = "photo-lightbox-category-badge";
+        badge.textContent = cat;
+        audioCatsEl.appendChild(badge);
+      }
+      body.appendChild(audioCatsEl);
     }
 
     if (item.description && item.description.toLowerCase() !== (item.title || "").toLowerCase()) {

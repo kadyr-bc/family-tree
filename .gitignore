@@ -40,15 +40,11 @@ node_modules/
 .env
 agent.md
 gemini.md
-
 admin.html
 admin.js
 admin.css
-
 layout_lab.html
-
 publish.ps1
-
 STACK_AUDIT.md
-
 _audits/
+photos.html
