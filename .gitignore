@@ -27,6 +27,7 @@ _archive/
 _checkpoints/
 local_admin/
 *.pdf
+!res/media/document/**/*.pdf
 *.txt
 *.log
 ui_style.md

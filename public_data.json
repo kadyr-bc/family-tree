@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-27T15:27:21Z",
+    "generated_at": "2026-12-27T15:33:28Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -41901,7 +41901,32 @@
           "partner_name": "Luis Fernando Tellez"
         }
       ],
-      "media": [],
+      "media": [
+        {
+          "id": 94,
+          "title": "Carolina Rico y sobrinos en Providence, RI",
+          "description": null,
+          "category": "Family Gatherings",
+          "media_type": "video",
+          "storage_provider": "google_drive",
+          "url": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
+          "date_recorded": null,
+          "location": "Providence, Rhode Island, United States",
+          "place_id": 7,
+          "location_detail": null,
+          "is_public": 1,
+          "created_at": "2026-12-27 14:40:51",
+          "categories": [
+            "Family Gatherings",
+            "Archive"
+          ],
+          "file_path": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
+          "is_primary_portrait": 0,
+          "member_ids": [
+            240
+          ]
+        }
+      ],
       "stories": []
     },
     {
@@ -185491,7 +185516,7 @@
     },
     {
       "id": 94,
-      "title": "Sobrinos en Providence, RI",
+      "title": "Carolina Rico y sobrinos en Providence, RI",
       "description": null,
       "category": "Family Gatherings",
       "media_type": "video",
@@ -185508,7 +185533,9 @@
         "Archive"
       ],
       "file_path": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
-      "member_ids": []
+      "member_ids": [
+        240
+      ]
     },
     {
       "id": 95,
