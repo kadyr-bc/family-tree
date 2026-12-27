@@ -488,9 +488,9 @@ function createDrawerMediaFallback(text) {
 
   let drawerHistory = [];
   let drawerHistoryNavMode = null;
-  let hasPushedDrawerState = false;
+  let pushedDrawerDepth = 0;
   let hasPushedViewerState = false;
-  let ignoreNextDrawerPopstate = false;
+  let ignorePopstateCount = 0;
   let ignorePopstateTimer = null;
   let activePortraitData = null;
   let viewerEventsInitialized = false;
@@ -626,12 +626,20 @@ function createDrawerMediaFallback(text) {
   }
 
   function _scheduleIgnorePopstate() {
-    ignoreNextDrawerPopstate = true;
+    ignorePopstateCount += 1;
     if (ignorePopstateTimer) clearTimeout(ignorePopstateTimer);
     ignorePopstateTimer = setTimeout(() => {
-      ignoreNextDrawerPopstate = false;
+      ignorePopstateCount = 0;
       ignorePopstateTimer = null;
     }, 250);
+  }
+
+  function _rollbackIgnorePopstate() {
+    ignorePopstateCount = Math.max(0, ignorePopstateCount - 1);
+    if (ignorePopstateCount === 0 && ignorePopstateTimer) {
+      clearTimeout(ignorePopstateTimer);
+      ignorePopstateTimer = null;
+    }
   }
 
   function closePortraitViewer(closeOpts) {
@@ -671,11 +679,7 @@ function createDrawerMediaFallback(text) {
       try {
         globalThis.history.back();
       } catch (_e) {
-        ignoreNextDrawerPopstate = false;
-        if (ignorePopstateTimer) {
-          clearTimeout(ignorePopstateTimer);
-          ignorePopstateTimer = null;
-        }
+        _rollbackIgnorePopstate();
       }
     }
   }
@@ -965,30 +969,36 @@ function createDrawerMediaFallback(text) {
   function clearPersistedDrawerState() {
     if (!globalThis || !globalThis.history || typeof globalThis.history.replaceState !== "function") return;
     const state = globalThis.history.state;
-    if (!state || (!state.memberDrawerOpen && !("memberDrawerId" in state))) return;
+    if (!state || (!state.memberDrawerOpen && !("memberDrawerId" in state) && !("memberDrawerIndex" in state))) return;
     try {
       const next = { ...state };
       delete next.memberDrawerOpen;
       delete next.memberDrawerId;
+      delete next.memberDrawerIndex;
       globalThis.history.replaceState(next, "");
     } catch (_e) {
       // ignore history errors
     }
   }
 
-  function _syncDrawerBrowserHistory(memberId, wasOpen) {
+  function _syncDrawerBrowserHistory(memberId, wasOpen, shouldPushEntry) {
     if (!globalThis || !globalThis.history) return;
+    if (drawerHistoryNavMode === "pop") return;
     const currentState = (globalThis.history.state && typeof globalThis.history.state === "object")
       ? globalThis.history.state
       : {};
-    const nextState = {
-      ...currentState,
-      memberDrawerOpen: true,
-      memberDrawerId: memberId,
-    };
-    if (!wasOpen && !hasPushedDrawerState) {
+    if (!wasOpen && pushedDrawerDepth === 0) {
       if (currentState.memberDrawerOpen) {
-        hasPushedDrawerState = true;
+        const restoredIdx = (Number.isInteger(currentState.memberDrawerIndex) && currentState.memberDrawerIndex >= 0)
+          ? currentState.memberDrawerIndex
+          : 0;
+        pushedDrawerDepth = restoredIdx + 1;
+        const nextState = {
+          ...currentState,
+          memberDrawerOpen: true,
+          memberDrawerId: memberId,
+          memberDrawerIndex: restoredIdx,
+        };
         if (typeof globalThis.history.replaceState === "function") {
           try {
             globalThis.history.replaceState(nextState, "");
@@ -1000,16 +1010,45 @@ function createDrawerMediaFallback(text) {
       }
       if (typeof globalThis.history.pushState !== "function") return;
       try {
-        globalThis.history.pushState(nextState, "");
-        hasPushedDrawerState = true;
+        globalThis.history.pushState({
+          ...currentState,
+          memberDrawerOpen: true,
+          memberDrawerId: memberId,
+          memberDrawerIndex: 0,
+        }, "");
+        pushedDrawerDepth = 1;
       } catch (_e) {
-        hasPushedDrawerState = false;
+        pushedDrawerDepth = 0;
       }
       return;
     }
-    if (typeof globalThis.history.replaceState === "function") {
+    if (shouldPushEntry && typeof globalThis.history.pushState === "function") {
+      const nextIdx = pushedDrawerDepth;
       try {
-        globalThis.history.replaceState(nextState, "");
+        globalThis.history.pushState({
+          ...currentState,
+          memberDrawerOpen: true,
+          memberDrawerId: memberId,
+          memberDrawerIndex: nextIdx,
+        }, "");
+        pushedDrawerDepth = nextIdx + 1;
+      } catch (_e) {
+        // ignore history errors
+      }
+      return;
+    }
+    if (!shouldPushEntry && currentState.memberDrawerId === memberId) {
+      return;
+    }
+    if (typeof globalThis.history.replaceState === "function") {
+      const currentIdx = pushedDrawerDepth > 0 ? pushedDrawerDepth - 1 : 0;
+      try {
+        globalThis.history.replaceState({
+          ...currentState,
+          memberDrawerOpen: true,
+          memberDrawerId: memberId,
+          memberDrawerIndex: currentIdx,
+        }, "");
       } catch (_e) {
         // ignore history errors
       }
@@ -1046,6 +1085,7 @@ function createDrawerMediaFallback(text) {
     }
 
     const fullName = formatMemberFullName(member) || "Unknown Member";
+    let shouldPushEntry = false;
     if (drawerHistoryNavMode !== "pop") {
       const entry = { memberId: member.id, name: fullName, member, options: opts };
       if (!wasOpen) {
@@ -1054,10 +1094,11 @@ function createDrawerMediaFallback(text) {
         const currentTop = drawerHistory[drawerHistory.length - 1];
         if (!currentTop || currentTop.memberId !== member.id) {
           drawerHistory.push(entry);
+          shouldPushEntry = true;
         }
       }
     }
-    _syncDrawerBrowserHistory(member.id, wasOpen);
+    _syncDrawerBrowserHistory(member.id, wasOpen, shouldPushEntry);
     _syncDrawerBackButton();
 
     const nameEl = document.getElementById("drawer-name");
@@ -1818,9 +1859,11 @@ function createDrawerMediaFallback(text) {
 
     const close = (closeOpts) => {
       const fromPopstate = Boolean(closeOpts && closeOpts.fromPopstate);
+      const viewerWasOpen = hasPushedViewerState;
       if (isPortraitViewerOpen()) {
         closePortraitViewer({ skipHistoryBack: true });
       }
+      const depthToUnwind = pushedDrawerDepth + (viewerWasOpen ? 1 : 0);
       const dr = document.getElementById("member-drawer");
       const bd = document.getElementById("drawer-backdrop");
       const wasActive = Boolean(dr && dr.classList.contains("active"));
@@ -1841,47 +1884,72 @@ function createDrawerMediaFallback(text) {
       if (typeof activeDrawerOnClose === "function") activeDrawerOnClose();
 
       if (fromPopstate) {
-        hasPushedDrawerState = false;
-      } else if (hasPushedDrawerState && globalThis && globalThis.history && typeof globalThis.history.back === "function") {
-        hasPushedDrawerState = false;
-        ignoreNextDrawerPopstate = true;
-        if (ignorePopstateTimer) clearTimeout(ignorePopstateTimer);
-        ignorePopstateTimer = setTimeout(() => {
-          ignoreNextDrawerPopstate = false;
-          ignorePopstateTimer = null;
-        }, 250);
+        pushedDrawerDepth = 0;
+      } else if (depthToUnwind > 0 && globalThis && globalThis.history) {
+        pushedDrawerDepth = 0;
+        _scheduleIgnorePopstate();
         try {
-          globalThis.history.back();
-        } catch (_e) {
-          ignoreNextDrawerPopstate = false;
-          if (ignorePopstateTimer) {
-            clearTimeout(ignorePopstateTimer);
-            ignorePopstateTimer = null;
+          if (depthToUnwind > 1 && typeof globalThis.history.go === "function") {
+            globalThis.history.go(-depthToUnwind);
+          } else if (typeof globalThis.history.back === "function") {
+            globalThis.history.back();
+          } else {
+            _rollbackIgnorePopstate();
           }
+        } catch (_e) {
+          _rollbackIgnorePopstate();
         }
       }
     };
 
-    const stepBackDrawer = () => {
-      if (drawerHistory.length <= 1) {
-        close();
-        return;
-      }
-      drawerHistory.pop();
-      const prev = drawerHistory[drawerHistory.length - 1];
-      if (!prev || !prev.member) {
-        close();
-        return;
-      }
+    const renderDrawerEntry = (targetMember, targetOpts) => {
       drawerHistoryNavMode = "pop";
       try {
-        populateMemberDrawer(prev.member, prev.options);
-        if (prev.options && typeof prev.options.onNavigateMember === "function" && prev.memberId) {
-          prev.options.onNavigateMember(prev.memberId);
+        populateMemberDrawer(targetMember, targetOpts);
+        if (targetOpts && typeof targetOpts.onNavigateMember === "function" && targetMember.id) {
+          targetOpts.onNavigateMember(targetMember.id);
         }
       } finally {
         drawerHistoryNavMode = null;
       }
+    };
+
+    const stepBackDrawer = (stepOpts) => {
+      const opts = stepOpts || {};
+      const fromPopstate = Boolean(opts.fromPopstate);
+      const targetState = opts.state && typeof opts.state === "object" ? opts.state : null;
+      if (drawerHistory.length <= 1) {
+        close({ fromPopstate });
+        return;
+      }
+      if (fromPopstate && targetState && Number.isInteger(targetState.memberDrawerIndex) && targetState.memberDrawerIndex >= 0) {
+        const targetLen = targetState.memberDrawerIndex + 1;
+        if (targetLen < drawerHistory.length) {
+          drawerHistory.length = targetLen;
+        } else {
+          drawerHistory.pop();
+        }
+        pushedDrawerDepth = targetLen;
+      } else {
+        drawerHistory.pop();
+        if (pushedDrawerDepth > 1) {
+          pushedDrawerDepth -= 1;
+          if (!fromPopstate && globalThis && globalThis.history && typeof globalThis.history.back === "function") {
+            _scheduleIgnorePopstate();
+            try {
+              globalThis.history.back();
+            } catch (_e) {
+              _rollbackIgnorePopstate();
+            }
+          }
+        }
+      }
+      const prev = drawerHistory[drawerHistory.length - 1];
+      if (!prev || !prev.member) {
+        close({ fromPopstate });
+        return;
+      }
+      renderDrawerEntry(prev.member, prev.options);
     };
 
     if (!drawerEventsInitialized) {
@@ -1904,12 +1972,8 @@ function createDrawerMediaFallback(text) {
       }
       if (backdrop) backdrop.addEventListener("click", () => close());
       globalThis.addEventListener("popstate", (e) => {
-        if (ignoreNextDrawerPopstate) {
-          ignoreNextDrawerPopstate = false;
-          if (ignorePopstateTimer) {
-            clearTimeout(ignorePopstateTimer);
-            ignorePopstateTimer = null;
-          }
+        if (ignorePopstateCount > 0) {
+          _rollbackIgnorePopstate();
           if (e && typeof e.stopImmediatePropagation === "function") {
             e.stopImmediatePropagation();
           }
@@ -1924,9 +1988,46 @@ function createDrawerMediaFallback(text) {
         }
         const dr = document.getElementById("member-drawer");
         if (!dr || !dr.classList.contains("active")) return;
-        hasPushedDrawerState = false;
         if (e && typeof e.stopImmediatePropagation === "function") {
           e.stopImmediatePropagation();
+        }
+        const state = (e && e.state && typeof e.state === "object")
+          ? e.state
+          : (globalThis.history && globalThis.history.state && typeof globalThis.history.state === "object"
+            ? globalThis.history.state
+            : null);
+        if (state && state.memberDrawerOpen) {
+          const targetIdx = (Number.isInteger(state.memberDrawerIndex) && state.memberDrawerIndex >= 0)
+            ? state.memberDrawerIndex
+            : null;
+          if (targetIdx !== null && targetIdx >= pushedDrawerDepth) {
+            const cur = drawerHistory[drawerHistory.length - 1];
+            const mMap = cur && cur.options && cur.options.memberMap;
+            const targetId = Number(state.memberDrawerId);
+            const targetMember = mMap && Number.isFinite(targetId) ? mMap.get(targetId) : null;
+            if (targetMember) {
+              const targetName = formatMemberFullName(targetMember) || "Unknown Member";
+              drawerHistory.push({ memberId: targetMember.id, name: targetName, member: targetMember, options: cur.options });
+              pushedDrawerDepth = targetIdx + 1;
+              renderDrawerEntry(targetMember, cur.options);
+              return;
+            }
+          }
+          if (drawerHistory.length > 1) {
+            stepBackDrawer({ fromPopstate: true, state });
+            return;
+          }
+          const cur = drawerHistory[drawerHistory.length - 1];
+          const mMap = cur && cur.options && cur.options.memberMap;
+          const targetId = Number(state.memberDrawerId);
+          const targetMember = mMap && Number.isFinite(targetId) ? mMap.get(targetId) : null;
+          if (targetMember) {
+            const targetName = formatMemberFullName(targetMember) || "Unknown Member";
+            drawerHistory = [{ memberId: targetMember.id, name: targetName, member: targetMember, options: cur.options }];
+            pushedDrawerDepth = targetIdx !== null ? targetIdx + 1 : Math.max(1, pushedDrawerDepth - 1);
+            renderDrawerEntry(targetMember, cur.options);
+            return;
+          }
         }
         close({ fromPopstate: true });
       }, true);
