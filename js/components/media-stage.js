@@ -35,13 +35,10 @@ export const MEDIA_STAGE_IFRAME_ALLOW =
 
 export const MEDIA_STAGE_REFERRER_POLICY = "strict-origin-when-cross-origin";
 
-const DRIVE_VIRTUAL_MIN_W = 640;
-const DRIVE_VIRTUAL_MIN_H = 360;
 const DEFAULT_VIDEO_AR = 16 / 9;
 const MIN_VIDEO_AR = 0.4;
 const MAX_VIDEO_AR = 2.5;
 const YOUTUBE_SHORTS_RE = /\/shorts\//i;
-const _embedResizeObservers = new WeakMap();
 const _videoAspectCache = new Map();
 
 function clampVideoAspectRatio(ar) {
@@ -82,51 +79,6 @@ function probeVideoAspectRatio(thumbnailUrl, onRatio) {
     { once: true }
   );
   probe.src = thumbnailUrl;
-}
-
-function disconnectEmbedResizeObserver(embedEl) {
-  if (!embedEl) return;
-  const ro = _embedResizeObservers.get(embedEl);
-  if (ro) {
-    try {
-      ro.disconnect();
-    } catch {
-      // ignore disconnect errors
-    }
-    _embedResizeObservers.delete(embedEl);
-  }
-}
-
-function syncGoogleDriveFrameScale(embedEl, frameWrap, iframe, videoAr = DEFAULT_VIDEO_AR) {
-  if (!embedEl || !frameWrap || !iframe || !frameWrap.isConnected) return;
-  const rect = embedEl.getBoundingClientRect();
-  const availW = rect.width;
-  const availH = rect.height;
-  if (availW <= 0 || availH <= 0) return;
-
-  if (availW < DRIVE_VIRTUAL_MIN_W || availH < DRIVE_VIRTUAL_MIN_H) {
-    const ar = clampVideoAspectRatio(videoAr);
-    const scale = Math.min(availW / DRIVE_VIRTUAL_MIN_W, availH / DRIVE_VIRTUAL_MIN_H);
-    const targetVh = Math.round(DRIVE_VIRTUAL_MIN_W / ar);
-    const maxVh = Math.floor(availH / scale);
-    const virtualW = DRIVE_VIRTUAL_MIN_W;
-    const virtualH = Math.max(DRIVE_VIRTUAL_MIN_H, Math.min(targetVh, maxVh));
-    const visW = Math.floor(virtualW * scale);
-    const visH = Math.floor(virtualH * scale);
-    frameWrap.classList.add("is-scaled-embed");
-    frameWrap.style.width = `${visW}px`;
-    frameWrap.style.height = `${visH}px`;
-    iframe.style.width = `${virtualW}px`;
-    iframe.style.height = `${virtualH}px`;
-    iframe.style.transform = `scale(${scale.toFixed(4)})`;
-  } else {
-    frameWrap.classList.remove("is-scaled-embed");
-    frameWrap.style.removeProperty("width");
-    frameWrap.style.removeProperty("height");
-    iframe.style.removeProperty("width");
-    iframe.style.removeProperty("height");
-    iframe.style.removeProperty("transform");
-  }
 }
 
 export function createMediaIconSvg(type, size = 14) {
@@ -181,7 +133,6 @@ export function createWaveformBannerSvg(className = "photo-audio-waveform") {
 
 export function clearMediaEmbed(embedEl) {
   if (!embedEl) return;
-  disconnectEmbedResizeObserver(embedEl);
   embedEl.querySelectorAll("video, audio").forEach((mediaEl) => {
     try {
       mediaEl.pause();
@@ -549,6 +500,7 @@ export function renderMediaStageContent({
       const frameWrap = document.createElement("div");
       frameWrap.className = cls.videoFrame;
       if (item.provider) frameWrap.dataset.provider = item.provider;
+      frameWrap.style.setProperty("--video-ar", String(getInitialVideoAspectRatio(item)));
       const iframe = document.createElement("iframe");
       iframe.className = cls.iframe;
       iframe.src = item.embedUrl;
@@ -566,28 +518,11 @@ export function renderMediaStageContent({
       frameWrap.appendChild(iframe);
       embedEl.appendChild(frameWrap);
       embedEl.hidden = false;
-      let detectedAr = getInitialVideoAspectRatio(item);
-      if (item.provider !== "google_drive") {
-        frameWrap.style.setProperty("--video-ar", String(detectedAr));
-      } else {
-        const updateScale = () => syncGoogleDriveFrameScale(embedEl, frameWrap, iframe, detectedAr);
-        updateScale();
-        if (typeof requestAnimationFrame === "function") {
-          requestAnimationFrame(updateScale);
-        }
-        if (typeof ResizeObserver === "function") {
-          disconnectEmbedResizeObserver(embedEl);
-          const ro = new ResizeObserver(updateScale);
-          ro.observe(embedEl);
-          _embedResizeObservers.set(embedEl, ro);
-        }
-        if (item.thumbnailUrl) {
-          probeVideoAspectRatio(item.thumbnailUrl, (ar) => {
-            if (!frameWrap.isConnected || !isStillActive()) return;
-            detectedAr = ar;
-            updateScale();
-          });
-        }
+      if (item.provider === "google_drive" && item.thumbnailUrl) {
+        probeVideoAspectRatio(item.thumbnailUrl, (ar) => {
+          if (!frameWrap.isConnected || !isStillActive()) return;
+          frameWrap.style.setProperty("--video-ar", String(ar));
+        });
       }
       if (
         typeof onOpenSourceLink === "function" &&
