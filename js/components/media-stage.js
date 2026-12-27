@@ -223,6 +223,7 @@ export function resolveMediaStageItem(
     thumbnailUrl: thumbRaw ? mapUrl(thumbRaw) : "",
     fullUrl: fullRaw ? (isLocal ? mapUrl(fullRaw) : fullRaw) : "",
     directUrl: directRaw ? (isLocal ? mapUrl(directRaw) : directRaw) : "",
+    streamUrl: resolved.streamUrl || "",
     embedUrl,
     externalPlayerUrl: resolved.externalPlayerUrl || resolved.viewUrl || "",
     viewUrl: resolved.viewUrl || rawUrl,
@@ -351,23 +352,7 @@ export function createAudioStageCard(
   const playerWrap = document.createElement("div");
   playerWrap.className = cls.audioPlayer;
 
-  const localAudioUrl = item.fullUrl || item.directUrl;
-  if (item.isLocalAudio && localAudioUrl && isSafeUrl(localAudioUrl)) {
-    const audio = document.createElement("audio");
-    audio.className = cls.audio;
-    audio.controls = true;
-    audio.preload = "metadata";
-    audio.src = localAudioUrl;
-    audio.setAttribute("aria-label", label);
-    audio.addEventListener(
-      "error",
-      () => {
-        if (isStillActive() && typeof onError === "function") onError("Audio unavailable");
-      },
-      { once: true }
-    );
-    playerWrap.appendChild(audio);
-  } else if (item.embedUrl && isSafeUrl(item.embedUrl)) {
+  const appendAudioIframe = () => {
     const frameWrap = document.createElement("div");
     frameWrap.className = cls.audioFrame;
     const iframe = document.createElement("iframe");
@@ -398,6 +383,51 @@ export function createAudioStageCard(
         onOpenSourceLink(item.externalPlayerUrl, "Open Source");
       }
     }
+  };
+
+  const localAudioUrl = item.fullUrl || item.directUrl;
+  const audioStreamUrl = item.streamUrl && isSafeUrl(item.streamUrl) ? item.streamUrl : "";
+  if (item.isLocalAudio && localAudioUrl && isSafeUrl(localAudioUrl)) {
+    const audio = document.createElement("audio");
+    audio.className = cls.audio;
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.src = localAudioUrl;
+    audio.setAttribute("aria-label", label);
+    audio.addEventListener(
+      "error",
+      () => {
+        if (isStillActive() && typeof onError === "function") onError("Audio unavailable");
+      },
+      { once: true }
+    );
+    playerWrap.appendChild(audio);
+  } else if (audioStreamUrl) {
+    const audio = document.createElement("audio");
+    audio.className = cls.audio;
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.src = audioStreamUrl;
+    audio.setAttribute("aria-label", label);
+    audio.addEventListener(
+      "error",
+      () => {
+        if (!isStillActive() || !audio.isConnected) return;
+        if (item.embedUrl && isSafeUrl(item.embedUrl)) {
+          playerWrap.replaceChildren();
+          appendAudioIframe();
+        } else if (typeof onError === "function") {
+          onError("Audio unavailable");
+        }
+      },
+      { once: true }
+    );
+    playerWrap.appendChild(audio);
+    if (typeof onOpenSourceLink === "function" && item.externalPlayerUrl && isSafeUrl(item.externalPlayerUrl)) {
+      onOpenSourceLink(item.externalPlayerUrl, "Open Source");
+    }
+  } else if (item.embedUrl && isSafeUrl(item.embedUrl)) {
+    appendAudioIframe();
   } else {
     return null;
   }
@@ -476,27 +506,7 @@ export function renderMediaStageContent({
   delete imgEl.dataset.fallbackSrc;
 
   if (item.mediaType === "video") {
-    if (item.isLocalVideo && item.directUrl && isSafeUrl(item.directUrl)) {
-      const video = document.createElement("video");
-      video.className = cls.video;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      video.setAttribute("playsinline", "");
-      video.setAttribute("aria-label", label);
-      video.src = item.directUrl;
-      video.addEventListener(
-        "error",
-        () => {
-          if (isStillActive()) onError("Video unavailable");
-        },
-        { once: true }
-      );
-      embedEl.appendChild(video);
-      embedEl.hidden = false;
-      return "video";
-    }
-    if (item.embedUrl && isSafeUrl(item.embedUrl)) {
+    const mountVideoIframe = () => {
       const frameWrap = document.createElement("div");
       frameWrap.className = cls.videoFrame;
       if (item.provider) frameWrap.dataset.provider = item.provider;
@@ -532,6 +542,52 @@ export function renderMediaStageContent({
       ) {
         onOpenSourceLink(item.externalPlayerUrl, "Open Source");
       }
+    };
+
+    const nativeVideoUrl =
+      item.isLocalVideo && item.directUrl && isSafeUrl(item.directUrl)
+        ? item.directUrl
+        : (item.streamUrl && isSafeUrl(item.streamUrl) ? item.streamUrl : "");
+
+    if (nativeVideoUrl) {
+      const video = document.createElement("video");
+      video.className = cls.video;
+      video.controls = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.setAttribute("playsinline", "");
+      video.setAttribute("aria-label", label);
+      if (item.thumbnailUrl && isSafeUrl(item.thumbnailUrl)) {
+        video.poster = item.thumbnailUrl;
+      }
+      video.src = nativeVideoUrl;
+      video.addEventListener(
+        "error",
+        () => {
+          if (!isStillActive() || !video.isConnected) return;
+          if (!item.isLocalVideo && item.embedUrl && isSafeUrl(item.embedUrl)) {
+            clearMediaEmbed(embedEl);
+            mountVideoIframe();
+            return;
+          }
+          onError("Video unavailable");
+        },
+        { once: true }
+      );
+      embedEl.appendChild(video);
+      embedEl.hidden = false;
+      if (
+        !item.isLocalVideo &&
+        typeof onOpenSourceLink === "function" &&
+        item.externalPlayerUrl &&
+        isSafeUrl(item.externalPlayerUrl)
+      ) {
+        onOpenSourceLink(item.externalPlayerUrl, "Open Source");
+      }
+      return "video";
+    }
+    if (item.embedUrl && isSafeUrl(item.embedUrl)) {
+      mountVideoIframe();
       return "video";
     }
     if (typeof onOpenSourceLink === "function" && item.externalPlayerUrl && isSafeUrl(item.externalPlayerUrl)) {

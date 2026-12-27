@@ -49,3 +49,4 @@ publish.ps1
 STACK_AUDIT.md
 _audits/
 photos.html
+cloudflare_worker/

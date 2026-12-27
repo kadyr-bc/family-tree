@@ -184,9 +184,10 @@ function buildMediaCatalog(data, placesMap) {
     const thumbnailUrl = hasVisualThumbnail ? resolved.thumbnailUrl : "";
     const fullUrl = resolved.fullUrl || resolved.directUrl || resolved.thumbnailUrl || "";
     const directUrl = resolved.directUrl || "";
+    const streamUrl = resolved.streamUrl || "";
     const embedUrl = resolved.embedUrl || "";
     const externalPlayerUrl = resolved.externalPlayerUrl || "";
-    if (!thumbnailUrl && !fullUrl && !directUrl && !embedUrl) continue;
+    if (!thumbnailUrl && !fullUrl && !directUrl && !streamUrl && !embedUrl) continue;
 
     const idStr =
       med.id !== null && med.id !== undefined && String(med.id).trim() !== ""
@@ -243,6 +244,7 @@ function buildMediaCatalog(data, placesMap) {
       thumbnailUrl,
       fullUrl,
       directUrl,
+      streamUrl,
       embedUrl,
       externalPlayerUrl,
       isLocalVideo: Boolean(resolved.isLocalVideo),

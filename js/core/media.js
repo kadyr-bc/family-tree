@@ -1,6 +1,10 @@
 // URL safety, media resolution, and avatar fallback helpers
 import { getInitials } from "./format.js";
 
+  // Optional Cloudflare Worker base URL for streaming Google Drive videos/audio into native <video>/<audio>.
+  // See cloudflare_worker/README.md. Example: "https://family-drive-proxy.<subdomain>.workers.dev"
+  const DRIVE_STREAM_PROXY_BASE = "";
+
   const LOCAL_VIDEO_PATH_RE = /^(?:res\/media\/video|local_media\/video)\//i;
   const LOCAL_AUDIO_PATH_RE = /^(?:res\/media\/audio|local_media\/audio)\//i;
   const IMAGE_ASSET_EXT_RE = /\.(?:jpe?g|png|webp|gif|avif)$/i;
@@ -127,8 +131,17 @@ const PROFILE_PHOTO_CATEGORY = "Profile Photos";
         const previewUrl = `https://drive.google.com/file/d/${encodedId}/preview`;
         const mediaType = _normalizeMediaType(rawMediaType, normPath, "google_drive", false, false);
         const isAudio = mediaType === "audio";
+        const isVideo = mediaType === "video";
         const isImageAsset = mediaType === "photo";
         const hasVisualThumbnail = !isAudio;
+        const proxyBase =
+          typeof DRIVE_STREAM_PROXY_BASE === "string"
+            ? DRIVE_STREAM_PROXY_BASE.trim().replace(/\/+$/, "")
+            : "";
+        const streamUrl =
+          (isVideo || isAudio) && proxyBase && isSafeUrl(proxyBase)
+            ? `${proxyBase}/drive/${encodedId}`
+            : null;
         return {
           provider: "google_drive",
           mediaType,
@@ -139,6 +152,7 @@ const PROFILE_PHOTO_CATEGORY = "Profile Photos";
           directUrl: isAudio ? previewUrl : driveFullUrl,
           thumbnailUrl: isAudio ? null : driveThumbUrl,
           fullUrl: isAudio ? previewUrl : driveFullUrl,
+          streamUrl,
           embedUrl: previewUrl,
           externalPlayerUrl: previewUrl,
           isLocalVideo: false,
