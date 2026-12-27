@@ -472,7 +472,6 @@ function initPhotosPage() {
   const lightboxCategoryEl = document.getElementById("lightbox-category");
   const lightboxCaptionEl = document.getElementById("lightbox-caption");
   const lightboxOpenPlayerEl = document.getElementById("lightbox-open-player");
-  const lightboxZoomBtn = document.getElementById("lightbox-zoom");
   const lightboxSlideshowBtn = document.getElementById("lightbox-slideshow");
   const lightboxCopyLinkBtn = document.getElementById("lightbox-copy-link");
   const lightboxCloseBtn = document.getElementById("lightbox-close");
@@ -523,6 +522,11 @@ function initPhotosPage() {
   let panOriginTy = 0;
   let isMousePanning = false;
   let lastTapTime = 0;
+  let lastTapX = 0;
+  let lastTapY = 0;
+  let tapStartX = null;
+  let tapStartY = null;
+  let touchMoved = false;
   let lastTriggerEl = null;
   let lastOpenedViaKeyboard = false;
   let lightboxHistoryPushed = false;
@@ -1276,12 +1280,6 @@ function initPhotosPage() {
     lightboxImgEl.style.transform =
       imgScale > 1 ? `translate(${imgTx}px, ${imgTy}px) scale(${imgScale})` : "";
     lightboxStageEl.classList.toggle("is-zoomed", imgScale > 1);
-    if (lightboxZoomBtn) {
-      const zoomed = imgScale > 1;
-      lightboxZoomBtn.setAttribute("aria-pressed", zoomed ? "true" : "false");
-      lightboxZoomBtn.textContent = zoomed ? "1x" : "2x";
-      lightboxZoomBtn.setAttribute("aria-label", zoomed ? "Reset zoom to 1x" : "Zoom in to 2x");
-    }
   }
 
   function zoomToScale(nextScale, clientX, clientY, animate = false) {
@@ -1412,7 +1410,6 @@ function initPhotosPage() {
     lightboxImgEl.hidden = true;
     lightboxImgEl.classList.remove("is-document-mat");
     lightboxImgEl.removeAttribute("src");
-    if (lightboxZoomBtn) lightboxZoomBtn.hidden = true;
     if (lightboxErrorTextEl) {
       lightboxErrorTextEl.textContent = message || "Media unavailable";
     }
@@ -1836,6 +1833,7 @@ function initPhotosPage() {
 
     clearLightboxEmbed();
     resetZoom(false);
+    lastTapTime = 0;
     lightboxErrorEl.hidden = true;
     lightboxImgEl.classList.remove("is-document-mat");
 
@@ -1847,9 +1845,6 @@ function initPhotosPage() {
       stopSlideshow();
     }
 
-    if (lightboxZoomBtn) {
-      lightboxZoomBtn.hidden = !item.isImageAsset;
-    }
     if (lightboxSlideshowBtn) {
       lightboxSlideshowBtn.hidden = count <= 1;
     }
@@ -2403,12 +2398,6 @@ function initPhotosPage() {
     });
   }
 
-  if (lightboxZoomBtn) {
-    lightboxZoomBtn.addEventListener("click", () => {
-      toggleZoom();
-    });
-  }
-
   if (lightboxSlideshowBtn) {
     lightboxSlideshowBtn.addEventListener("click", () => {
       toggleSlideshow();
@@ -2588,6 +2577,9 @@ function initPhotosPage() {
         pinchStartDist = null;
         pinchLastMidX = null;
         pinchLastMidY = null;
+        tapStartX = e.touches[0].clientX;
+        tapStartY = e.touches[0].clientY;
+        touchMoved = false;
         if (imgScale > 1 && !lightboxImgEl.hidden) {
           panStartX = e.touches[0].clientX;
           panStartY = e.touches[0].clientY;
@@ -2623,6 +2615,13 @@ function initPhotosPage() {
         pinchLastMidY = mid.y;
         zoomToScale(pinchStartScale * (dist / pinchStartDist), mid.x, mid.y);
         return;
+      }
+      if (e.touches.length === 1 && tapStartX !== null && tapStartY !== null) {
+        if (
+          Math.hypot(e.touches[0].clientX - tapStartX, e.touches[0].clientY - tapStartY) > 12
+        ) {
+          touchMoved = true;
+        }
       }
       if (
         e.touches.length === 1 &&
@@ -2672,19 +2671,30 @@ function initPhotosPage() {
       e.touches.length === 0 &&
       e.changedTouches.length === 1 &&
       e.target === lightboxImgEl &&
-      !lightboxImgEl.hidden
+      !lightboxImgEl.hidden &&
+      !touchMoved
     ) {
       const now = Date.now();
-      if (now - lastTapTime < 280) {
+      const touch = e.changedTouches[0];
+      const tapDist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
+      if (now - lastTapTime < 320 && tapDist < 48) {
+        e.preventDefault();
         lastTapTime = 0;
-        const touch = e.changedTouches[0];
         toggleZoom(touch.clientX, touch.clientY);
         touchStartX = null;
         touchStartY = null;
+        tapStartX = null;
+        tapStartY = null;
         return;
       }
       lastTapTime = now;
+      lastTapX = touch.clientX;
+      lastTapY = touch.clientY;
+    } else if (touchMoved) {
+      lastTapTime = 0;
     }
+    tapStartX = null;
+    tapStartY = null;
     if (
       imgScale > 1 ||
       touchStartX === null ||

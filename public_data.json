@@ -1,7 +1,7 @@
 {
   "meta": {
     "mode": "public",
-    "generated_at": "2026-12-27T14:52:00Z",
+    "generated_at": "2026-12-27T14:56:38Z",
     "focus_member_id": 4,
     "branch_roots": [
       1,
@@ -185388,10 +185388,10 @@
       "id": 92,
       "title": "Descendants of Jose Agustin Brito",
       "description": null,
-      "category": "Historical",
+      "category": "Documents",
       "media_type": "document",
       "storage_provider": "local",
-      "url": "res/media/document/historical/p_0091.pdf",
+      "url": "res/media/document/documents/p_0091.pdf",
       "date_recorded": null,
       "location": null,
       "place_id": null,
@@ -185399,10 +185399,10 @@
       "is_public": 1,
       "created_at": "2026-12-27 14:16:52",
       "categories": [
-        "Historical"
+        "Documents"
       ],
-      "thumbnail_url": "res/pdf_thumbs/09e204fc35ddd01d.jpg",
-      "file_path": "res/media/document/historical/p_0091.pdf",
+      "thumbnail_url": "res/pdf_thumbs/e5393472231677f0.jpg",
+      "file_path": "res/media/document/documents/p_0091.pdf",
       "member_ids": []
     },
     {
@@ -185445,7 +185445,7 @@
       "created_at": "2026-12-27 14:40:51",
       "categories": [
         "Family Gatherings",
-        "General"
+        "Archive"
       ],
       "file_path": "https://drive.google.com/file/d/1bLlE-_EJxFka0Bzghy0elJ7hnksdugHu/view?usp=sharing",
       "member_ids": []
@@ -185454,7 +185454,7 @@
       "id": 95,
       "title": "Tia Juanita, Tio Roman y Tio Agustin",
       "description": null,
-      "category": "Historical",
+      "category": "Family Gatherings",
       "media_type": "video",
       "storage_provider": "google_drive",
       "url": "https://drive.google.com/file/d/1KCbiJd84AzXrYv5GIN8Wr1TOEzbzb-dH/view?usp=sharing",
@@ -185465,7 +185465,6 @@
       "is_public": 1,
       "created_at": "2026-12-27 14:44:08",
       "categories": [
-        "Historical",
         "Family Gatherings",
         "Archive"
       ],
