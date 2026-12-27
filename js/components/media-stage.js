@@ -35,6 +35,50 @@ export const MEDIA_STAGE_IFRAME_ALLOW =
 
 export const MEDIA_STAGE_REFERRER_POLICY = "strict-origin-when-cross-origin";
 
+const DRIVE_VIRTUAL_MIN_W = 640;
+const DRIVE_VIRTUAL_MIN_H = 360;
+const _embedResizeObservers = new WeakMap();
+
+function disconnectEmbedResizeObserver(embedEl) {
+  if (!embedEl) return;
+  const ro = _embedResizeObservers.get(embedEl);
+  if (ro) {
+    try {
+      ro.disconnect();
+    } catch {
+      // ignore disconnect errors
+    }
+    _embedResizeObservers.delete(embedEl);
+  }
+}
+
+function syncGoogleDriveFrameScale(embedEl, frameWrap, iframe) {
+  if (!embedEl || !frameWrap || !iframe || !frameWrap.isConnected) return;
+  const rect = embedEl.getBoundingClientRect();
+  const availW = rect.width;
+  const availH = rect.height;
+  if (availW <= 0 || availH <= 0) return;
+
+  if (availW < DRIVE_VIRTUAL_MIN_W || availH < DRIVE_VIRTUAL_MIN_H) {
+    const scale = Math.min(availW / DRIVE_VIRTUAL_MIN_W, availH / DRIVE_VIRTUAL_MIN_H);
+    const visW = Math.floor(DRIVE_VIRTUAL_MIN_W * scale);
+    const visH = Math.floor(DRIVE_VIRTUAL_MIN_H * scale);
+    frameWrap.classList.add("is-scaled-embed");
+    frameWrap.style.width = `${visW}px`;
+    frameWrap.style.height = `${visH}px`;
+    iframe.style.width = `${DRIVE_VIRTUAL_MIN_W}px`;
+    iframe.style.height = `${DRIVE_VIRTUAL_MIN_H}px`;
+    iframe.style.transform = `scale(${scale.toFixed(4)})`;
+  } else {
+    frameWrap.classList.remove("is-scaled-embed");
+    frameWrap.style.removeProperty("width");
+    frameWrap.style.removeProperty("height");
+    iframe.style.removeProperty("width");
+    iframe.style.removeProperty("height");
+    iframe.style.removeProperty("transform");
+  }
+}
+
 export function createMediaIconSvg(type, size = 14) {
   if (type === "photo") {
     return (
@@ -87,6 +131,7 @@ export function createWaveformBannerSvg(className = "photo-audio-waveform") {
 
 export function clearMediaEmbed(embedEl) {
   if (!embedEl) return;
+  disconnectEmbedResizeObserver(embedEl);
   embedEl.querySelectorAll("video, audio").forEach((mediaEl) => {
     try {
       mediaEl.pause();
@@ -471,6 +516,19 @@ export function renderMediaStageContent({
       frameWrap.appendChild(iframe);
       embedEl.appendChild(frameWrap);
       embedEl.hidden = false;
+      if (item.provider === "google_drive") {
+        const updateScale = () => syncGoogleDriveFrameScale(embedEl, frameWrap, iframe);
+        updateScale();
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(updateScale);
+        }
+        if (typeof ResizeObserver === "function") {
+          disconnectEmbedResizeObserver(embedEl);
+          const ro = new ResizeObserver(updateScale);
+          ro.observe(embedEl);
+          _embedResizeObservers.set(embedEl, ro);
+        }
+      }
       if (
         typeof onOpenSourceLink === "function" &&
         item.provider !== "youtube" &&

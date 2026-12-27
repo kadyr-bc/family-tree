@@ -1068,6 +1068,21 @@
   aspect-ratio: auto;
 }
 
+.photo-lightbox-video-frame.is-scaled-embed {
+  flex: 0 0 auto;
+  max-width: none;
+  max-height: none;
+}
+
+.photo-lightbox-video-frame.is-scaled-embed .photo-lightbox-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  max-height: none;
+  transform-origin: top left;
+}
+
 .photo-lightbox-video-frame::before {
   content: "";
   position: absolute;
