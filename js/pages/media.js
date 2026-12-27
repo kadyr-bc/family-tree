@@ -749,10 +749,11 @@ function initPhotosPage() {
     } else if (hasRasterThumb) {
       const img = document.createElement("img");
       img.className = "photo-thumb";
-      img.src = item.thumbnailUrl;
-      img.alt = label;
       img.loading = "lazy";
       img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.src = item.thumbnailUrl;
+      img.alt = label;
 
       const markLoaded = () => wrap.classList.add("is-loaded");
       img.addEventListener("load", markLoaded, { once: true });
@@ -1390,10 +1391,11 @@ function initPhotosPage() {
       if (hasThumb) {
         const img = document.createElement("img");
         img.className = "photo-filmstrip-thumb";
-        img.src = item.thumbnailUrl;
-        img.alt = "";
         img.loading = "lazy";
         img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+        img.src = item.thumbnailUrl;
+        img.alt = "";
         img.addEventListener(
           "error",
           () => {
@@ -1705,6 +1707,7 @@ function initPhotosPage() {
       imgEl: lightboxImgEl,
       embedEl: lightboxMediaEmbedEl,
       speakers: item.mediaType === "audio" ? buildAudioSpeakers(item) : [],
+      fallbackSrc: item.thumbnailUrl || "",
       onError: (msg) => {
         if (!lightboxEl.hidden) showLightboxError(msg);
       },
@@ -2060,6 +2063,12 @@ function initPhotosPage() {
 
   lightboxImgEl.addEventListener("error", () => {
     if (lightboxEl.hidden) return;
+    const fallbackSrc = lightboxImgEl.dataset.fallbackSrc;
+    if (fallbackSrc && lightboxImgEl.src !== fallbackSrc && isSafeUrl(fallbackSrc)) {
+      delete lightboxImgEl.dataset.fallbackSrc;
+      lightboxImgEl.src = fallbackSrc;
+      return;
+    }
     showLightboxError("Photo unavailable");
   });
 

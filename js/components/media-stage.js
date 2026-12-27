@@ -6,6 +6,23 @@ import { isSafeUrl, resolveMediaUrl, getMemberPortraitUrl } from "../core/media.
 export const DEFAULT_MEDIA_STAGE_CLASSES = Object.freeze({
   documentMat: "is-document-mat",
   video: "photo-lightbox-video",
+  videoWrap: "photo-lightbox-video-wrap",
+  videoTap: "photo-lightbox-video-tap",
+  videoControls: "photo-lightbox-video-controls",
+  videoBtn: "photo-lightbox-video-btn",
+  videoTime: "photo-lightbox-video-time",
+  videoSeekWrap: "photo-lightbox-video-seek-wrap",
+  videoSeekTrack: "photo-lightbox-video-seek-track",
+  videoSeekBuffer: "photo-lightbox-video-seek-buffer",
+  videoSeekFill: "photo-lightbox-video-seek-fill",
+  videoSeek: "photo-lightbox-video-seek",
+  videoVolume: "photo-lightbox-video-volume",
+  videoVolPanel: "photo-lightbox-video-vol-panel",
+  videoVolSliderWrap: "photo-lightbox-video-vol-slider-wrap",
+  videoVolTrack: "photo-lightbox-video-vol-track",
+  videoVolFill: "photo-lightbox-video-vol-fill",
+  videoVolInput: "photo-lightbox-video-vol-input",
+  videoVolMute: "photo-lightbox-video-vol-mute",
   videoFrame: "photo-lightbox-video-frame",
   docFrame: "photo-lightbox-doc-frame",
   iframe: "photo-lightbox-iframe",
@@ -131,8 +148,512 @@ export function createWaveformBannerSvg(className = "photo-audio-waveform") {
   return `<svg class="${className}" viewBox="0 0 246 46" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
 }
 
+const _embedCleanupMap = new WeakMap();
+
+function registerEmbedCleanup(embedEl, fn) {
+  if (!embedEl || typeof fn !== "function") return;
+  let list = _embedCleanupMap.get(embedEl);
+  if (!list) {
+    list = [];
+    _embedCleanupMap.set(embedEl, list);
+  }
+  list.push(fn);
+}
+
+function runEmbedCleanups(embedEl) {
+  if (!embedEl) return;
+  const list = _embedCleanupMap.get(embedEl);
+  if (!list) return;
+  for (const fn of list) {
+    try {
+      fn();
+    } catch {
+      // ignore cleanup errors
+    }
+  }
+  _embedCleanupMap.delete(embedEl);
+}
+
+function createPauseIconSvg(size = 24) {
+  return (
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">` +
+    `<rect x="6" y="5" width="4" height="14" rx="1"></rect>` +
+    `<rect x="14" y="5" width="4" height="14" rx="1"></rect>` +
+    `</svg>`
+  );
+}
+
+function createVolumeIconSvg(muted, size = 15) {
+  if (muted) {
+    return (
+      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon>` +
+      `<line x1="22" y1="9" x2="16" y2="15"></line>` +
+      `<line x1="16" y1="9" x2="22" y2="15"></line>` +
+      `</svg>`
+    );
+  }
+  return (
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+    `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon>` +
+    `<path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>` +
+    `<path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>` +
+    `</svg>`
+  );
+}
+
+function createFullscreenIconSvg(isFullscreen, size = 15) {
+  if (isFullscreen) {
+    return (
+      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+      `<polyline points="4 14 10 14 10 20"></polyline>` +
+      `<polyline points="20 10 14 10 14 4"></polyline>` +
+      `<line x1="14" y1="10" x2="21" y2="3"></line>` +
+      `<line x1="3" y1="21" x2="10" y2="14"></line>` +
+      `</svg>`
+    );
+  }
+  return (
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
+    `<polyline points="15 3 21 3 21 9"></polyline>` +
+    `<polyline points="9 21 3 21 3 15"></polyline>` +
+    `<line x1="21" y1="3" x2="14" y2="10"></line>` +
+    `<line x1="3" y1="21" x2="10" y2="14"></line>` +
+    `</svg>`
+  );
+}
+
+function formatVideoTime(rawSeconds) {
+  if (!Number.isFinite(rawSeconds) || rawSeconds < 0) return "0:00";
+  const total = Math.floor(rawSeconds);
+  const hours = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hours > 0) {
+    return `${hours}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+function mountNativeVideoPlayer(embedEl, src, { label, posterUrl, cls, isStillActive, onFallback, onFatalError }) {
+  const wrap = document.createElement("div");
+  wrap.className = `${cls.videoWrap} controls-visible`;
+
+  const video = document.createElement("video");
+  video.className = cls.video;
+  video.controls = false;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.setAttribute("playsinline", "");
+  video.setAttribute("aria-label", label);
+  if (posterUrl && isSafeUrl(posterUrl)) {
+    video.poster = posterUrl;
+  }
+
+  const tapLayer = document.createElement("div");
+  tapLayer.className = cls.videoTap;
+  tapLayer.setAttribute("aria-hidden", "true");
+
+  const controlsBar = document.createElement("div");
+  controlsBar.className = cls.videoControls;
+
+  const playPauseBtn = document.createElement("button");
+  playPauseBtn.type = "button";
+  playPauseBtn.className = cls.videoBtn;
+  playPauseBtn.setAttribute("aria-label", "Play");
+  playPauseBtn.innerHTML = createMediaIconSvg("video", 14);
+
+  const timeEl = document.createElement("span");
+  timeEl.className = cls.videoTime;
+  timeEl.textContent = "0:00 / 0:00";
+
+  const seekWrap = document.createElement("div");
+  seekWrap.className = cls.videoSeekWrap;
+
+  const seekTrack = document.createElement("div");
+  seekTrack.className = cls.videoSeekTrack;
+
+  const seekBuffer = document.createElement("div");
+  seekBuffer.className = cls.videoSeekBuffer;
+
+  const seekFill = document.createElement("div");
+  seekFill.className = cls.videoSeekFill;
+
+  seekTrack.appendChild(seekBuffer);
+  seekTrack.appendChild(seekFill);
+
+  const seekInput = document.createElement("input");
+  seekInput.type = "range";
+  seekInput.className = cls.videoSeek;
+  seekInput.min = "0";
+  seekInput.max = "1000";
+  seekInput.step = "1";
+  seekInput.value = "0";
+  seekInput.setAttribute("aria-label", "Seek video");
+  seekInput.setAttribute("aria-valuetext", "0:00 of 0:00");
+
+  seekWrap.appendChild(seekTrack);
+  seekWrap.appendChild(seekInput);
+
+  const volumeWrap = document.createElement("div");
+  volumeWrap.className = cls.videoVolume;
+
+  const muteBtn = document.createElement("button");
+  muteBtn.type = "button";
+  muteBtn.className = cls.videoBtn;
+  muteBtn.setAttribute("aria-label", "Audio volume");
+  muteBtn.innerHTML = createVolumeIconSvg(false, 14);
+
+  const volPanel = document.createElement("div");
+  volPanel.className = cls.videoVolPanel;
+
+  const volSliderWrap = document.createElement("div");
+  volSliderWrap.className = cls.videoVolSliderWrap;
+
+  const volTrack = document.createElement("div");
+  volTrack.className = cls.videoVolTrack;
+
+  const volFill = document.createElement("div");
+  volFill.className = cls.videoVolFill;
+  volTrack.appendChild(volFill);
+
+  const volInput = document.createElement("input");
+  volInput.type = "range";
+  volInput.className = cls.videoVolInput;
+  volInput.min = "0";
+  volInput.max = "100";
+  volInput.step = "1";
+  volInput.value = "100";
+  volInput.setAttribute("aria-label", "Volume");
+  volInput.setAttribute("aria-valuetext", "100%");
+
+  volSliderWrap.appendChild(volTrack);
+  volSliderWrap.appendChild(volInput);
+
+  const volMuteBtn = document.createElement("button");
+  volMuteBtn.type = "button";
+  volMuteBtn.className = `${cls.videoBtn} ${cls.videoVolMute}`;
+  volMuteBtn.setAttribute("aria-label", "Mute");
+  volMuteBtn.innerHTML = createVolumeIconSvg(false, 12);
+
+  volPanel.appendChild(volSliderWrap);
+  volPanel.appendChild(volMuteBtn);
+  volumeWrap.appendChild(muteBtn);
+  volumeWrap.appendChild(volPanel);
+
+  const fsBtn = document.createElement("button");
+  fsBtn.type = "button";
+  fsBtn.className = cls.videoBtn;
+  fsBtn.setAttribute("aria-label", "Fullscreen");
+  fsBtn.innerHTML = createFullscreenIconSvg(false, 14);
+
+  controlsBar.appendChild(playPauseBtn);
+  controlsBar.appendChild(timeEl);
+  controlsBar.appendChild(seekWrap);
+  controlsBar.appendChild(volumeWrap);
+  controlsBar.appendChild(fsBtn);
+
+  let hideTimer = null;
+  let isSeeking = false;
+  let isVolumeOpen = false;
+  let lastNonZeroVolume = 1;
+
+  const isCompactViewport = () =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 768px)").matches;
+
+  const setVolumeOpen = (open) => {
+    isVolumeOpen = Boolean(open);
+    volumeWrap.classList.toggle("is-open", isVolumeOpen);
+    muteBtn.setAttribute("aria-expanded", isVolumeOpen ? "true" : "false");
+    if (isVolumeOpen) {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      wrap.classList.add("controls-visible");
+    } else {
+      scheduleHideControls();
+    }
+  };
+
+  const clearTimers = () => {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+  };
+
+  const scheduleHideControls = () => {
+    if (hideTimer) {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+    }
+    if (video.paused || video.ended || isSeeking || isVolumeOpen) return;
+    hideTimer = setTimeout(() => {
+      if (!video.paused && !video.ended && !isSeeking && !isVolumeOpen) {
+        wrap.classList.remove("controls-visible");
+      }
+      hideTimer = null;
+    }, 2600);
+  };
+
+  const showControls = () => {
+    wrap.classList.add("controls-visible");
+    scheduleHideControls();
+  };
+
+  const syncPlayState = () => {
+    const playing = !video.paused && !video.ended;
+    wrap.classList.toggle("is-playing", playing);
+    playPauseBtn.setAttribute("aria-label", playing ? "Pause" : "Play");
+    playPauseBtn.innerHTML = playing ? createPauseIconSvg(14) : createMediaIconSvg("video", 14);
+    if (playing) {
+      wrap.classList.add("is-started");
+      showControls();
+    } else {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+      wrap.classList.add("controls-visible");
+    }
+  };
+
+  const syncVolumeState = () => {
+    const rawVol = Number.isFinite(video.volume) ? Math.max(0, Math.min(1, video.volume)) : 1;
+    if (rawVol > 0) lastNonZeroVolume = rawVol;
+    const effectiveVol = video.muted ? 0 : rawVol;
+    const pct = Math.round(effectiveVol * 100);
+    const muted = pct === 0;
+    volInput.value = String(pct);
+    volInput.setAttribute("aria-valuetext", `${pct}%`);
+    volFill.style.width = `${pct}%`;
+    muteBtn.setAttribute("aria-label", isCompactViewport() ? "Audio volume" : (muted ? "Unmute" : "Mute"));
+    muteBtn.innerHTML = createVolumeIconSvg(muted, 14);
+    volMuteBtn.setAttribute("aria-label", muted ? "Unmute" : "Mute");
+    volMuteBtn.innerHTML = createVolumeIconSvg(muted, 12);
+  };
+
+  const toggleMute = () => {
+    if (video.muted || video.volume === 0) {
+      video.muted = false;
+      video.volume = lastNonZeroVolume > 0 ? lastNonZeroVolume : 1;
+    } else {
+      if (video.volume > 0) lastNonZeroVolume = video.volume;
+      video.muted = true;
+    }
+    syncVolumeState();
+    showControls();
+  };
+
+  const syncProgress = () => {
+    const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+    const current = isSeeking && duration > 0
+      ? (Number(seekInput.value) / 1000) * duration
+      : (Number.isFinite(video.currentTime) ? video.currentTime : 0);
+    const pct = duration > 0 ? Math.max(0, Math.min(100, (current / duration) * 100)) : 0;
+
+    if (!isSeeking) {
+      seekInput.value = String(Math.round(pct * 10));
+    }
+    seekFill.style.width = `${pct.toFixed(2)}%`;
+
+    const curText = formatVideoTime(current);
+    const durText = formatVideoTime(duration);
+    timeEl.textContent = `${curText} / ${durText}`;
+    seekInput.setAttribute("aria-valuetext", `${curText} of ${durText}`);
+
+    if (duration > 0 && video.buffered && video.buffered.length > 0) {
+      try {
+        const bufEnd = video.buffered.end(video.buffered.length - 1);
+        const bufPct = Math.max(0, Math.min(100, (bufEnd / duration) * 100));
+        seekBuffer.style.width = `${bufPct.toFixed(2)}%`;
+      } catch {
+        // ignore buffered range read errors
+      }
+    }
+  };
+
+  const togglePlay = () => {
+    if (isVolumeOpen) setVolumeOpen(false);
+    if (video.paused || video.ended) {
+      const p = video.play();
+      if (p && typeof p.catch === "function") p.catch(() => {});
+    } else {
+      video.pause();
+    }
+    showControls();
+  };
+
+  const toggleFullscreen = () => {
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fsEl) {
+      const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (typeof exitFn === "function") exitFn.call(document)?.catch?.(() => {});
+      return;
+    }
+    if (typeof wrap.requestFullscreen === "function") {
+      wrap.requestFullscreen().catch(() => {
+        if (typeof video.webkitEnterFullscreen === "function") video.webkitEnterFullscreen();
+      });
+    } else if (typeof video.webkitEnterFullscreen === "function") {
+      video.webkitEnterFullscreen();
+    } else if (typeof video.requestFullscreen === "function") {
+      video.requestFullscreen().catch(() => {});
+    }
+  };
+
+  const syncFullscreenIcon = () => {
+    const isFs = Boolean(
+      (document.fullscreenElement && (document.fullscreenElement === wrap || document.fullscreenElement === video)) ||
+      (document.webkitFullscreenElement && (document.webkitFullscreenElement === wrap || document.webkitFullscreenElement === video))
+    );
+    wrap.classList.toggle("is-fullscreen", isFs);
+    fsBtn.setAttribute("aria-label", isFs ? "Exit fullscreen" : "Fullscreen");
+    fsBtn.innerHTML = createFullscreenIconSvg(isFs, 14);
+  };
+
+  const onOutsidePointerDown = (e) => {
+    if (isVolumeOpen && !volumeWrap.contains(e.target)) {
+      setVolumeOpen(false);
+    }
+  };
+
+  document.addEventListener("fullscreenchange", syncFullscreenIcon);
+  document.addEventListener("webkitfullscreenchange", syncFullscreenIcon);
+  document.addEventListener("pointerdown", onOutsidePointerDown);
+  registerEmbedCleanup(embedEl, () => {
+    clearTimers();
+    document.removeEventListener("fullscreenchange", syncFullscreenIcon);
+    document.removeEventListener("webkitfullscreenchange", syncFullscreenIcon);
+    document.removeEventListener("pointerdown", onOutsidePointerDown);
+  });
+
+  controlsBar.addEventListener("click", (e) => e.stopPropagation());
+  controlsBar.addEventListener("touchstart", (e) => {
+    e.stopPropagation();
+    showControls();
+  }, { passive: true });
+  wrap.addEventListener("mousemove", showControls, { passive: true });
+
+  tapLayer.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (isVolumeOpen) {
+      setVolumeOpen(false);
+      return;
+    }
+    togglePlay();
+  });
+
+  tapLayer.addEventListener("dblclick", (e) => {
+    if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFullscreen();
+    }
+  });
+
+  playPauseBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePlay();
+  });
+
+  muteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (isCompactViewport()) {
+      setVolumeOpen(!isVolumeOpen);
+    } else {
+      toggleMute();
+    }
+  });
+
+  volMuteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleMute();
+  });
+
+  volInput.addEventListener("input", (e) => {
+    e.stopPropagation();
+    const val = Math.max(0, Math.min(1, Number(volInput.value) / 100));
+    video.volume = val;
+    video.muted = val === 0;
+    if (val > 0) lastNonZeroVolume = val;
+    syncVolumeState();
+    showControls();
+  });
+
+  fsBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    toggleFullscreen();
+    showControls();
+  });
+
+  const commitSeek = () => {
+    if (!isSeeking) return;
+    isSeeking = false;
+    const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+    if (duration > 0) {
+      video.currentTime = (Number(seekInput.value) / 1000) * duration;
+    }
+    syncProgress();
+    scheduleHideControls();
+  };
+
+  seekInput.addEventListener("pointerdown", () => {
+    isSeeking = true;
+    showControls();
+  });
+  seekInput.addEventListener("touchstart", () => {
+    isSeeking = true;
+    showControls();
+  }, { passive: true });
+  seekInput.addEventListener("input", () => {
+    isSeeking = true;
+    syncProgress();
+    showControls();
+  });
+  seekInput.addEventListener("change", commitSeek);
+  seekInput.addEventListener("pointerup", commitSeek);
+  seekInput.addEventListener("pointercancel", commitSeek);
+  seekInput.addEventListener("touchend", commitSeek, { passive: true });
+  seekInput.addEventListener("touchcancel", commitSeek, { passive: true });
+
+  video.addEventListener("play", syncPlayState);
+  video.addEventListener("pause", syncPlayState);
+  video.addEventListener("ended", syncPlayState);
+  video.addEventListener("volumechange", syncVolumeState);
+  video.addEventListener("loadedmetadata", syncProgress);
+  video.addEventListener("durationchange", syncProgress);
+  video.addEventListener("timeupdate", syncProgress);
+  video.addEventListener("progress", syncProgress);
+
+  video.src = src;
+  video.addEventListener(
+    "error",
+    () => {
+      if (!isStillActive() || !video.isConnected) return;
+      if (typeof onFallback === "function" && onFallback()) return;
+      onFatalError("Video unavailable");
+    },
+    { once: true }
+  );
+
+  wrap.appendChild(video);
+  wrap.appendChild(tapLayer);
+  wrap.appendChild(controlsBar);
+  embedEl.appendChild(wrap);
+  embedEl.hidden = false;
+  syncPlayState();
+  syncVolumeState();
+  syncProgress();
+  return wrap;
+}
+
 export function clearMediaEmbed(embedEl) {
   if (!embedEl) return;
+  runEmbedCleanups(embedEl);
   embedEl.querySelectorAll("video, audio").forEach((mediaEl) => {
     try {
       mediaEl.pause();
@@ -550,32 +1071,21 @@ export function renderMediaStageContent({
         : (item.streamUrl && isSafeUrl(item.streamUrl) ? item.streamUrl : "");
 
     if (nativeVideoUrl) {
-      const video = document.createElement("video");
-      video.className = cls.video;
-      video.controls = true;
-      video.playsInline = true;
-      video.preload = "metadata";
-      video.setAttribute("playsinline", "");
-      video.setAttribute("aria-label", label);
-      if (item.thumbnailUrl && isSafeUrl(item.thumbnailUrl)) {
-        video.poster = item.thumbnailUrl;
-      }
-      video.src = nativeVideoUrl;
-      video.addEventListener(
-        "error",
-        () => {
-          if (!isStillActive() || !video.isConnected) return;
+      mountNativeVideoPlayer(embedEl, nativeVideoUrl, {
+        label,
+        posterUrl: item.thumbnailUrl,
+        cls,
+        isStillActive,
+        onFallback: () => {
           if (!item.isLocalVideo && item.embedUrl && isSafeUrl(item.embedUrl)) {
             clearMediaEmbed(embedEl);
             mountVideoIframe();
-            return;
+            return true;
           }
-          onError("Video unavailable");
+          return false;
         },
-        { once: true }
-      );
-      embedEl.appendChild(video);
-      embedEl.hidden = false;
+        onFatalError: onError,
+      });
       if (
         !item.isLocalVideo &&
         typeof onOpenSourceLink === "function" &&
