@@ -15,6 +15,14 @@ import {
 } from "../core/media.js";
 import { initHeaderHeightObserver } from "../components/family-header.js";
 import {
+  createMediaIconSvg,
+  createWaveformBannerSvg,
+  clearMediaEmbed,
+  clearImageAspectRatio,
+  syncImageAspectRatio,
+  renderMediaStageContent,
+} from "../components/media-stage.js";
+import {
   populateMemberDrawer,
   initDrawerEvents,
   closeMemberDrawer,
@@ -388,56 +396,6 @@ function sortMediaItems(items, sortMode) {
     copy.sort((a, b) => compareByDate(a, b, true));
   }
   return copy;
-}
-
-function createMediaIconSvg(type, size = 14) {
-  if (type === "photo") {
-    return (
-      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
-      `<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>` +
-      `<circle cx="8.5" cy="8.5" r="1.5"></circle>` +
-      `<polyline points="21 15 16 10 5 21"></polyline>` +
-      `</svg>`
-    );
-  }
-  if (type === "video") {
-    return (
-      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">` +
-      `<polygon points="7 5 19 12 7 19 7 5"></polygon>` +
-      `</svg>`
-    );
-  }
-  if (type === "audio") {
-    return (
-      `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">` +
-      `<line x1="4" y1="10" x2="4" y2="14"></line>` +
-      `<line x1="8" y1="7" x2="8" y2="17"></line>` +
-      `<line x1="12" y1="4" x2="12" y2="20"></line>` +
-      `<line x1="16" y1="7" x2="16" y2="17"></line>` +
-      `<line x1="20" y1="10" x2="20" y2="14"></line>` +
-      `</svg>`
-    );
-  }
-  return (
-    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
-    `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>` +
-    `<polyline points="14 2 14 8 20 8"></polyline>` +
-    `<line x1="8" y1="13" x2="16" y2="13"></line>` +
-    `<line x1="8" y1="17" x2="13" y2="17"></line>` +
-    `</svg>`
-  );
-}
-
-function createWaveformBannerSvg(className = "photo-audio-waveform") {
-  const heights = [10, 18, 12, 26, 34, 20, 14, 30, 40, 24, 16, 32, 42, 28, 18, 36, 22, 14, 28, 38, 20, 14, 24, 16, 10];
-  const bars = heights
-    .map((h, i) => {
-      const x = 6 + i * 9.5;
-      const y = (46 - h) / 2;
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="4" height="${h}" rx="2"></rect>`;
-    })
-    .join("");
-  return `<svg class="${className}" viewBox="0 0 246 46" fill="currentColor" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
 }
 
 function initPhotosPage() {
@@ -1385,26 +1343,7 @@ function initPhotosPage() {
       lightboxOpenPlayerEl.removeAttribute("href");
       lightboxOpenPlayerEl.textContent = "Open Source";
     }
-    if (!lightboxMediaEmbedEl) return;
-    lightboxMediaEmbedEl.querySelectorAll("video, audio").forEach((mediaEl) => {
-      try {
-        mediaEl.pause();
-        mediaEl.currentTime = 0;
-      } catch {
-        // ignore media reset errors
-      }
-      mediaEl.removeAttribute("src");
-      try {
-        mediaEl.load();
-      } catch {
-        // ignore load errors
-      }
-    });
-    lightboxMediaEmbedEl.querySelectorAll("iframe").forEach((frame) => {
-      frame.src = "about:blank";
-    });
-    lightboxMediaEmbedEl.innerHTML = "";
-    lightboxMediaEmbedEl.hidden = true;
+    clearMediaEmbed(lightboxMediaEmbedEl);
   }
 
   function showLightboxError(message) {
@@ -1412,6 +1351,7 @@ function initPhotosPage() {
     resetZoom(false);
     lightboxImgEl.hidden = true;
     lightboxImgEl.classList.remove("is-document-mat");
+    clearImageAspectRatio(lightboxImgEl);
     lightboxImgEl.removeAttribute("src");
     if (lightboxErrorTextEl) {
       lightboxErrorTextEl.textContent = message || "Media unavailable";
@@ -1710,175 +1650,23 @@ function initPhotosPage() {
     }
   }
 
-  function createAudioListeningCard(item, label) {
-    const card = document.createElement("div");
-    card.className = "photo-lightbox-audio-card";
-
-    const header = document.createElement("div");
-    header.className = "photo-lightbox-audio-header";
-    header.innerHTML = createWaveformBannerSvg("photo-lightbox-audio-waveform");
-    const headerIcon = document.createElement("span");
-    headerIcon.className = "photo-lightbox-audio-icon";
-    headerIcon.setAttribute("aria-hidden", "true");
-    headerIcon.innerHTML = createMediaIconSvg("audio", 22);
-    header.appendChild(headerIcon);
-    card.appendChild(header);
-
-    const body = document.createElement("div");
-    body.className = "photo-lightbox-audio-body";
-
-    const titleEl = document.createElement("h2");
-    titleEl.className = "photo-lightbox-audio-title";
-    titleEl.textContent = item.title || "Family Audio Recording";
-    body.appendChild(titleEl);
-
-    const metaParts = [];
-    if (item.dateRecorded) metaParts.push(item.dateRecorded);
-    if (item.locationSummary) metaParts.push(item.locationSummary);
-    if (metaParts.length > 0) {
-      const metaEl = document.createElement("div");
-      metaEl.className = "photo-lightbox-audio-meta";
-      metaEl.textContent = metaParts.join(" · ");
-      body.appendChild(metaEl);
-    }
-
-    const audioCats =
-      Array.isArray(item.categories) && item.categories.length > 0
-        ? item.categories
-        : (item.category ? [item.category] : []);
-    if (audioCats.length > 0) {
-      const audioCatsEl = document.createElement("div");
-      audioCatsEl.className = "photo-lightbox-audio-categories";
-      for (const cat of audioCats) {
-        const badge = document.createElement("span");
-        badge.className = "photo-lightbox-category-badge";
-        badge.textContent = cat;
-        audioCatsEl.appendChild(badge);
-      }
-      body.appendChild(audioCatsEl);
-    }
-
-    if (item.description && item.description.toLowerCase() !== (item.title || "").toLowerCase()) {
-      const descEl = document.createElement("p");
-      descEl.className = "photo-lightbox-audio-desc";
-      descEl.textContent = item.description;
-      body.appendChild(descEl);
-    }
-
+  function buildAudioSpeakers(item) {
     const memberIds = Array.isArray(item.memberIds) ? item.memberIds : [];
-    const speakers = memberIds.map((id) => memberMap.get(id)).filter(Boolean);
-    if (speakers.length > 0) {
-      const speakersWrap = document.createElement("div");
-      speakersWrap.className = "photo-lightbox-audio-speakers";
-      speakersWrap.setAttribute("aria-label", "Speakers and tagged family members");
-
-      for (const m of speakers) {
-        const name = formatMemberFullName(m);
-        if (!name) continue;
-        const chip = document.createElement("button");
-        chip.type = "button";
-        chip.className = "photo-audio-speaker-chip";
-        chip.dataset.memberId = String(m.id);
-        chip.setAttribute("aria-label", `Open profile for ${name}`);
-
-        const avatarUrl = getMemberPortraitUrl(m);
-        const initials = getInitials(m.first_name || m.second_name, m.last_name || m.second_last_name);
-        if (avatarUrl) {
-          const img = document.createElement("img");
-          img.className = "photo-audio-speaker-avatar";
-          img.src = avatarUrl;
-          img.alt = "";
-          img.loading = "lazy";
-          img.decoding = "async";
-          img.addEventListener(
-            "error",
-            () => {
-              const fallback = document.createElement("span");
-              fallback.className = "photo-audio-speaker-initials";
-              fallback.setAttribute("aria-hidden", "true");
-              fallback.textContent = initials;
-              if (img.parentNode) img.parentNode.replaceChild(fallback, img);
-            },
-            { once: true }
-          );
-          chip.appendChild(img);
-        } else {
-          const initialsSpan = document.createElement("span");
-          initialsSpan.className = "photo-audio-speaker-initials";
-          initialsSpan.setAttribute("aria-hidden", "true");
-          initialsSpan.textContent = initials;
-          chip.appendChild(initialsSpan);
-        }
-
-        const nameSpan = document.createElement("span");
-        nameSpan.textContent = name;
-        chip.appendChild(nameSpan);
-        speakersWrap.appendChild(chip);
-      }
-
-      if (speakersWrap.childNodes.length > 0) {
-        body.appendChild(speakersWrap);
-      }
+    const out = [];
+    for (const id of memberIds) {
+      const m = memberMap.get(id);
+      if (!m) continue;
+      const name = formatMemberFullName(m);
+      if (!name) continue;
+      out.push({
+        id: m.id,
+        name,
+        member: m,
+        avatarUrl: getMemberPortraitUrl(m),
+        initials: getInitials(m.first_name || m.second_name, m.last_name || m.second_last_name),
+      });
     }
-
-    const playerWrap = document.createElement("div");
-    playerWrap.className = "photo-lightbox-audio-player";
-
-    if (item.isLocalAudio && (item.fullUrl || item.directUrl) && isSafeUrl(item.fullUrl || item.directUrl)) {
-      const audio = document.createElement("audio");
-      audio.className = "photo-lightbox-audio";
-      audio.controls = true;
-      audio.preload = "metadata";
-      audio.src = item.fullUrl || item.directUrl;
-      audio.setAttribute("aria-label", label);
-      audio.addEventListener(
-        "error",
-        () => {
-          if (!lightboxEl.hidden) showLightboxError("Audio unavailable");
-        },
-        { once: true }
-      );
-      playerWrap.appendChild(audio);
-    } else if (item.embedUrl && isSafeUrl(item.embedUrl)) {
-      const frameWrap = document.createElement("div");
-      frameWrap.className = "photo-lightbox-audio-frame";
-      const iframe = document.createElement("iframe");
-      iframe.className = "photo-lightbox-iframe";
-      iframe.src = item.embedUrl;
-      iframe.title = label;
-      iframe.setAttribute("allow", "autoplay");
-      iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-      iframe.addEventListener(
-        "load",
-        () => {
-          frameWrap.classList.add("is-loaded");
-        },
-        { once: true }
-      );
-      frameWrap.appendChild(iframe);
-      playerWrap.appendChild(frameWrap);
-
-      if (item.externalPlayerUrl && isSafeUrl(item.externalPlayerUrl)) {
-        const openBtn = document.createElement("a");
-        openBtn.className = "photo-lightbox-audio-open";
-        openBtn.href = item.externalPlayerUrl;
-        openBtn.target = "_blank";
-        openBtn.rel = "noopener";
-        openBtn.textContent = "Open Source";
-        playerWrap.appendChild(openBtn);
-        if (lightboxOpenPlayerEl) {
-          lightboxOpenPlayerEl.href = item.externalPlayerUrl;
-          lightboxOpenPlayerEl.textContent = "Open Source";
-          lightboxOpenPlayerEl.hidden = false;
-        }
-      }
-    } else {
-      return null;
-    }
-
-    body.appendChild(playerWrap);
-    card.appendChild(body);
-    return card;
+    return out;
   }
 
   function showLightboxItem(index) {
@@ -1909,110 +1697,24 @@ function initPhotosPage() {
     lightboxCounterEl.textContent = `${activeIndex + 1} / ${count}`;
     renderLightboxMetadata(item);
 
-    if (item.isImageAsset) {
-      lightboxImgEl.hidden = false;
-      lightboxImgEl.alt = label;
-      lightboxImgEl.src = item.fullUrl || item.thumbnailUrl;
-      if (item.mediaType === "document") {
-        lightboxImgEl.classList.add("is-document-mat");
-      }
-    } else if (item.mediaType === "video") {
-      lightboxImgEl.hidden = true;
-      lightboxImgEl.removeAttribute("src");
-
-      if (item.isLocalVideo && item.directUrl && isSafeUrl(item.directUrl)) {
-        const video = document.createElement("video");
-        video.className = "photo-lightbox-video";
-        video.controls = true;
-        video.playsInline = true;
-        video.preload = "metadata";
-        video.setAttribute("playsinline", "");
-        video.setAttribute("aria-label", label);
-        video.src = item.directUrl;
-        video.addEventListener(
-          "error",
-          () => {
-            if (!lightboxEl.hidden) showLightboxError("Video unavailable");
-          },
-          { once: true }
-        );
-        lightboxMediaEmbedEl.appendChild(video);
-        lightboxMediaEmbedEl.hidden = false;
-      } else if (item.embedUrl && isSafeUrl(item.embedUrl)) {
-        const frameWrap = document.createElement("div");
-        frameWrap.className = "photo-lightbox-video-frame";
-        const iframe = document.createElement("iframe");
-        iframe.className = "photo-lightbox-iframe";
-        iframe.src = item.embedUrl;
-        iframe.title = label;
-        iframe.setAttribute(
-          "allow",
-          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-        );
-        iframe.setAttribute("allowfullscreen", "");
-        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        iframe.addEventListener(
-          "load",
-          () => {
-            frameWrap.classList.add("is-loaded");
-          },
-          { once: true }
-        );
-        frameWrap.appendChild(iframe);
-        lightboxMediaEmbedEl.appendChild(frameWrap);
-        lightboxMediaEmbedEl.hidden = false;
-        if (
-          lightboxOpenPlayerEl &&
-          item.provider === "google_drive" &&
-          item.externalPlayerUrl &&
-          isSafeUrl(item.externalPlayerUrl)
-        ) {
-          lightboxOpenPlayerEl.href = item.externalPlayerUrl;
-          lightboxOpenPlayerEl.textContent = "Open Source";
-          lightboxOpenPlayerEl.hidden = false;
-        }
-      } else {
-        showLightboxError("Video unavailable");
-      }
-    } else if (item.mediaType === "audio") {
-      lightboxImgEl.hidden = true;
-      lightboxImgEl.removeAttribute("src");
-
-      const audioCard = createAudioListeningCard(item, label);
-      if (audioCard) {
-        lightboxMediaEmbedEl.appendChild(audioCard);
-        lightboxMediaEmbedEl.hidden = false;
-      } else {
-        showLightboxError("Audio unavailable");
-      }
-    } else {
-      // PDF & Cloud Document (non-image document)
-      lightboxImgEl.hidden = true;
-      lightboxImgEl.removeAttribute("src");
-
-      const docSrc = item.embedUrl || item.directUrl;
-      if (docSrc && isSafeUrl(docSrc)) {
-        const frameWrap = document.createElement("div");
-        frameWrap.className = "photo-lightbox-doc-frame";
-        const iframe = document.createElement("iframe");
-        iframe.className = "photo-lightbox-iframe";
-        iframe.src = docSrc;
-        iframe.title = label;
-        iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-        iframe.addEventListener(
-          "load",
-          () => {
-            frameWrap.classList.add("is-loaded");
-          },
-          { once: true }
-        );
-        frameWrap.appendChild(iframe);
-        lightboxMediaEmbedEl.appendChild(frameWrap);
-        lightboxMediaEmbedEl.hidden = false;
-      } else {
-        showLightboxError("Document preview unavailable");
-      }
-    }
+    renderMediaStageContent({
+      item,
+      label,
+      imgEl: lightboxImgEl,
+      embedEl: lightboxMediaEmbedEl,
+      speakers: item.mediaType === "audio" ? buildAudioSpeakers(item) : [],
+      onError: (msg) => {
+        if (!lightboxEl.hidden) showLightboxError(msg);
+      },
+      onOpenSourceLink: lightboxOpenPlayerEl
+        ? (href, text) => {
+            lightboxOpenPlayerEl.href = href;
+            lightboxOpenPlayerEl.textContent = text || "Open Source";
+            lightboxOpenPlayerEl.hidden = false;
+          }
+        : null,
+      isStillActive: () => !lightboxEl.hidden,
+    });
 
     const hasMultiple = count > 1;
     lightboxPrevBtn.hidden = !hasMultiple;
@@ -2131,6 +1833,7 @@ function initPhotosPage() {
     }
     resetZoom(false);
     lightboxImgEl.classList.remove("is-document-mat");
+    clearImageAspectRatio(lightboxImgEl);
     lightboxImgEl.removeAttribute("src");
     activeIndex = -1;
     syncUrlParams();
@@ -2347,6 +2050,11 @@ function initPhotosPage() {
       { rootMargin: "240px 0px" }
     );
   }
+
+  lightboxImgEl.addEventListener("load", () => {
+    if (lightboxEl.hidden) return;
+    syncImageAspectRatio(lightboxImgEl);
+  });
 
   lightboxImgEl.addEventListener("error", () => {
     if (lightboxEl.hidden) return;

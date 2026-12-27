@@ -25,6 +25,7 @@ import {
   attachRelationAvatarFallbacks,
 } from "../core/media.js";
 import { getLastLoadedPrivacySummary, getLastLoadedPlaces } from "../core/data.js";
+import { clearImageAspectRatio, syncImageAspectRatio } from "./media-stage.js";
 
 let lastDrawerTrigger = null;
 let activeDrawerClose = null;
@@ -700,6 +701,7 @@ function createDrawerMediaFallback(text) {
     viewer.hidden = true;
     _resetViewerZoom(false);
     if (img) {
+      clearImageAspectRatio(img);
       img.removeAttribute("src");
       delete img.dataset.fallbackSrc;
       img.hidden = false;
@@ -887,14 +889,20 @@ function createDrawerMediaFallback(text) {
         stage.addEventListener("touchcancel", onTouchEnd, { passive: false });
       }
       if (img) {
+        img.addEventListener("load", () => {
+          if (viewer.hidden) return;
+          syncImageAspectRatio(img);
+        });
         img.addEventListener("error", () => {
           if (viewer.hidden) return;
           const fallbackSrc = img.dataset.fallbackSrc || "";
           if (fallbackSrc && img.getAttribute("src") !== fallbackSrc) {
             delete img.dataset.fallbackSrc;
+            clearImageAspectRatio(img);
             img.src = fallbackSrc;
             return;
           }
+          clearImageAspectRatio(img);
           img.hidden = true;
           img.removeAttribute("src");
           if (error) error.hidden = false;
@@ -947,6 +955,7 @@ function createDrawerMediaFallback(text) {
     if (error) error.hidden = true;
     if (caption) caption.textContent = portraitData.alt || "";
     if (img) {
+      clearImageAspectRatio(img);
       img.hidden = false;
       img.alt = portraitData.alt || "Profile picture";
       if (fallbackUrl) {
@@ -955,6 +964,9 @@ function createDrawerMediaFallback(text) {
         delete img.dataset.fallbackSrc;
       }
       img.src = primaryUrl;
+      if (img.complete && img.naturalWidth > 0) {
+        syncImageAspectRatio(img);
+      }
     }
 
     if (!hasPushedViewerState && globalThis && globalThis.history && typeof globalThis.history.pushState === "function") {

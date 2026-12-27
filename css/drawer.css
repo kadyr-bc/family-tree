@@ -1380,6 +1380,7 @@ body.drawer-open {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  container-type: size;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1397,6 +1398,11 @@ body.drawer-open {
   transform-origin: center center;
   will-change: transform;
   touch-action: none;
+}
+
+.drawer-viewer-img.has-aspect {
+  width: min(100cqw, calc(100cqh * var(--img-ar)));
+  height: min(100cqh, calc(100cqw / var(--img-ar)));
 }
 
 .drawer-viewer-img.is-animating-zoom {
